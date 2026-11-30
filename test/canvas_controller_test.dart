@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inklus/constants.dart';
 import 'package:inklus/logic/canvas_controller.dart';
+import 'package:inklus/logic/ruler.dart';
 import 'package:inklus/logic/undo_stack.dart';
 import 'package:inklus/models/page.dart';
 import 'package:inklus/models/construction.dart';
@@ -111,12 +112,167 @@ void main() {
     c.selectAll();
     c.convertSelectedGeometryToInk();
     expect(c.page.geometry, isEmpty);
-    expect(c.page.strokes, hasLength(2));
-    expect(c.page.strokes.first.points.first.offset, Offset.zero);
-    expect(c.page.strokes.first.points.last.offset, const Offset(100, 0));
+    // Four dots and two lines, each line running exactly from point to point.
+    expect(c.page.strokes, hasLength(6));
+    final lines = c.page.strokes.where((s) => s.points.length > 2).toList();
+    expect(lines, hasLength(2));
+    expect(lines.first.points.first.offset, Offset.zero);
+    expect(lines.first.points.last.offset, const Offset(100, 0));
+    expect(lines.every((s) => s.streamline == 0 && s.smoothing == 0 && s.thinning == 0), isTrue);
+    expect(c.page.strokes.where((s) => s.points.length == 2).map((s) => s.points.first.offset),
+        containsAll(const [Offset.zero, Offset(100, 0), Offset(0, 40), Offset(100, 40)]));
+    // The names stay as text next to their points.
+    expect(c.page.textItems.map((t) => t.text).toSet(), {'A', 'B', 'C', 'D'});
+    final a = c.page.textItems.firstWhere((t) => t.text == 'A');
+    expect((Offset(a.x, a.y) - Offset.zero).distance, lessThan(40));
     c.undo();
     expect(c.page.geometry, hasLength(6));
     expect(c.page.strokes, isEmpty);
+    expect(c.page.textItems, isEmpty);
+  });
+
+  test('measurements survive To ink, and the lasso hands the page back to the pen', () {
+    c.setTool(ToolType.pencil);
+    c.page.geometry = const [
+      Construction(GeoKind.point, label: 'A'),
+      Construction(GeoKind.point, position: Offset(3 * kWorldUnitsPerCm, 0), label: 'B'),
+      Construction(GeoKind.segment, a: 0, b: 1, measure: true),
+    ];
+    c.setTool(ToolType.lasso);
+    c.selectAll();
+    expect(c.tool, ToolType.select);
+    c.convertSelectedGeometryToInk();
+    expect(c.page.textItems.map((t) => t.text), containsAll(['A', 'B', '3 cm']));
+    expect(c.tool, ToolType.pencil, reason: 'back to what was in hand before the lasso');
+    c.undo();
+    c.setTool(ToolType.lasso);
+    c.selectAll();
+    c.clearLassoSelection();
+    expect(c.tool, ToolType.pencil);
+    // Choosing the move tool on purpose keeps it.
+    c.setTool(ToolType.select);
+    c.selectAll();
+    c.clearLassoSelection();
+    expect(c.tool, ToolType.select);
+  });
+
+  test('the move tool picks a construction object with the points it hangs on', () {
+    c.page.geometry = const [
+      Construction(GeoKind.point, label: 'A'),
+      Construction(GeoKind.point, position: Offset(100, 0), label: 'B'),
+      Construction(GeoKind.point, position: Offset(0, 300), label: 'C'),
+      Construction(GeoKind.segment, a: 0, b: 1),
+    ];
+    expect(c.selectGeometryAt(const Offset(50, 2)), isTrue);
+    expect(c.selectionCount, 3, reason: 'the segment and both ends, not the far point');
+    c.moveSelectedStrokes(const Offset(10, 20), before: const []);
+    c.commitMoveStrokes(const []);
+    expect(c.page.geometry[0].position, const Offset(10, 20));
+    expect(c.page.geometry[1].position, const Offset(110, 20));
+    expect(c.page.geometry[2].position, const Offset(0, 300));
+    c.undo();
+    expect(c.page.geometry[0].position, Offset.zero);
+    expect(c.selectGeometryAt(const Offset(500, 500)), isFalse);
+  });
+
+  test('the bucket fills circles, polygons and areas between segments, and follows them', () {
+    c.page.geometry = const [
+      Construction(GeoKind.point, label: 'A'),
+      Construction(GeoKind.point, position: Offset(100, 0), label: 'B'),
+      Construction(GeoKind.point, position: Offset(0, 100), label: 'C'),
+      Construction(GeoKind.segment, a: 0, b: 1),
+      Construction(GeoKind.segment, a: 1, b: 2),
+      Construction(GeoKind.segment, a: 2, b: 0),
+      Construction(GeoKind.point, position: Offset(400, 400)),
+      Construction(GeoKind.circle, a: 6, radius: 50),
+    ];
+    c.setTool(ToolType.bucket);
+    c.beginStroke(const Offset(20, 20), 0.5, tool: ToolType.bucket);
+    final region = c.page.geometry.last;
+    expect(region.kind, GeoKind.region);
+    expect(region.ring.toSet(), {0, 1, 2});
+    expect(region.fill, isNot(0));
+    expect(c.page.strokes, isEmpty, reason: 'the fill belongs to the construction, not to the ink');
+    final saved = Construction.fromJson(region.toJson());
+    expect(saved.ring, region.ring);
+    // It follows its corners, and goes when one of them goes.
+    final moved = [...c.page.geometry]..[1] = c.page.geometry[1].edit(position: const Offset(200, 0));
+    expect(resolveGeometry(moved).last!.contains(const Offset(150, 10)), isTrue);
+    expect(deleteConstructions(c.page.geometry, {2}).any((n) => n.kind == GeoKind.region), isFalse);
+    // The same colour again takes the fill away; outside any figure nothing geometric happens.
+    c.beginStroke(const Offset(20, 20), 0.5, tool: ToolType.bucket);
+    expect(c.page.geometry.any((n) => n.kind == GeoKind.region), isFalse);
+    c.beginStroke(const Offset(410, 410), 0.5, tool: ToolType.bucket);
+    expect(c.page.geometry[7].fill, isNot(0));
+    c.undo();
+    expect(c.page.geometry[7].fill, 0);
+    final before = c.page.geometry;
+    c.beginStroke(const Offset(900, 900), 0.5, tool: ToolType.bucket);
+    expect(c.page.geometry, same(before));
+  });
+
+  test('the geometry palette learns the colours in use and keeps what is pinned or edited', () {
+    const custom = 0xFF00AA77;
+    final start = c.geoPalette;
+    final first = start.first, second = start[1];
+    expect(start, isNot(contains(custom)));
+    void addPoint(int color) => c.setGeometry([
+      ...c.page.geometry,
+      Construction(GeoKind.point, style: GeoStyle(color: color), position: Offset(c.page.geometry.length * 10.0, 0)),
+    ]);
+    c.toggleGeoColorPinned(first);
+    c.setGeoStyle(GeoStyle(color: second));
+    addPoint(custom);
+    expect(c.geoPalette, start, reason: 'one use is not a habit');
+    addPoint(custom);
+    expect(c.geoPalette, contains(custom));
+    expect(c.geoPalette, hasLength(start.length));
+    expect(c.geoPalette, contains(first), reason: 'a pinned colour stays');
+    expect(c.geoPalette, contains(second), reason: 'the colour in hand stays');
+    // Editing a swatch replaces exactly that colour and keeps its pin.
+    c.replaceGeoColor(first, 0xFF101010);
+    expect(c.geoPalette.first, 0xFF101010);
+    expect(c.isGeoColorPinned(0xFF101010), isTrue);
+    expect(c.isGeoColorPinned(first), isFalse);
+    c.replaceGeoColor(second, 0xFF202020);
+    expect(c.geoStyle.color, 0xFF202020, reason: 'the colour in hand follows its swatch');
+  });
+
+  test('tool choices are remembered by the next notebook and the next launch', () async {
+    SharedPreferences.setMockInitialValues({});
+    c.dispose();
+    c = CanvasController(StorageService(baseDir: tmp));
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    c.setTool(ToolType.marker);
+    c.setColor(const Color(0xFF123456));
+    c.setToolSize(9);
+    c.setEraserMode(EraserMode.stroke);
+    c.setGeoStyle(const GeoStyle(color: 0xFFAA0000, pattern: GeoPattern.dashed));
+    c.setGeoSides(7);
+    c.setGeoKeepTool(true);
+    c.setGeoTool(GeoTool.circle);
+    c.toggleGeoColorPinned(c.geoPalette[2]);
+    c.replaceGeoColor(c.geoPalette[3], 0xFF0A0B0C);
+    final palette = c.geoPalette;
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    final next = CanvasController(StorageService(baseDir: tmp));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(next.tool, ToolType.marker);
+    expect(next.color, const Color(0xFF123456));
+    expect(next.toolSize, 9);
+    expect(next.eraserMode, EraserMode.stroke);
+    expect(next.geoStyle.color, 0xFFAA0000);
+    expect(next.geoStyle.pattern, GeoPattern.dashed);
+    expect(next.geoSides, 7);
+    expect(next.geoKeepTool, isTrue);
+    expect(next.lastGeoTool, GeoTool.circle);
+    expect(next.geoPalette, palette);
+    expect(next.geoPalette, contains(0xFF0A0B0C));
+    expect(next.isGeoColorPinned(palette[2]), isTrue);
+    expect(next.geoTool, isNull, reason: 'a notebook opens ready to write');
+    next.dispose();
+    SharedPreferences.setMockInitialValues({});
   });
 
   test('lasso copies handwriting and an independent diagram with either naming policy', () {

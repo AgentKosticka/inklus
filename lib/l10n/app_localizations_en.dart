@@ -12,11 +12,30 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get geoPinTool => 'Keep in the geometry bar';
+  String get geoColorCustom => 'Custom colour';
+
+  @override
+  String get geoColorPin => 'Pin colour';
+
+  @override
+  String get geoColorUnpin => 'Unpin colour';
+
+  @override
+  String get geoColorChange => 'Change colour';
+
+  @override
+  String get geoColorHint =>
+      'Press and hold a colour to pin or change it. Colours you use often replace the ones you don\'t.';
+
+  @override
+  String get geoPinnedTools => 'In the geometry bar';
+
+  @override
+  String get geoEllipse => 'Ellipse';
 
   @override
   String get geoPinHint =>
-      'Press and hold a tool to pin it to the geometry bar or unpin it.';
+      'Press and hold any tool to add it to the geometry bar or take it off.';
 
   @override
   String get geoRotate => 'Rotate around point';
@@ -1177,11 +1196,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String selRecognizeFailed(String error) {
     return 'Could not recognize: $error';
-  }
-
-  @override
-  String tbPenSlot(String tool, int n) {
-    return '$tool $n';
   }
 
   @override

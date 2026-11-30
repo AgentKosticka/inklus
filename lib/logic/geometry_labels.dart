@@ -142,7 +142,9 @@ List<Rect> _candidates(Construction node, GeoFigure f, Size size) {
         }(),
     ];
   }
-  final vertices = f.polygonVertices(node.sides).toList();
+  final vertices = f.kind == GeoKind.ellipse
+      ? [for (var k = 0; k < f.outline.length; k += 12) f.outline[k]]
+      : f.polygonVertices(node.sides).toList();
   final centroid =
       vertices.reduce((a, b) => a + b) / vertices.length.toDouble();
   return [
@@ -186,6 +188,10 @@ double _score(
 }
 
 bool _crosses(GeoFigure f, int sides, Rect box) {
+  if (f.kind == GeoKind.region) return false;
+  if (f.kind == GeoKind.ellipse) {
+    return f.outline.any(box.contains);
+  }
   if (f.arc) {
     // Sampled: an arc is short and a label box small.
     for (var k = 0; k <= 16; k++) {
@@ -198,8 +204,8 @@ bool _crosses(GeoFigure f, int sides, Rect box) {
     return _lineHits(
       f.p,
       f.v,
-      f.boundedStart ? 0 : double.negativeInfinity,
-      f.boundedEnd ? 1 : double.infinity,
+      f.lo,
+      f.hi,
       box,
     );
   }

@@ -8,6 +8,7 @@ import '../../logic/canvas_controller.dart';
 import '../../models/note.dart';
 import '../../services/app_errors.dart';
 import '../../services/audio_service.dart';
+import '../widgets/floating_bar.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../widgets/dialogs.dart';
@@ -229,10 +230,7 @@ class _AudioReplayBarState extends State<AudioReplayBar> {
     if (rec == null) return const SizedBox.shrink();
     final total = Duration(milliseconds: rec.durationMs);
     final pos = _audio.position.value;
-    return Material(
-      elevation: 3,
-      color: context.inklus.toolbar,
-      borderRadius: Radii.xlAll,
+    return FloatingBar(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
         child: SizedBox(

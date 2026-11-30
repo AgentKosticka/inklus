@@ -1,6 +1,12 @@
 {
-  "geoPinTool": "Mantener en la barra de geometría",
-  "geoPinHint": "Mantén pulsada una herramienta para fijarla en la barra de geometría o quitarla.",
+  "geoColorCustom": "Color personalizado",
+  "geoColorPin": "Fijar color",
+  "geoColorUnpin": "Soltar color",
+  "geoColorChange": "Cambiar color",
+  "geoColorHint": "Mantén pulsado un color para fijarlo o cambiarlo. Los colores que más usas sustituyen a los que no usas.",
+  "geoPinnedTools": "En la barra de geometría",
+  "geoEllipse": "Elipse",
+  "geoPinHint": "Mantén pulsada cualquier herramienta para añadirla a la barra de geometría o quitarla.",
   "geoRotate": "Rotar alrededor de un punto",
   "geoDilate": "Homotecia",
   "geoTranslate": "Trasladar por un vector",
@@ -552,17 +558,6 @@
     "placeholders": {
       "error": {
         "type": "String"
-      }
-    }
-  },
-  "tbPenSlot": "{tool} {n}",
-  "@tbPenSlot": {
-    "placeholders": {
-      "tool": {
-        "type": "String"
-      },
-      "n": {
-        "type": "int"
       }
     }
   },

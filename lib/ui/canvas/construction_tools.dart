@@ -13,9 +13,12 @@ import '../../logic/palm_rejection.dart';
 import '../../logic/ruler.dart';
 import '../../models/construction.dart';
 import '../../models/stroke.dart';
+import '../editor/anchored_popover.dart';
+import '../editor/geometry_popover.dart';
+import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
-import 'geometry_style_dialog.dart';
+import '../widgets/floating_bar.dart';
 import 'geometry_visuals.dart';
 import 'world_painter.dart' show paintConstructionPath;
 
@@ -286,10 +289,10 @@ class _ConstructionToolsState extends State<ConstructionTools> {
 
   void deleteAt(int i, Offset p) {
     final f = resolveGeometry(nodes)[i]!;
-    if (f.line &&
-        ((f.trimStart && f.parameter(p) < 0) ||
-            (f.trimEnd && f.parameter(p) > 1))) {
-      return;
+    if (f.line) {
+      // Beyond where the line already ends there is nothing to delete.
+      final t = f.parameter(p);
+      if (t < f.lo || t > f.hi) return;
     }
     final trimmed = trimExtension(nodes[i], f, p);
     c.setGeometry(
@@ -439,6 +442,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     GeoTool.arc: [_Want.point, _Want.point, _Want.point],
     GeoTool.arc3: [_Want.point, _Want.point, _Want.point],
     GeoTool.vector: [_Want.point, _Want.point],
+    GeoTool.ellipse: [_Want.point, _Want.point, _Want.point],
   };
 
   /// Polygon and polyline: every tap adds a side from the previous point. Tapping the first
@@ -629,6 +633,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
         next.add(Construction(GeoKind.arc3, style: style, a: a, b: b, c: third));
       case GeoTool.vector:
         next.add(Construction(GeoKind.vector, style: style, a: a, b: b));
+      case GeoTool.ellipse:
+        next.add(Construction(GeoKind.ellipse, style: style, a: a, b: b, c: third));
       default:
         break;
     }
@@ -687,13 +693,13 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     );
     if (!mounted || i >= nodes.length || !identical(original, nodes[i])) return;
     if (action == 'style') {
-      final next = await chooseGeometryStyle(context, original.style);
-      if (mounted &&
-          next != null &&
-          i < nodes.length &&
-          identical(original, nodes[i])) {
-        c.setGeometry([...nodes]..[i] = original.edit(style: next));
-      }
+      // Right where the object was touched, not as a dialog over the page.
+      await editGeometryStyle(
+        context: context,
+        canvas: c,
+        indices: {i},
+        anchorRect: pos & Size.zero,
+      );
     }
     if (action == 'radius') {
       final radius = await askRadius(current: original.radius);
@@ -927,8 +933,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
               : _Halo.line(
                   local(picked.p),
                   local(picked.p + picked.v),
-                  !picked.boundedStart,
-                  !picked.boundedEnd,
+                  !picked.lo.isFinite,
+                  !picked.hi.isFinite,
                 ),
     ];
     (Offset, Offset)? line;
@@ -1078,17 +1084,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     child: child,
   );
 
-  Widget _surface(BuildContext context, Widget child) => Material(
-    color: context.inklus.toolbar,
-    elevation: Elevations.floating,
-    shadowColor: context.inklus.shadow,
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: Radii.xlAll,
-      side: BorderSide(color: context.inklus.toolbarBorder),
-    ),
-    child: child,
-  );
+  Widget _surface(BuildContext context, Widget child) => FloatingBar(child: child);
 
   /// The geometry bar: every tool one tap away, the settings that go with the current one, and
   /// the way out. While the pen has the page back no tool is lit, and a tap on one arms it again.
@@ -1126,41 +1122,6 @@ class _ConstructionToolsState extends State<ConstructionTools> {
                 selected: true,
                 onTap: () {},
               ),
-            PopupMenuButton<GeoTool>(
-              tooltip: strings.geoAdvanced,
-              icon: Icon(Icons.expand_more, color: colors.onSurfaceVariant),
-              onSelected: c.setGeoTool,
-              itemBuilder: (_) => [
-                for (final t in GeoTool.values)
-                  PopupMenuItem(
-                    value: t,
-                    child: Row(
-                      children: [
-                        IconTheme.merge(
-                          data: IconThemeData(color: colors.onSurfaceVariant),
-                          child: GeoToolIcon(t),
-                        ),
-                        const SizedBox(width: Spacing.md),
-                        Expanded(child: Text(geoToolLabel(strings, t))),
-                        // Pin without leaving the list: favourites go to the bar.
-                        StatefulBuilder(
-                          builder: (context, refresh) => IconButton(
-                            tooltip: strings.geoPinTool,
-                            isSelected: c.isGeoPinned(t),
-                            icon: const Icon(Icons.push_pin_outlined, size: 20),
-                            selectedIcon: Icon(
-                              Icons.push_pin,
-                              size: 20,
-                              color: colors.primary,
-                            ),
-                            onPressed: () => refresh(() => c.toggleGeoPinned(t)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
             divider(),
             if (active == GeoTool.polygon) ...[
               IconButton(
@@ -1197,13 +1158,25 @@ class _ConstructionToolsState extends State<ConstructionTools> {
                 icon: const Icon(Icons.straighten, size: 18),
                 label: Text(strings.geoRadius),
               ),
-            IconButton(
-              tooltip: strings.geoStyle,
-              icon: _StyleDot(style: style, outline: colors.outlineVariant),
-              onPressed: () async {
-                final next = await chooseGeometryStyle(context, style);
-                if (next != null) c.setGeoStyle(next);
-              },
+            // Colour and pattern open right under the dot, not as a dialog over the page.
+            Builder(
+              builder: (anchor) => IconButton(
+                tooltip: strings.geoStyle,
+                icon: _StyleDot(style: style, outline: colors.outlineVariant),
+                onPressed: () => showAnchoredPopover<void>(
+                  context: context,
+                  anchorContext: anchor,
+                  width: 300,
+                  builder: (_) => ListenableBuilder(
+                    listenable: c,
+                    builder: (_, _) => GeometryStylePicker(
+                      canvas: c,
+                      style: c.geoStyle,
+                      onChanged: c.setGeoStyle,
+                    ),
+                  ),
+                ),
+              ),
             ),
             IconButton(
               tooltip: strings.geoKeepTool,
@@ -1326,10 +1299,16 @@ class _StyleDot extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 22,
     height: 22,
+    padding: const EdgeInsets.all(1),
     decoration: BoxDecoration(
-      color: Color(style.color),
       shape: BoxShape.circle,
       border: Border.all(color: outline),
+    ),
+    // The colour as the page will show it (a dark page draws black ink light).
+    child: DarkPageFilter(
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: Color(style.color), shape: BoxShape.circle),
+      ),
     ),
   );
 }

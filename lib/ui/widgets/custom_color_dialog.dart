@@ -31,10 +31,16 @@ Future<void> showCustomColorDialog(
   BuildContext context,
   CanvasController controller,
 ) async {
-  final previousColor = controller.color;
-  var hsv = HSVColor.fromColor(controller.color);
+  final result = await pickCustomColor(context, controller.color);
+  if (result != null) controller.setColor(result);
+}
+
+/// The same dialog for any colour: returns the choice, or null when cancelled.
+Future<Color?> pickCustomColor(BuildContext context, Color initial) async {
+  final previousColor = initial;
+  var hsv = HSVColor.fromColor(initial);
   final hexController = TextEditingController(
-    text: '#${controller.color.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
+    text: '#${initial.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
   );
 
   // 0 = Rueda, 1 = Sliders
@@ -239,10 +245,8 @@ Future<void> showCustomColorDialog(
     ),
   );
 
-  if (result != null) {
-    controller.setColor(result);
-  }
   hexController.dispose();
+  return result;
 }
 
 class _ModeButton extends StatelessWidget {

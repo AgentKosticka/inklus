@@ -10,7 +10,22 @@ mixin _CanvasSelection on _CanvasCore {
   List<Construction> _clipboardGeometry = [];
   List<Construction>? _gestureGeometry;
   bool get hasSelectedGeometry => _selectedGeometry.isNotEmpty;
+
+  /// The tool in hand before the lasso was picked up, and whether the move tool is only active
+  /// because a lasso selection exists. Letting the selection go returns to that tool.
+  ToolType _toolBeforeLasso = ToolType.pen;
+  bool _selectToolIsLasso = false;
+
+  void _holdSelection() {
+    if (!hasLassoSelection) return;
+    if (_tool != ToolType.select) {
+      if (_tool != ToolType.lasso) _toolBeforeLasso = _tool;
+      _selectToolIsLasso = true;
+    }
+    _tool = ToolType.select;
+  }
   GeoStyle get selectedGeometryStyle => page.geometry[_selectedGeometry.first].style;
+  Set<int> get selectedGeometryIndices => {..._selectedGeometry};
 
   void styleSelectedGeometry(GeoStyle style) {
     if (!hasSelectedGeometry) return;
@@ -175,9 +190,7 @@ mixin _CanvasSelection on _CanvasCore {
 
     _lassoPath = [];
     // Auto-shift to select tool to be able to move / resize.
-    if (hasLassoSelection) {
-      _tool = ToolType.select;
-    }
+    _holdSelection();
     _notifyToolContext();
     _notifyBottomBarContext();
     notifyListeners();
@@ -197,7 +210,7 @@ mixin _CanvasSelection on _CanvasCore {
     ];
     _selectedImageIds = {for (final i in page.images) if (ok(i.layerIndex)) i.id};
     _selectedTextIds = {for (final t in page.textItems) if (ok(t.layerIndex)) t.id};
-    if (hasLassoSelection) _tool = ToolType.select;
+    _holdSelection();
     _notifyToolContext();
     _notifyBottomBarContext();
     notifyListeners();
@@ -213,6 +226,13 @@ mixin _CanvasSelection on _CanvasCore {
     _selectedStrokes = [];
     _clearItemSelection();
     _lassoPath = [];
+    if (_selectToolIsLasso && _tool == ToolType.select) {
+      // The selection is done with: back to what was in hand before the lasso.
+      _tool = _toolBeforeLasso;
+      _notifyToolContext();
+      _notifyBottomBarContext();
+    }
+    _selectToolIsLasso = false;
     notifyListeners();
   }
 
@@ -254,10 +274,9 @@ mixin _CanvasSelection on _CanvasCore {
       ..addAll(consumed.where((s) => !_isLayerLocked(s.layerIndex)));
     final geometryBefore = page.geometry;
     final start = geometryBefore.length;
-    int shift(int i) => i < 0 ? -1 : start + i;
     page.geometry = [
       ...geometryBefore,
-      for (final n in added) n.edit(a: shift(n.a), b: shift(n.b), c: shift(n.c)),
+      for (final n in added) n.reindex((i) => start + i),
     ];
     final before = List<Stroke>.of(page.strokes);
     page.strokes.removeWhere(removable.contains);
@@ -273,34 +292,73 @@ mixin _CanvasSelection on _CanvasCore {
     _touch();
   }
 
-  /// Turns the selected construction back into ink: every line, circle and arc becomes a pen
-  /// stroke in its own colour and the objects are removed. Names are not kept.
+  /// Turns the selected construction back into ink and text: every line, circle and arc becomes
+  /// an exact pen stroke in its own colour (so corners still meet), every point a dot, every
+  /// fill a filled outline, and every name or measurement a text box where it stood.
   void convertSelectedGeometryToInk() {
     if (!hasSelectedGeometry) return;
-    final geometryBefore = page.geometry;
-    final outlines = <(int, List<Offset>)>[];
-    for (final i in _selectedGeometry.toList()..sort()) {
-      for (final outline in geometryOutlines(geometryBefore, {i})) {
-        outlines.add((geometryBefore[i].style.color, outline));
+    final nodes = page.geometry;
+    final figures = resolveGeometry(nodes);
+    final chosen = _selectedGeometry.toList()..sort();
+    Stroke ink(List<Offset> outline, int color, {double size = 2.4, int? fill}) => Stroke(
+      id: newId('st'),
+      points: [for (final p in outline) StrokePoint.fromOffset(p, 0.5)],
+      tool: ToolType.pen,
+      colorValue: color,
+      size: size,
+      fillColorValue: fill,
+      layerIndex: _activeLayerIndex,
+      // No smoothing: the stroke runs through exactly these points, end to end.
+      thinning: 0,
+      smoothing: 0,
+      streamline: 0,
+    );
+    final strokes = <Stroke>[];
+    for (final i in chosen) {
+      final f = figures[i];
+      if (f == null) continue;
+      final color = nodes[i].style.color;
+      if (f.kind == GeoKind.region) {
+        strokes.add(ink([...f.outline, f.outline.first], nodes[i].fill, size: 0.6, fill: nodes[i].fill));
+      } else if (f.point) {
+        strokes.add(ink([f.p, f.p + const Offset(0.05, 0)], color, size: 8));
+      } else {
+        for (final outline in geometryOutlines(nodes, {i})) {
+          strokes.add(ink(outline, color, fill: nodes[i].fill == 0 ? null : nodes[i].fill));
+        }
       }
     }
-    final strokes = [
-      for (final (color, outline) in outlines)
-        Stroke(
-          id: newId('st'),
-          points: [for (final p in outline) StrokePoint.fromOffset(p, 0.5)],
-          tool: ToolType.pen,
-          colorValue: color,
-          size: 2.4,
-          layerIndex: _activeLayerIndex,
-        ),
+    // Names and sizes, placed as they were shown (text metrics are estimated here).
+    final words = [
+      for (var i = 0; i < nodes.length; i++)
+        figures[i] == null ? '' : geometryLabelText(nodes[i], figures[i]!),
     ];
-    page.geometry = deleteConstructions(geometryBefore, _selectedGeometry);
+    Size box(String text) => Size(text.length * 9.2 + 2, 20);
+    final spots = layoutGeometryLabels(nodes, figures, [
+      for (final w in words) w.isEmpty ? null : box(w),
+    ]);
+    final texts = [
+      for (final i in chosen)
+        if (spots[i] case final spot?)
+          TextItem(
+            id: newId('txt'),
+            x: spot.dx + box(words[i]).width / 2,
+            y: spot.dy + box(words[i]).height / 2,
+            width: box(words[i]).width + 10,
+            text: words[i],
+            fontSize: 16,
+            colorValue: nodes[i].style.color,
+            layerIndex: _activeLayerIndex,
+          ),
+    ];
+    page.geometry = deleteConstructions(nodes, _selectedGeometry);
     _selectedGeometry = {};
     page.strokes.addAll(strokes);
+    page.textItems.addAll(texts);
     _undoStack.push(CanvasAction(
       strokesAdded: strokes,
-      geometryBefore: geometryBefore,
+      textItemsAdded: texts,
+      geometryBefore: nodes,
       geometryAfter: page.geometry,
     ));
     clearLassoSelection();
@@ -396,9 +454,7 @@ mixin _CanvasSelection on _CanvasCore {
         final label = _renameClipboardPoints && n.isPoint && n.label.isNotEmpty ? nextPointName(used) : n.label;
         used.add(label);
         _selectedGeometry.add(pasted.length);
-        pasted.add(n.edit(a: n.a < 0 ? -1 : start + n.a, b: n.b < 0 ? -1 : start + n.b,
-            c: n.c < 0 ? -1 : start + n.c,
-            position: n.position + offset, label: label));
+        pasted.add(n.reindex((i) => start + i).edit(position: n.position + offset, label: label));
       }
       page.geometry = pasted;
     }
@@ -629,6 +685,40 @@ mixin _CanvasSelection on _CanvasCore {
   ///
   /// It's used with select tool: when you play a tap, select (if there's no other select) or add /
   /// remove from selection. Returns true if some pull was selected.
+  /// Picks the construction object under [worldPoint] with the move tool, together with the
+  /// points it is built from, so that dragging it moves it. Returns whether something was hit.
+  bool selectGeometryAt(Offset worldPoint, {bool pointsOnly = false}) {
+    final nodes = page.geometry;
+    if (nodes.isEmpty) return false;
+    final figures = resolveGeometry(nodes);
+    int? best;
+    for (final wantPoints in [true, if (!pointsOnly) false]) {
+      var reach = 18.0 / _scale;
+      for (var i = 0; i < figures.length; i++) {
+        final f = figures[i];
+        if (f == null || f.point != wantPoints) continue;
+        final d = f.distance(worldPoint, sides: nodes[i].sides);
+        if (d <= reach) {
+          reach = d;
+          best = i;
+        }
+      }
+      if (best != null) break;
+    }
+    if (best == null) return false;
+    final picked = {best};
+    // Parents come before their children, so one pass backwards collects every ancestor.
+    for (var i = nodes.length - 1; i >= 0; i--) {
+      if (picked.contains(i)) picked.addAll(nodes[i].parents.where((p) => p >= 0));
+    }
+    _selectedImageId = null;
+    _selectedStrokes = [];
+    _selectedGeometry = picked;
+    _notifyBottomBarContext();
+    notifyListeners();
+    return true;
+  }
+
   bool selectStrokeAt(Offset worldPoint) {
     final hit = StrokeEngine.findStrokeAt(
       worldPoint,

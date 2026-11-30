@@ -145,7 +145,7 @@ void main() {
       if (!dark) {
         // Touch the activated pen opens its options pover.
         final l10n = AppLocalizations.of(tester.element(find.byType(HomeScreen)));
-        await tester.tap(find.byTooltip(l10n.tbPenSlot(l10n.toolPen, 1)));
+        await tester.tap(find.byTooltip(l10n.toolPen));
         await settle(tester);
         await shot(tester, 'editor_pen_popover');
       }

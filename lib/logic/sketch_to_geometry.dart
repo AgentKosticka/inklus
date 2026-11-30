@@ -37,22 +37,56 @@ class SketchShape {
     required this.vertices,
     required this.edges,
     required this.circles,
+    this.ellipses = const [],
     required this.shapeStrokes,
     required this.labels,
     required this.size,
+    required this.color,
   });
+
+  /// The pen colour most of the figure was drawn in (opaque ARGB): the colour of the construction.
+  final int color;
 
   final List<Offset> vertices;
   final List<(int, int)> edges;
   final List<({Offset centre, double radius})> circles;
+  final List<SketchEllipse> ellipses;
   final List<Stroke> shapeStrokes;
   final List<SketchLabel> labels;
 
   /// Diagonal of the largest stroke: the yardstick for "near".
   final double size;
 
-  bool get isTriangle => vertices.length == 3 && edges.length == 3 && circles.isEmpty;
+  bool get isTriangle => polygon?.length == 3;
+
+  /// The corners in drawing order when the lines form one closed polygon, else null.
+  List<int>? get polygon {
+    if (vertices.length < 3 || edges.length != vertices.length) return null;
+    final next = <int, List<int>>{};
+    for (final (a, b) in edges) {
+      next.putIfAbsent(a, () => []).add(b);
+      next.putIfAbsent(b, () => []).add(a);
+    }
+    if (next.length != vertices.length || next.values.any((n) => n.length != 2)) {
+      return null;
+    }
+    final order = [0];
+    var previous = -1;
+    while (true) {
+      final here = order.last;
+      final step = next[here]!.firstWhere((n) => n != previous, orElse: () => -1);
+      if (step < 0) return null;
+      if (step == 0) break;
+      if (order.contains(step)) return null;
+      previous = here;
+      order.add(step);
+    }
+    return order.length == vertices.length ? order : null;
+  }
 }
+
+/// A drawn oval: centre, half axes and the direction of the long one.
+typedef SketchEllipse = ({Offset centre, double major, double minor, double tilt});
 
 enum SketchProblem {
   /// The written measurements contradict each other (no such triangle exists).
@@ -131,24 +165,156 @@ List<Offset> _simplify(List<Offset> points, double tolerance) {
   ];
 }
 
-({Offset centre, double radius})? _asCircle(List<Offset> points, double diagonal) {
-  if (points.length < 12) return null;
-  final centre = points.reduce((a, b) => a + b) / points.length.toDouble();
-  final radii = [for (final p in points) (p - centre).distance];
-  final mean = radii.reduce((a, b) => a + b) / radii.length;
-  if (mean < 1e-6) return null;
-  var spread = 0.0;
-  for (final r in radii) {
-    spread += (r - mean) * (r - mean);
-  }
-  spread = math.sqrt(spread / radii.length) / mean;
-  var length = 0.0;
+/// [count] points spread evenly along the path, so a slow stretch of the pen weighs no more than
+/// a fast one.
+List<Offset> _resample(List<Offset> points, int count) {
+  var total = 0.0;
   for (var i = 1; i < points.length; i++) {
-    length += (points[i] - points[i - 1]).distance;
+    total += (points[i] - points[i - 1]).distance;
   }
-  final closed = (points.first - points.last).distance < 0.6 * mean;
-  final round = length > 0.8 * 2 * math.pi * mean && length < 1.4 * 2 * math.pi * mean;
-  return spread < 0.13 && closed && round ? (centre: centre, radius: mean) : null;
+  if (total < 1e-9) return [points.first];
+  final result = <Offset>[points.first];
+  final step = total / count;
+  var walked = 0.0, wanted = step;
+  for (var i = 1; i < points.length && result.length < count; i++) {
+    final length = (points[i] - points[i - 1]).distance;
+    while (length > 0 && walked + length >= wanted && result.length < count) {
+      result.add(Offset.lerp(points[i - 1], points[i], (wanted - walked) / length)!);
+      wanted += step;
+    }
+    walked += length;
+  }
+  return result;
+}
+
+double _pathLength(List<Offset> points) {
+  var total = 0.0;
+  for (var i = 1; i < points.length; i++) {
+    total += (points[i] - points[i - 1]).distance;
+  }
+  return total;
+}
+
+/// The corners of a closed outline: at most a handful, each a real turn.
+List<Offset> _closedCorners(List<Offset> points, double diagonal) {
+  var line = _simplify(points, math.max(3.0, 0.06 * diagonal));
+  if (line.length > 1 && (line.first - line.last).distance < 0.2 * diagonal) {
+    line = line.sublist(0, line.length - 1);
+  }
+  // Corners that sit almost on top of each other are one corner.
+  var merged = true;
+  while (merged && line.length > 3) {
+    merged = false;
+    for (var i = 0; i < line.length; i++) {
+      final j = (i + 1) % line.length;
+      if ((line[i] - line[j]).distance < 0.15 * diagonal) {
+        line[i] = (line[i] + line[j]) / 2;
+        line.removeAt(j);
+        merged = true;
+        break;
+      }
+    }
+  }
+  // And a corner must turn: points along a side are not corners.
+  var straightened = true;
+  while (straightened && line.length > 3) {
+    straightened = false;
+    for (var i = 0; i < line.length; i++) {
+      final before = line[(i - 1 + line.length) % line.length];
+      final after = line[(i + 1) % line.length];
+      if (_turn(before, line[i], after) < 0.45) {
+        line.removeAt(i);
+        straightened = true;
+        break;
+      }
+    }
+  }
+  return line;
+}
+
+double _toOutline(Offset p, List<Offset> corners) {
+  var nearest = double.infinity;
+  for (var i = 0; i < corners.length; i++) {
+    nearest = math.min(nearest, _toSegment(p, corners[i], corners[(i + 1) % corners.length]));
+  }
+  return nearest;
+}
+
+/// What a closed stroke is: a polygon with three to six corners, a circle or an ellipse. Each
+/// candidate is laid over the stroke and the one that follows the pen most closely wins.
+({List<Offset>? corners, ({Offset centre, double radius})? circle, SketchEllipse? ellipse}) _closedShape(
+  List<Offset> points,
+  double diagonal,
+) {
+  final even = _resample(points, 72);
+  final centre = even.reduce((a, b) => a + b) / even.length.toDouble();
+
+  // Ellipse through the spread of the points along their two main directions.
+  var xx = 0.0, yy = 0.0, xy = 0.0;
+  for (final p in even) {
+    final d = p - centre;
+    xx += d.dx * d.dx;
+    yy += d.dy * d.dy;
+    xy += d.dx * d.dy;
+  }
+  xx /= even.length;
+  yy /= even.length;
+  xy /= even.length;
+  // The spread gives the direction of the long axis; the half axes are measured along it and
+  // across it, which holds however unevenly the pen moved.
+  final tilt = 0.5 * math.atan2(2 * xy, xx - yy);
+  final cosT = math.cos(tilt), sinT = math.sin(tilt);
+  var alongMin = double.infinity, alongMax = -double.infinity;
+  var acrossMin = double.infinity, acrossMax = -double.infinity;
+  for (final p in even) {
+    final d = p - centre;
+    final along = d.dx * cosT + d.dy * sinT, across = -d.dx * sinT + d.dy * cosT;
+    alongMin = math.min(alongMin, along);
+    alongMax = math.max(alongMax, along);
+    acrossMin = math.min(acrossMin, across);
+    acrossMax = math.max(acrossMax, across);
+  }
+  final major = math.max((alongMax - alongMin) / 2, 1e-6);
+  final minor = math.max((acrossMax - acrossMin) / 2, 1e-6);
+  final ovalCentre = centre +
+      Offset(cosT, sinT) * ((alongMax + alongMin) / 2) +
+      Offset(-sinT, cosT) * ((acrossMax + acrossMin) / 2);
+  var ovalError = 0.0, roundError = 0.0;
+  final radius = even.map((p) => (p - centre).distance).reduce((a, b) => a + b) / even.length;
+  for (final p in even) {
+    final d = p - centre;
+    final o = p - ovalCentre;
+    final along = o.dx * cosT + o.dy * sinT, across = -o.dx * sinT + o.dy * cosT;
+    final rho = math.sqrt(
+      (along / major) * (along / major) + (across / minor) * (across / minor),
+    );
+    ovalError += (rho - 1).abs() * (major + minor) / 2;
+    roundError += (d.distance - radius).abs();
+  }
+  ovalError /= even.length;
+  roundError /= even.length;
+
+  final corners = _closedCorners(points, diagonal);
+  if (corners.length >= 3 && corners.length <= 6) {
+    var cornerError = 0.0;
+    for (final p in even) {
+      cornerError += _toOutline(p, corners);
+    }
+    cornerError /= even.length;
+    // Straight sides fit a polygon far better than any oval; a drawn circle fits its own
+    // six-cornered approximation only about as well as the circle, so it stays round.
+    if (cornerError < 0.75 * math.min(ovalError, roundError)) {
+      return (corners: corners, circle: null, ellipse: null);
+    }
+  }
+  if (minor / major >= 0.82) {
+    return (corners: null, circle: (centre: centre, radius: radius), ellipse: null);
+  }
+  return (
+    corners: null,
+    circle: null,
+    ellipse: (centre: ovalCentre, major: major, minor: minor, tilt: tilt),
+  );
 }
 
 /// Splits a selection into figure and writing and straightens the figure. Null when nothing in
@@ -174,12 +340,29 @@ SketchShape? analyseSketch(List<Stroke> strokes) {
   final corners = <Offset>[];
   final links = <(int, int)>[];
   final circles = <({Offset centre, double radius})>[];
+  final ellipses = <SketchEllipse>[];
   for (final s in shapeStrokes) {
     final points = [for (final p in s.points) p.offset];
     final diagonal = _diagonal(boxes[s]!);
-    final circle = _asCircle(points, diagonal);
-    if (circle != null) {
-      circles.add(circle);
+    final start = corners.length;
+    // A stroke that comes back to where it began encloses something.
+    final closed =
+        points.length >= 8 &&
+        (points.first - points.last).distance < 0.22 * diagonal &&
+        _pathLength(points) > 1.7 * diagonal;
+    if (closed) {
+      final shape = _closedShape(points, diagonal);
+      if (shape.circle case final circle?) {
+        circles.add(circle);
+      } else if (shape.ellipse case final ellipse?) {
+        ellipses.add(ellipse);
+      } else {
+        final ring = shape.corners!;
+        corners.addAll(ring);
+        for (var i = 0; i < ring.length; i++) {
+          links.add((start + i, start + (i + 1) % ring.length));
+        }
+      }
       continue;
     }
     var line = _simplify(points, math.max(3.0, 0.07 * diagonal));
@@ -198,7 +381,6 @@ SketchShape? analyseSketch(List<Stroke> strokes) {
         (line.last - line[line.length - 2]).distance < 0.12 * diagonal) {
       line.removeLast();
     }
-    final start = corners.length;
     corners.addAll(line);
     for (var i = 0; i < line.length - 1; i++) {
       links.add((start + i, start + i + 1));
@@ -240,7 +422,7 @@ SketchShape? analyseSketch(List<Stroke> strokes) {
     final a = index[root(i)]!, b = index[root(j)]!;
     if (a != b) edges.add((math.min(a, b), math.max(a, b)));
   }
-  if (edges.isEmpty && circles.isEmpty) return null;
+  if (edges.isEmpty && circles.isEmpty && ellipses.isEmpty) return null;
 
   // Writing: strokes close to each other form one label.
   final labels = <SketchLabel>[];
@@ -280,10 +462,97 @@ SketchShape? analyseSketch(List<Stroke> strokes) {
     vertices: vertices,
     edges: edges.toList(),
     circles: circles,
+    ellipses: ellipses,
     shapeStrokes: shapeStrokes,
     labels: labels,
     size: size,
+    color: _mainColour(shapeStrokes),
   );
+}
+
+/// Tidies a hand-drawn polygon and fits it to the lengths written on it.
+///
+/// [corners] are in drawing order and `lengths[k]` belongs to the side from corner k to k + 1.
+/// A four-sided figure with right-looking corners becomes a true rectangle (a square when its
+/// sides look equal); five or six similar sides become a regular polygon. Written lengths then
+/// set the sizes; one length alone simply resizes the whole figure.
+List<Offset> tidyPolygon(List<Offset> corners, List<double?> lengths) {
+  final n = corners.length;
+  final centre = corners.reduce((a, b) => a + b) / n.toDouble();
+  Offset side(int k) => corners[(k + 1) % n] - corners[k];
+  final sideLengths = [for (var k = 0; k < n; k++) side(k).distance];
+  final angles = [
+    for (var k = 0; k < n; k++)
+      _angleAt(corners[k], corners[(k - 1 + n) % n], corners[(k + 1) % n]),
+  ];
+  final turn = [
+    for (var k = 0; k < n; k++)
+      side(k).dx * side((k + 1) % n).dy - side(k).dy * side((k + 1) % n).dx,
+  ].reduce((a, b) => a + b);
+  final way = turn < 0 ? -1.0 : 1.0;
+  const degree = math.pi / 180;
+
+  if (n == 4 && angles.every((a) => (a - math.pi / 2).abs() < 24 * degree)) {
+    // The direction of one pair of sides, upright if it nearly is.
+    final across = side(0) / sideLengths[0] - side(2) / sideLengths[2];
+    var tilt = across.direction;
+    final off = tilt - (tilt / (math.pi / 2)).round() * (math.pi / 2);
+    if (off.abs() < 9 * degree) tilt -= off;
+    var width = (sideLengths[0] + sideLengths[2]) / 2;
+    var height = (sideLengths[1] + sideLengths[3]) / 2;
+    final square = (width - height).abs() / math.max(width, height) < 0.2;
+    if (square) width = height = (width + height) / 2;
+    final wide = lengths[0] ?? lengths[2], high = lengths[1] ?? lengths[3];
+    if (wide != null && high != null) {
+      width = wide;
+      height = high;
+    } else if (wide != null || high != null) {
+      // One length: a square takes it on every side, a rectangle keeps its proportions.
+      final factor = wide != null ? wide / width : high! / height;
+      width *= factor;
+      height *= factor;
+    }
+    final u = Offset.fromDirection(tilt), v = Offset(-u.dy, u.dx) * way;
+    final first = centre - u * (width / 2) - v * (height / 2);
+    return [first, first + u * width, first + u * width + v * height, first + v * height];
+  }
+
+  final mean = sideLengths.reduce((a, b) => a + b) / n;
+  final inner = (n - 2) * math.pi / n;
+  final regular =
+      n >= 5 &&
+      sideLengths.every((l) => (l - mean).abs() < 0.28 * mean) &&
+      angles.every((a) => (a - inner).abs() < 24 * degree);
+  final given = [
+    for (var k = 0; k < n; k++)
+      if (lengths[k] case final l?) l / sideLengths[k],
+  ];
+  if (regular) {
+    final written = lengths.whereType<double>();
+    final length = written.isEmpty ? mean : written.reduce((a, b) => a + b) / written.length;
+    final radius = length / (2 * math.sin(math.pi / n));
+    final start = (corners[0] - centre).direction;
+    return [
+      for (var k = 0; k < n; k++)
+        centre + Offset.fromDirection(start + way * 2 * math.pi * k / n, radius),
+    ];
+  }
+  if (given.isEmpty) return corners;
+  final factor = given.reduce((a, b) => a + b) / given.length;
+  return [for (final c in corners) centre + (c - centre) * factor];
+}
+
+int _mainColour(List<Stroke> strokes) {
+  final lengths = <int, double>{};
+  for (final s in strokes) {
+    var length = 0.0;
+    for (var i = 1; i < s.points.length; i++) {
+      length += (s.points[i].offset - s.points[i - 1].offset).distance;
+    }
+    final colour = s.colorValue | 0xFF000000;
+    lengths[colour] = (lengths[colour] ?? 0) + length;
+  }
+  return lengths.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
 }
 
 /// How sharply the path turns at [b], in radians (0 = straight on).
@@ -467,7 +736,13 @@ TriangleSolution solveTriangle({
         : bySines(all, 0, sketchSides[0]);
   }
 
-  // Sides only, one or two of them.
+  // One side alone says how big the triangle is, not what shape: the sketch is simply resized.
+  if (givenSides == 1) {
+    final known = s.indexWhere((x) => x != null);
+    final factor = s[known]! / sketchSides[known];
+    return TriangleSolution.sides([for (final x in sketchSides) x * factor]);
+  }
+  // Two sides leave the angle between them open.
   if (!guess) return const TriangleSolution.needsGuess();
   if (givenSides == 2) {
     final i = s.indexOf(null);
@@ -479,9 +754,7 @@ TriangleSolution solveTriangle({
       for (var n = 0; n < 3; n++) n == i ? opposite : s[n]!,
     ]);
   }
-  final known = s.indexWhere((x) => x != null);
-  final factor = s[known]! / sketchSides[known];
-  return TriangleSolution.sides([for (final x in sketchSides) x * factor]);
+  return const TriangleSolution.impossible();
 }
 
 double _angleAt(Offset vertex, Offset p, Offset q) {
@@ -654,6 +927,23 @@ SketchOutcome buildSketchGeometry(
     for (var v = 0; v < 3; v++) {
       points[v] = placed[v] + shift;
     }
+  } else if (shape.polygon case final ring?) {
+    int edgeBetween(int i, int j) => shape.edges.indexWhere(
+      (e) => (e.$1 == i && e.$2 == j) || (e.$1 == j && e.$2 == i),
+    );
+    final tidy = tidyPolygon(
+      [for (final v in ring) points[v]],
+      [
+        for (var k = 0; k < ring.length; k++)
+          lengths[edgeBetween(ring[k], ring[(k + 1) % ring.length])],
+      ],
+    );
+    for (var k = 0; k < ring.length; k++) {
+      points[ring[k]] = tidy[k];
+    }
+    // Angles written on other figures are not acted on, so their ink stays.
+    understood.removeAll(angleLabels);
+    sizes.clear();
   } else {
     // Any other figure keeps its drawn shape; a length moves the loose end of its line.
     lengths.forEach((e, length) {
@@ -724,6 +1014,27 @@ SketchOutcome buildSketchGeometry(
     );
   }
 
+  for (final oval in shape.ellipses) {
+    // Two foci and a point on the curve, as the ellipse tool builds it.
+    final along = Offset.fromDirection(oval.tilt);
+    final focal = math.sqrt(
+      math.max(0.0, oval.major * oval.major - oval.minor * oval.minor),
+    );
+    final first = geometry.length;
+    for (final at in [
+      oval.centre - along * focal,
+      oval.centre + along * focal,
+      oval.centre + along * oval.major,
+    ]) {
+      geometry.add(
+        Construction(GeoKind.point, style: style, position: at, label: fresh()),
+      );
+    }
+    geometry.add(
+      Construction(GeoKind.ellipse, style: style, a: first, b: first + 1, c: first + 2),
+    );
+  }
+
   return SketchOutcome(
     geometry: geometry,
     consumed: [
@@ -751,8 +1062,8 @@ List<List<Offset>> geometryOutlines(
     if (f == null || f.point) continue;
     if (f.line) {
       final unit = f.v / f.v.distance;
-      final from = f.boundedStart ? f.p : f.p - unit * reach;
-      final to = f.boundedEnd ? f.p + f.v : f.p + f.v + unit * reach;
+      final from = f.lo.isFinite ? f.p + f.v * f.lo : f.p - unit * reach;
+      final to = f.hi.isFinite ? f.p + f.v * f.hi : f.p + f.v + unit * reach;
       outlines.add([
         for (var k = 0; k <= 16; k++) Offset.lerp(from, to, k / 16)!,
       ]);
@@ -764,7 +1075,9 @@ List<List<Offset>> geometryOutlines(
         for (var k = 0; k <= steps; k++)
           f.p + Offset.fromDirection(start + sweep * k / steps, f.v.distance),
       ]);
-    } else {
+    } else if (f.kind == GeoKind.ellipse) {
+      outlines.add([...f.outline, f.outline.first]);
+    } else if (f.kind != GeoKind.region) {
       final corners = f.polygonVertices(nodes[i].sides).toList();
       outlines.add([
         for (var k = 0; k < corners.length; k++)

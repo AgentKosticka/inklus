@@ -71,10 +71,15 @@ void main() {
     await tester.pump();
     await tester.tap(find.byTooltip('Geometry style'));
     await tester.pumpAndSettle();
+    // The style opens as a small popover under the colour dot and applies as it is touched.
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.tap(find.text('Dashed'));
+    await tester.pump();
     await tester.tap(find.byTooltip('#B3261E'));
-    await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(4, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Dashed'), findsNothing);
     final pen = await tester.startGesture(const Offset(120,160),kind: PointerDeviceKind.stylus);
     await pen.moveTo(const Offset(180,180));
     await pen.moveTo(const Offset(240,200));
@@ -234,6 +239,36 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('an object is restyled from a popover beside it, live and as one undo step', (tester) async {
+    await pumpCanvas(tester);
+    c.setGeometry(const [
+      Construction(GeoKind.point, position: Offset(0, 0), label: 'A'),
+      Construction(GeoKind.point, position: Offset(160, 0), label: 'B'),
+      Construction(GeoKind.segment, a: 0, b: 1),
+    ]);
+    c.setGeoTool(GeoTool.edit);
+    await tester.pump();
+    await tester.tapAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Geometry style'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.tap(find.text('Dotted'));
+    await tester.pump();
+    expect(c.page.geometry[2].style.pattern, GeoPattern.dotted, reason: 'shown on the page at once');
+    await tester.tap(find.byTooltip('#B3261E'));
+    await tester.pump();
+    expect(c.page.geometry[2].style.color, 0xFFB3261E);
+    expect(c.page.geometry[0].style.color, const GeoStyle().color, reason: 'only the touched object');
+    await tester.tapAt(const Offset(4, 300));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry[2].style.pattern, GeoPattern.dotted);
+    c.undo();
+    expect(c.page.geometry[2].style.pattern, GeoPattern.solid);
+    expect(c.page.geometry[2].style.color, const GeoStyle().color);
+    await finish(tester);
+  });
+
   testWidgets('lines can be named and a circle takes a radius in ruler centimetres', (tester) async {
     await pumpCanvas(tester);
     c.setGeometry(const [
@@ -290,12 +325,10 @@ void main() {
     c.setGeoTool(GeoTool.segment);
     await tester.pump();
     expect(find.byTooltip('Midpoint'), findsNothing);
-    await tester.tap(find.byTooltip('More tools'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Midpoint'));
-    await tester.tap(find.text('Midpoint'));
-    await tester.pumpAndSettle();
-    expect(c.geoTool, GeoTool.midpoint);
+    expect(find.byTooltip('More tools'), findsNothing, reason: 'the bar has no menu of its own');
+    c.setGeoTool(GeoTool.midpoint);
+    await tester.pump();
+    expect(find.byTooltip('Midpoint'), findsOneWidget, reason: 'the tool in use shows in the bar');
     expect(find.text('Tap or place a point (1/2)'), findsOneWidget);
     await tester.tapAt(at(Offset.zero));
     await tester.pump();

@@ -12,11 +12,30 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
-  String get geoPinTool => 'In der Geometrieleiste behalten';
+  String get geoColorCustom => 'Eigene Farbe';
+
+  @override
+  String get geoColorPin => 'Farbe anheften';
+
+  @override
+  String get geoColorUnpin => 'Farbe lösen';
+
+  @override
+  String get geoColorChange => 'Farbe ändern';
+
+  @override
+  String get geoColorHint =>
+      'Farbe gedrückt halten, um sie anzuheften oder zu ändern. Oft genutzte Farben ersetzen ungenutzte.';
+
+  @override
+  String get geoPinnedTools => 'In der Geometrieleiste';
+
+  @override
+  String get geoEllipse => 'Ellipse';
 
   @override
   String get geoPinHint =>
-      'Werkzeug gedrückt halten, um es an die Geometrieleiste anzuheften oder zu lösen.';
+      'Werkzeug gedrückt halten, um es zur Geometrieleiste hinzuzufügen oder zu entfernen.';
 
   @override
   String get geoRotate => 'Um Punkt drehen';
@@ -1182,11 +1201,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String selRecognizeFailed(String error) {
     return 'Erkennung nicht möglich: $error';
-  }
-
-  @override
-  String tbPenSlot(String tool, int n) {
-    return '$tool $n';
   }
 
   @override

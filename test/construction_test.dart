@@ -40,14 +40,26 @@ void main() {
     var figs = resolveGeometry(nodes);
     expect(crossingAt(figs,const Offset(-5.1,0),1)?.point, const Offset(-5,0));
     expect(crossingsOf(figs,3,4), hasLength(2));
+    // Cutting beyond the crossing keeps it: the line now ends where it was cut.
     nodes[3] = trimExtension(nodes[3],figs[3]!,const Offset(-8,0))!;
+    figs = resolveGeometry(nodes);
+    expect(crossingsOf(figs,3,4), hasLength(2));
+    expect(figs[3]!.distance(const Offset(-20,0)), 12);
+    expect(trimExtension(nodes[3],figs[3]!,const Offset(-9,0)), isNull, reason: 'nothing left out there');
+    // Cutting again nearer the points shortens it further, and survives a save.
+    nodes[3] = trimExtension(nodes[3],figs[3]!,const Offset(-3,0))!;
     nodes[3] = Construction.fromJson(nodes[3].toJson());
     figs = resolveGeometry(nodes);
+    expect(figs[3]!.lo, -1.5);
     expect(crossingAt(figs,const Offset(-5,0),1),isNull);
     expect(crossingsOf(figs,3,4).single.point, const Offset(5,0));
-    nodes[3] = trimExtension(nodes[3],figs[3]!,const Offset(7,0))!;
+    nodes[3] = trimExtension(nodes[3],figs[3]!,const Offset(3,0))!;
     expect(crossingsOf(resolveGeometry(nodes),3,4),isEmpty);
-    expect(resolveGeometry(nodes)[3]!.distance(const Offset(5,0)),3);
+    expect(resolveGeometry(nodes)[3]!.distance(const Offset(5,0)),2);
+    // An eraser takes what its whole tip covers, but never the part between the points.
+    final wide = trimExtension(nodes[3],resolveGeometry(nodes)[3]!,const Offset(2.5,0),reach: 4)!;
+    expect(wide.cutEnd, 1);
+    expect(trimExtension(nodes[3],resolveGeometry(nodes)[3]!,const Offset(1,0)), isNull);
   });
 
   test('both circle crossings resolve, disappear and merge at tangency', () {

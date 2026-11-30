@@ -13,6 +13,7 @@ import '../models/id.dart';
 import '../models/flashcard.dart';
 import '../models/note.dart';
 import '../models/construction.dart';
+import 'geometry_labels.dart';
 import 'sketch_to_geometry.dart';
 import '../models/image_item.dart';
 import '../models/page.dart';
@@ -46,6 +47,7 @@ abstract class _CanvasCore extends ChangeNotifier {
   Page get page;
   Size get sheetSize;
   UndoStack get _undoStack;
+  ToolType get _tool;
   set _tool(ToolType value);
   set _selectedImageId(String? value);
   VoidCallback? get _onLayerBlocked;
@@ -547,24 +549,88 @@ class CanvasController extends _CanvasCore
     toolRevision++;
     _notifyToolContext();
     notifyListeners();
+    if (tool != null) _saveEditorPrefs('geo');
   }
 
   void setGeoStyle(GeoStyle style) {
     _geoStyle = style;
     _notifyToolContext();
     notifyListeners();
+    _saveEditorPrefs('geo');
   }
 
   void setGeoSides(int sides) {
     _geoSides = sides.clamp(3, 12);
     _notifyToolContext();
     notifyListeners();
+    _saveEditorPrefs('geo');
   }
 
   void setGeoKeepTool(bool keep) {
     _geoKeepTool = keep;
     _notifyToolContext();
     notifyListeners();
+    _saveEditorPrefs('geo');
+  }
+
+  // Geometry palette. It starts as the default colours and becomes the user's own: a colour can
+  // be changed or pinned by hand, and a custom colour that keeps being used takes the place of
+  // the unpinned colour used least.
+  static final List<int> _defaultGeoPalette = [
+    for (final c in {kAccentColor, ...kDefaultPalette}) c.toARGB32(),
+  ];
+  List<int> _geoPalette = [..._defaultGeoPalette];
+  Set<int> _geoPinnedColors = {};
+  Map<int, int> _geoColorUse = {};
+
+  List<int> get geoPalette => List.unmodifiable(_geoPalette);
+  bool isGeoColorPinned(int color) => _geoPinnedColors.contains(color);
+
+  void toggleGeoColorPinned(int color) {
+    _geoPinnedColors = {..._geoPinnedColors};
+    if (!_geoPinnedColors.remove(color)) _geoPinnedColors.add(color);
+    _notifyToolContext();
+    notifyListeners();
+    _saveEditorPrefs('geo');
+  }
+
+  /// Puts [next] in the place of [previous] in the palette (the user edited that swatch).
+  void replaceGeoColor(int previous, int next) {
+    final slot = _geoPalette.indexOf(previous);
+    if (slot < 0 || previous == next) return;
+    _geoPalette = [..._geoPalette];
+    if (_geoPalette.contains(next)) {
+      _geoPalette.removeAt(slot);
+    } else {
+      _geoPalette[slot] = next;
+    }
+    if (_geoPinnedColors.remove(previous)) _geoPinnedColors.add(next);
+    if (_geoStyle.color == previous) {
+      _geoStyle = GeoStyle(color: next, pattern: _geoStyle.pattern);
+    }
+    _notifyToolContext();
+    notifyListeners();
+    _saveEditorPrefs('geo');
+  }
+
+  /// Counts a colour as used for a new object and lets the palette follow the habit: a colour
+  /// outside the palette moves in once it has been used more than the least-used unpinned one.
+  void _noteGeoColorUsed(int color) {
+    _geoColorUse = {..._geoColorUse, color: (_geoColorUse[color] ?? 0) + 1};
+    if (!_geoPalette.contains(color)) {
+      int? weakest;
+      for (final c in _geoPalette) {
+        if (_geoPinnedColors.contains(c) || c == _geoStyle.color) continue;
+        if (weakest == null || (_geoColorUse[c] ?? 0) < (_geoColorUse[weakest] ?? 0)) {
+          weakest = c;
+        }
+      }
+      if (weakest != null && _geoColorUse[color]! > (_geoColorUse[weakest] ?? 0) + 1) {
+        _geoPalette = [..._geoPalette]..[_geoPalette.indexOf(weakest)] = color;
+        _geoColorUse = {..._geoColorUse}..remove(weakest);
+      }
+    }
+    _saveEditorPrefs('geo');
   }
 
   /// A construction tool finished its object.
@@ -577,17 +643,138 @@ class CanvasController extends _CanvasCore
     if (_geoTool != null) toolRevision++;
     _geoTool = null;
     if (tool == ToolType.eraser) _toolBeforeEraser = _tool;
+    // What the page goes back to once a lasso selection is let go.
+    if (tool == ToolType.lasso && _tool != ToolType.lasso && _tool != ToolType.select) {
+      _toolBeforeLasso = _tool;
+    }
+    _selectToolIsLasso = false;
     _tool = tool;
     _selectedImageId = null;
     _notifyToolContext();
     _notifyBottomBarContext();
     notifyListeners();
+    _saveEditorPrefs('tool');
   }
 
   void setColor(Color color) {
     _color = color;
     _notifyBottomBarContext();
     notifyListeners();
+    _saveEditorPrefs('color');
+  }
+
+  // ------------------------------------------------------------------
+  // Preferences that outlive the notebook and the app
+  // ------------------------------------------------------------------
+  //
+  // How the user left the tools is how they find them again, in any notebook: the pen in hand
+  // with its colour and sizes, the eraser's kind, shape straightening, haptics and the geometry
+  // defaults. One small JSON value keeps them together.
+
+  static const _prefEditor = 'editor_prefs_v1';
+  static const _rememberedTools = {
+    ToolType.pen,
+    ToolType.pencil,
+    ToolType.highlighter,
+    ToolType.calligraphy,
+    ToolType.brush,
+    ToolType.marker,
+    ToolType.spray,
+  };
+  bool _editorPrefsLoaded = false;
+
+  /// Settings changed before the saved ones arrived: what was just chosen wins over what was
+  /// stored.
+  final Set<String> _setBeforeLoad = {};
+
+  void _saveEditorPrefs(String setting) {
+    // Nothing is written before the saved values were read, or defaults would replace them.
+    if (!_editorPrefsLoaded) _setBeforeLoad.add(setting);
+    if (!_editorPrefsLoaded || _disposed || _editorPrefsQueued) return;
+    // Several settings usually change together (a pen preset sets tool, colour and size):
+    // one write at the end of the turn carries the final state.
+    _editorPrefsQueued = true;
+    scheduleMicrotask(_writeEditorPrefs);
+  }
+
+  bool _editorPrefsQueued = false;
+
+  void _writeEditorPrefs() {
+    _editorPrefsQueued = false;
+    if (_disposed) return;
+    final data = jsonEncode({
+      'tool': _tool.name,
+      'color': _color.toARGB32(),
+      'sizes': {for (final e in _toolSizes.entries) e.key.name: e.value},
+      'eraser': _eraserMode.name,
+      'shapes': _shapeMode.name,
+      'haptic': _hapticEnabled,
+      'geoColor': _geoStyle.color,
+      'geoPattern': _geoStyle.pattern.name,
+      'geoSides': _geoSides,
+      'geoKeep': _geoKeepTool,
+      'geoTool': _lastGeoTool.name,
+      'geoPalette': _geoPalette,
+      'geoPinnedColors': _geoPinnedColors.toList(),
+      'geoColorUse': {for (final e in _geoColorUse.entries) '${e.key}': e.value},
+    });
+    SharedPreferences.getInstance()
+        .then((p) => p.setString(_prefEditor, data))
+        .catchError((Object _) => false);
+  }
+
+  void _loadEditorPrefs(SharedPreferences prefs) {
+    try {
+      final raw = prefs.getString(_prefEditor);
+      if (raw == null) return;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      T? named<T extends Enum>(List<T> values, Object? name) {
+        for (final v in values) {
+          if (v.name == name) return v;
+        }
+        return null;
+      }
+
+      bool open(String setting) => !_setBeforeLoad.contains(setting);
+      final tool = named(ToolType.values, data['tool']);
+      if (open('tool') && tool != null && _rememberedTools.contains(tool)) _tool = tool;
+      if (data['color'] case final int color when open('color')) _color = Color(color);
+      if (data['sizes'] case final Map<String, dynamic> sizes when open('sizes')) {
+        for (final t in ToolType.values) {
+          final range = kToolSizeRanges[t];
+          if (sizes[t.name] case final num size when range != null) {
+            _toolSizes[t] = size.toDouble().clamp(range.$1, range.$2);
+          }
+        }
+      }
+      if (open('eraser')) _eraserMode = named(EraserMode.values, data['eraser']) ?? _eraserMode;
+      if (open('shapes')) _shapeMode = named(ShapeMode.values, data['shapes']) ?? _shapeMode;
+      if (data['haptic'] case final bool haptic when open('haptic')) _hapticEnabled = haptic;
+      if (!open('geo')) return;
+      _geoStyle = GeoStyle(
+        color: data['geoColor'] as int? ?? _geoStyle.color,
+        pattern: named(GeoPattern.values, data['geoPattern']) ?? _geoStyle.pattern,
+      );
+      if (data['geoSides'] case final int sides) _geoSides = sides.clamp(3, 12);
+      if (data['geoKeep'] case final bool keep) _geoKeepTool = keep;
+      _lastGeoTool = named(GeoTool.values, data['geoTool']) ?? _lastGeoTool;
+      if (data['geoPalette'] case final List<dynamic> palette when palette.isNotEmpty) {
+        _geoPalette = [for (final c in palette) if (c is int) c];
+      }
+      if (data['geoPinnedColors'] case final List<dynamic> pinned) {
+        _geoPinnedColors = {for (final c in pinned) if (c is int) c};
+      }
+      if (data['geoColorUse'] case final Map<String, dynamic> use) {
+        _geoColorUse = {
+          for (final e in use.entries)
+            if (int.tryParse(e.key) case final colour? when e.value is int) colour: e.value as int,
+        };
+      }
+    } catch (e) {
+      debugPrint('CanvasController._loadEditorPrefs: $e');
+    } finally {
+      _editorPrefsLoaded = true;
+    }
   }
 
   void setToolSize(double size) {
@@ -597,6 +784,7 @@ class CanvasController extends _CanvasCore
     }
     _notifyBottomBarContext();
     notifyListeners();
+    _saveEditorPrefs('sizes');
   }
 
   /// Finger-tipped / tipped. If the user changes ([byUser]), his choice is remembered and his
@@ -639,6 +827,9 @@ class CanvasController extends _CanvasCore
       _strictPalmRejection = prefs.getBool(_prefStrictPalm) ?? false;
       _eraserAutoRevert = prefs.getBool(_prefEraserAutoRevert) ?? true;
       _loadStrokeSettings(prefs);
+      _loadEditorPrefs(prefs);
+      _notifyToolContext();
+      _notifyBottomBarContext();
       final saved = prefs.getBool(_prefFingerDrawing);
       if (saved != null && saved != _fingerDrawingEnabled && !_disposed) {
         _fingerDrawingEnabled = saved;
@@ -663,6 +854,7 @@ class CanvasController extends _CanvasCore
   void setShapeMode(ShapeMode mode) {
     _shapeMode = mode;
     notifyListeners();
+    _saveEditorPrefs('shapes');
   }
 
   /// Compatibilidad: true = [ShapeMode.always], false = [ShapeMode.off].
@@ -912,6 +1104,7 @@ class CanvasController extends _CanvasCore
   void setHapticEnabled(bool enabled) {
     _hapticEnabled = enabled;
     notifyListeners();
+    _saveEditorPrefs('haptic');
   }
 
   // ------------------------------------------------------------------ Stretch capture (called from
@@ -1229,8 +1422,9 @@ class CanvasController extends _CanvasCore
   List<Construction>? _eraserGeometryBefore;
 
   void _trimWithEraser(List<Offset> path) {
-    if (_eraserMode == EraserMode.highlighterOnly || _eraserGeometryBefore != null || page.geometry.isEmpty) return;
-    final figures = resolveGeometry(page.geometry);
+    if (_eraserMode == EraserMode.highlighterOnly || page.geometry.isEmpty) return;
+    // Every position of the eraser cuts again, so dragging it inwards keeps shortening the line.
+    var figures = resolveGeometry(page.geometry);
     for (final at in path) {
       int? hit;
       Construction? trimmed;
@@ -1238,17 +1432,17 @@ class CanvasController extends _CanvasCore
       for (var i=0; i<figures.length; i++) {
         final f = figures[i];
         if (f == null || !f.line || f.distance(at) > closest) continue;
-        final candidate = trimExtension(page.geometry[i], f, at);
+        final candidate = trimExtension(page.geometry[i], f, at, reach: eraserRadius);
         if (candidate == null) continue;
         closest = f.distance(at);
         hit = i;
         trimmed = candidate;
       }
       if (hit != null) {
-        _eraserGeometryBefore = page.geometry;
+        _eraserGeometryBefore ??= page.geometry;
         page.geometry = [...page.geometry]..[hit] = trimmed!;
+        figures = resolveGeometry(page.geometry);
         _touchLive();
-        return;
       }
     }
   }
@@ -1308,6 +1502,7 @@ class CanvasController extends _CanvasCore
     if (_eraserMode == mode) return;
     _eraserMode = mode;
     notifyListeners();
+    _saveEditorPrefs('eraser');
   }
 
   /// Value of a figure setting only if the user changed it.
@@ -1349,6 +1544,12 @@ class CanvasController extends _CanvasCore
   // ----------------------------------------------------------------------------------
 
   void setGeometry(List<Construction> next, {List<Construction>? before, bool preview = false}) {
+    if (!preview) {
+      // New objects say which colours are really in use.
+      final known = (before ?? page.geometry).length;
+      final colours = {for (var i = known; i < next.length; i++) next[i].style.color};
+      colours.forEach(_noteGeoColorUsed);
+    }
     if (!preview) _undoStack.push(CanvasAction(geometryBefore: before ?? page.geometry, geometryAfter: next));
     page.geometry = next;
     if (preview) {
@@ -1751,11 +1952,60 @@ class CanvasController extends _CanvasCore
   // --------------------------------------------------------------------------------------------------
 
   /// Filling the area closest to the point with the current color.
+  /// Fills the smallest closed part of a construction around [at]: a circle, a regular polygon,
+  /// or the area enclosed by segments (which becomes a region tied to its corner points, so it
+  /// keeps its shape when they move). Filling again with the same colour removes the fill.
+  bool _fillGeometry(Offset at) {
+    final nodes = page.geometry;
+    if (nodes.isEmpty) return false;
+    final figures = resolveGeometry(nodes);
+    // Translucent, so writing and names inside the figure stay readable.
+    final color = _color.withValues(alpha: 0.35).toARGB32();
+    int? best;
+    var bestArea = double.infinity;
+    for (var i = 0; i < figures.length; i++) {
+      final f = figures[i];
+      if (f == null || !f.closed || !f.contains(at, sides: nodes[i].sides)) continue;
+      final area = switch (f.kind) {
+        GeoKind.circle => pi * f.v.distanceSquared,
+        GeoKind.region || GeoKind.ellipse => polygonArea(f.outline),
+        _ => polygonArea(f.polygonVertices(nodes[i].sides).toList()),
+      };
+      // A region already there wins over finding the same loop of segments again.
+      if (area < bestArea - 1e-6 || (f.kind == GeoKind.region && area < bestArea + 1e-6)) {
+        bestArea = area;
+        best = i;
+      }
+    }
+    final ring = enclosingRing(nodes, figures, at);
+    final next = [...nodes];
+    if (ring != null &&
+        polygonArea([for (final i in ring) figures[i]!.p]) < bestArea - 1e-6) {
+      next.add(Construction(GeoKind.region, ring: ring, fill: color));
+    } else if (best != null) {
+      final node = nodes[best];
+      if (node.fill != color) {
+        next[best] = node.edit(fill: color);
+      } else if (node.kind == GeoKind.region) {
+        next.removeAt(best); // nothing depends on a region
+      } else {
+        next[best] = node.edit(fill: 0);
+      }
+    } else {
+      return false;
+    }
+    setGeometry(next);
+    return true;
+  }
+
   void _bucketFill(Offset worldPoint) {
     if (_isLayerLocked(_activeLayerIndex)) {
       _onLayerBlocked?.call();
       return;
     }
+    // A construction around the point comes first: its fill belongs to it and follows it.
+    if (_fillGeometry(worldPoint)) return;
+
     // step 1: to look for an individual step with an interface close to the point
     Stroke? enclosingStroke;
     var bestDistance = double.infinity;

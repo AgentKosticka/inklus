@@ -13,12 +13,25 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - A finger that is not allowed to draw scrolls the page while a construction tool is active.
 
 **Added**
-- **Sketch to geometry**: lasso a rough figure and choose "To geometry". Corners become points, lines become segments and circles become circles. Letters written at the corners name the points, numbers beside a side set its length in centimetres and numbers in a corner set its angle. A triangle is drawn to its written measurements; when they do not settle its shape, Inklus asks before taking the rest from the sketch, and says so when no such triangle exists. "To ink" turns a selected construction back into pen strokes.
+- **Sketch to geometry**: lasso a rough figure and choose "To geometry". It recognises circles, ellipses and polygons with up to six sides, whether drawn in one stroke or side by side, and gives the construction the colour of the pen. Rectangles and squares are squared up and five- and six-sided figures with similar sides become regular. Letters at the corners name the points; a number beside a side sets its length in centimetres and a single length simply resizes the figure. A triangle is drawn exactly to its written sides and angles; when two sides leave the angle open, Inklus asks before taking it from the sketch, and says so when no such triangle exists.
+- **To ink**: a selected construction becomes exact pen strokes whose corners still meet, with a dot for every point and a text box for every name and measurement.
+- **Fill for constructions**: the fill tool colours circles, ellipses, regular polygons and any area enclosed by segments. The fill belongs to the construction and follows its points; filling again with the same colour removes it.
+- **Ellipse** (two foci and a point) joins the geometry tools.
 - **More geometry tools** under "More tools": midpoint, perpendicular line, perpendicular bisector, angle bisector, tangents, ray, vector, segment with given length, polygon, polyline, circle through three points, compass, semicircle, circular arc, arc through three points, angle, angle with given size, show length or radius, reflect (in a point, a line or a circle), rotate, dilate and translate.
-- **Pin the tools you use**: the geometry bar shows your pinned tools. Pin or unpin any tool from "More tools" or by pressing and holding it in the toolbox.
+- **Pin the tools you use**: the geometry bar shows your pinned tools. Press and hold any tool in the toolbox (second tap on the geometry button) to add it to the bar or take it off.
 - **Circle by radius**: choose the centre, then "Radius" and type a length in centimetres, the same centimetres the ruler shows. The radius can be changed later from the circle's menu.
 - **Names for lines, segments, circles and polygons**, not only points.
 - **Names stay readable**: each name is placed where the fewest lines, circles and other names pass, and moves when the construction changes.
+
+- **The move tool picks up constructions**: tap a point, line or circle to select it with the points it hangs on, then drag it.
+- **The eraser cuts lines where it touches them**: everything from that spot outwards goes, and dragging inwards keeps shortening the line. The part between its two defining points always stays.
+- **After a lasso selection is let go, the previous tool comes back** instead of the move tool.
+- **Tool choices are remembered** across notebooks and launches: the pen in hand with its colour and sizes, the eraser's kind, shape straightening, haptics, and the geometry colour, pattern, polygon sides and last tool.
+- New lasso and eraser icons, a lasso that looks like a rope, and one shared look for every bar that floats over the page.
+- Geometry colours are shown as the page will draw them (on a dark page black ink is drawn light). Colour and pattern open as a small popover next to what is being styled: the bar's colour dot, a single object, or a whole lasso selection, which is restyled together.
+- **Pens the Samsung Notes way**: the toolbar has one pen and one highlighter, followed by five saved colours and three saved thicknesses. One touch writes with a saved colour or thickness (picking the pen up from any other tool); a second touch on the one in use changes what is saved there, and a second touch on the pen changes its type. Pen colours from earlier versions become the first saved colours.
+- Pen colours in the toolbar and popovers are shown as the page draws them, so on a dark page the black pen is shown light, as it writes.
+- **A geometry palette of your own**: pick any colour with the "+" swatch, press and hold a swatch to pin it or change it, and colours you keep using take the place of the ones you never use. It is remembered like the other tool choices.
 
 **Removed**
 - The marketplace (template, palette and sticker catalog). Palettes and stickers installed by an earlier version keep working.

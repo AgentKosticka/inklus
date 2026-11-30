@@ -789,22 +789,36 @@ void _paintGeometry(Canvas canvas, List<Construction> nodes, Rect bounds) {
   if (nodes.isEmpty) return;
   final figures = resolveGeometry(nodes);
   final pen = Paint()..color = kAccentColor..strokeWidth = 2..style = PaintingStyle.stroke;
+  // Fills first, so every outline and point stays on top of them.
   for (var i = 0; i < figures.length; i++) {
     final f = figures[i];
-    if (f == null || f.point) continue;
+    if (f == null || nodes[i].fill == 0 || !f.closed) continue;
+    final area = Path();
+    if (f.kind == GeoKind.circle) {
+      area.addOval(Rect.fromCircle(center:f.p,radius:f.v.distance));
+    } else {
+      area.addPolygon(f.outline.isNotEmpty ? f.outline : f.polygonVertices(nodes[i].sides).toList(),true);
+    }
+    canvas.drawPath(area, Paint()..color = Color(nodes[i].fill));
+  }
+  for (var i = 0; i < figures.length; i++) {
+    final f = figures[i];
+    if (f == null || f.point || f.kind == GeoKind.region) continue;
     final path = Path();
     if (f.line) {
       final unit = f.v / f.v.distance;
       final mid = dot(bounds.center-f.p,unit);
       final extent = bounds.size.longestSide + 8;
-      final lo = f.boundedStart ? max(0.0, mid-extent) : mid-extent;
-      final hi = f.boundedEnd ? min(f.v.distance, mid+extent) : mid+extent;
+      final lo = max(f.lo * f.v.distance, mid-extent);
+      final hi = min(f.hi * f.v.distance, mid+extent);
       if (lo > hi) continue;
       final a = f.p + unit * lo, b = f.p + unit * hi;
       path.moveTo(a.dx,a.dy);
       path.lineTo(b.dx,b.dy);
     } else if (f.kind == GeoKind.circle) {
       path.addOval(Rect.fromCircle(center:f.p,radius:f.v.distance));
+    } else if (f.kind == GeoKind.ellipse) {
+      path.addPolygon(f.outline,true);
     } else if (f.arc) {
       final rect = Rect.fromCircle(center:f.p,radius:f.v.distance);
       if (f.kind == GeoKind.angle) {

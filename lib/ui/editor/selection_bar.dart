@@ -4,15 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../logic/canvas_controller.dart';
 import '../../logic/pen_presets.dart';
 import '../../logic/sketch_to_geometry.dart';
+import '../../models/construction.dart';
 import '../../models/stroke.dart';
 import '../../services/ocr_service.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../widgets/controller_selector.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/floating_bar.dart';
 import 'anchored_popover.dart';
 import 'tool_popovers.dart';
-import '../canvas/geometry_style_dialog.dart';
+import 'geometry_popover.dart';
 import '../../l10n/l10n.dart';
 
 /// Loading bar of actions for the selection of the loop (or for gluing).
@@ -46,21 +48,25 @@ class SelectionBar extends StatelessWidget {
         final visible = count > 0 || pasteOnly;
         return AnimatedSwitcher(
           duration: Motion.normal,
+          // Drops in from the toolbar like the geometry bar, and stays centred while it does.
           transitionBuilder: (child, a) => FadeTransition(
             opacity: a,
-            child: SizeTransition(sizeFactor: a, child: child),
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0, -0.3), end: Offset.zero).animate(
+                CurvedAnimation(parent: a, curve: Curves.easeOutCubic),
+              ),
+              child: child,
+            ),
           ),
           child: !visible
               ? const SizedBox.shrink()
-              : Material(
+              : FloatingBar(
                   key: ValueKey(pasteOnly),
-                  color: context.colors.surfaceContainerHigh,
-                  elevation: Elevations.bar,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(Radii.pill),
-                  ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Spacing.xs,
+                      vertical: Spacing.xxs,
+                    ),
                     child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: pasteOnly
@@ -109,11 +115,19 @@ class SelectionBar extends StatelessWidget {
           onTap: () => _copy(context, duplicate, false),
         ),
     if (canvas.hasSelectedGeometry)
-      _Action(icon:Icons.format_paint_outlined,label:context.l10n.geoStyle,onTap:() async {
-        final original = canvas.page.geometry;
-        final style = await chooseGeometryStyle(context,canvas.selectedGeometryStyle);
-        if (style != null && identical(original,canvas.page.geometry)) canvas.styleSelectedGeometry(style);
-      }),
+      // One colour and pattern for every selected object, chosen under the button.
+      Builder(
+        builder: (anchor) => _Action(
+          icon: Icons.format_paint_outlined,
+          label: context.l10n.geoStyle,
+          onTap: () => editGeometryStyle(
+            context: context,
+            canvas: canvas,
+            indices: canvas.selectedGeometryIndices,
+            anchorContext: anchor,
+          ),
+        ),
+      ),
     if (hasStrokes) ...[
       Builder(
         builder: (anchor) => _Action(
@@ -260,7 +274,8 @@ class SelectionBar extends StatelessWidget {
       shape,
       guess: guess,
       usedNames: {for (final n in canvas.page.geometry) n.label},
-      style: canvas.geoStyle,
+      // The whole figure takes the colour of the pen it was drawn with.
+      style: GeoStyle(color: shape.color, pattern: canvas.geoStyle.pattern),
     );
     var outcome = build(false);
     if (outcome.needsGuess) {
@@ -337,6 +352,6 @@ class _Action extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: label,
     onPressed: onTap,
-    icon: Icon(icon, size: iconSize, color: color ?? context.colors.onSurface),
+    icon: Icon(icon, size: iconSize, color: color ?? context.colors.onSurfaceVariant),
   );
 }

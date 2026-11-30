@@ -1,6 +1,12 @@
 {
-  "geoPinTool": "Keep in the geometry bar",
-  "geoPinHint": "Press and hold a tool to pin it to the geometry bar or unpin it.",
+  "geoColorCustom": "Custom colour",
+  "geoColorPin": "Pin colour",
+  "geoColorUnpin": "Unpin colour",
+  "geoColorChange": "Change colour",
+  "geoColorHint": "Press and hold a colour to pin or change it. Colours you use often replace the ones you don't.",
+  "geoPinnedTools": "In the geometry bar",
+  "geoEllipse": "Ellipse",
+  "geoPinHint": "Press and hold any tool to add it to the geometry bar or take it off.",
   "geoRotate": "Rotate around point",
   "geoDilate": "Dilate from point",
   "geoTranslate": "Translate by vector",
@@ -517,17 +523,6 @@
     "placeholders": {
       "error": {
         "type": "String"
-      }
-    }
-  },
-  "tbPenSlot": "{tool} {n}",
-  "@tbPenSlot": {
-    "placeholders": {
-      "tool": {
-        "type": "String"
-      },
-      "n": {
-        "type": "int"
       }
     }
   },

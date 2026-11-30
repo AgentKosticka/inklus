@@ -5,6 +5,7 @@ import '../../constants.dart';
 import '../../logic/canvas_controller.dart';
 import '../../logic/pen_presets.dart';
 import '../../models/stroke.dart';
+import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../widgets/custom_color_dialog.dart';
@@ -294,8 +295,9 @@ class ColorSwatchButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colors;
     // Check black or white as light from color.
-    final checkColor =
-        color.computeLuminance() > 0.5 ? Colors.black87 : Colors.white;
+    // The swatch shows the ink as the page draws it, so the check must contrast with that.
+    final light = (color.computeLuminance() > 0.5) != DarkPage.of(context);
+    final checkColor = light ? Colors.black87 : Colors.white;
     return Semantics(
       button: true,
       selected: selected,
@@ -311,14 +313,23 @@ class ColorSwatchButton extends StatelessWidget {
               width: Sizes.swatch,
               height: Sizes.swatch,
               decoration: BoxDecoration(
-                color: color,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: selected ? scheme.primary : scheme.outlineVariant,
                   width: selected ? 3 : 1,
                 ),
               ),
-              child: selected ? Icon(Icons.check, size: 18, color: checkColor) : null,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  DarkPageFilter(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                    ),
+                  ),
+                  if (selected) Icon(Icons.check, size: 18, color: checkColor),
+                ],
+              ),
             ),
           ),
         ),
@@ -440,10 +451,14 @@ class _SizeDot extends StatelessWidget {
           color: selected ? context.colors.primaryContainer : null,
         ),
         alignment: Alignment.center,
-        child: Container(
+        child: SizedBox(
           width: d,
           height: d,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: DarkPageFilter(
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+          ),
         ),
       ),
     );

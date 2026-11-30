@@ -58,6 +58,12 @@ enum GeoKind {
 
   /// Segment from a to b with an arrowhead at b.
   vector,
+
+  /// The filled area enclosed by the points of [Construction.ring], in order.
+  region,
+
+  /// Ellipse with foci a and b through point c.
+  ellipse,
 }
 
 enum GeoPattern { solid, dotted, dashed }
@@ -97,7 +103,8 @@ enum GeoTool {
   arc3,
   vector,
   polygonPoints,
-  polyline;
+  polyline,
+  ellipse;
 
   /// Advanced tools live behind "More tools" so the everyday bar stays short.
   bool get advanced => index > GeoTool.intersection.index;
@@ -137,9 +144,18 @@ class Construction {
     GeoKind.dilate,
   }.contains(kind);
 
+  /// The same object with every parent index passed through [map] (-1 stays -1).
+  Construction reindex(int Function(int) map) => edit(
+    a: a < 0 ? -1 : map(a),
+    b: b < 0 ? -1 : map(b),
+    c: c < 0 ? -1 : map(c),
+    ring: ring.isEmpty ? ring : [for (final i in ring) map(i)],
+  );
+
   /// The objects this one is built from. It disappears with any of them.
   List<int> get parents => switch (kind) {
     GeoKind.point => const [],
+    GeoKind.region => ring,
     GeoKind.circle when radius > 0 => [a],
     GeoKind.angleBisector ||
     GeoKind.circle3 ||
@@ -147,7 +163,8 @@ class Construction {
     GeoKind.translate ||
     GeoKind.compass ||
     GeoKind.arc ||
-    GeoKind.arc3 => [a, b, c],
+    GeoKind.arc3 ||
+    GeoKind.ellipse => [a, b, c],
     _ => [a, b],
   };
 
@@ -159,9 +176,20 @@ class Construction {
 
   /// Show the object's size next to its name: a segment's length or a circle's radius.
   final bool measure;
+
+  /// Fill colour (ARGB) of a closed figure or a [GeoKind.region]; 0 = not filled.
+  final int fill;
+
+  /// Corner points of a [GeoKind.region].
+  final List<int> ring;
   final Offset position;
   final String label;
   final bool trimStart, trimEnd;
+
+  /// Where a trimmed line stops, as a position along it: 0 is its first defining point and 1 its
+  /// second. [cutStart] (at most 0) applies with [trimStart], [cutEnd] (at least 1) with
+  /// [trimEnd]. The part between the defining points always stays.
+  final double cutStart, cutEnd;
   const Construction(
     this.kind, {
     this.style = const GeoStyle(),
@@ -173,10 +201,14 @@ class Construction {
     this.radius = 0,
     this.turn = 0,
     this.measure = false,
+    this.fill = 0,
+    this.ring = const [],
     this.position = Offset.zero,
     this.label = '',
     this.trimStart = false,
     this.trimEnd = false,
+    this.cutStart = 0,
+    this.cutEnd = 1,
   });
 
   Construction edit({
@@ -188,8 +220,12 @@ class Construction {
     int? c,
     double? radius,
     bool? measure,
+    int? fill,
+    List<int>? ring,
     bool? trimStart,
     bool? trimEnd,
+    double? cutStart,
+    double? cutEnd,
   }) => Construction(
     kind,
     style: style ?? this.style,
@@ -201,10 +237,14 @@ class Construction {
     radius: radius ?? this.radius,
     turn: turn,
     measure: measure ?? this.measure,
+    fill: fill ?? this.fill,
+    ring: ring ?? this.ring,
     position: position ?? this.position,
     label: label ?? this.label,
     trimStart: trimStart ?? this.trimStart,
     trimEnd: trimEnd ?? this.trimEnd,
+    cutStart: cutStart ?? this.cutStart,
+    cutEnd: cutEnd ?? this.cutEnd,
   );
 
   Map<String, dynamic> toJson() => {
@@ -222,8 +262,12 @@ class Construction {
     if (radius > 0) 'radius': radius,
     if (turn != 0) 'turn': turn,
     if (measure) 'measure': true,
+    if (fill != 0) 'fill': fill,
+    if (ring.isNotEmpty) 'ring': ring,
     if (trimStart) 'trimStart': true,
     if (trimEnd) 'trimEnd': true,
+    if (cutStart != 0) 'cutStart': cutStart,
+    if (cutEnd != 1) 'cutEnd': cutEnd,
   };
 
   factory Construction.fromJson(Map<String, dynamic> j) => Construction(
@@ -240,6 +284,8 @@ class Construction {
     c: j['c'] as int? ?? -1,
     turn: (j['turn'] as num?)?.toDouble() ?? 0,
     measure: j['measure'] == true,
+    fill: j['fill'] as int? ?? 0,
+    ring: [for (final i in j['ring'] as List? ?? const []) i as int],
     sides: (j['sides'] as int).clamp(3, 12),
     branch: j['branch'] as int,
     position: Offset((j['x'] as num).toDouble(), (j['y'] as num).toDouble()),
@@ -247,6 +293,8 @@ class Construction {
     radius: math.max(0.0, (j['radius'] as num?)?.toDouble() ?? 0),
     trimStart: j['trimStart'] == true,
     trimEnd: j['trimEnd'] == true,
+    cutStart: math.min(0.0, (j['cutStart'] as num?)?.toDouble() ?? 0),
+    cutEnd: math.max(1.0, (j['cutEnd'] as num?)?.toDouble() ?? 1),
   );
 }
 
@@ -261,6 +309,9 @@ class GeoFigure {
   /// Arc figures (semicircle, angle) start at direction [v] and turn by this many radians,
   /// positive = clockwise on screen.
   final double sweep;
+
+  /// Corners of a [GeoKind.region].
+  final List<Offset> outline;
   const GeoFigure(
     this.kind,
     this.p, [
@@ -268,7 +319,49 @@ class GeoFigure {
     this.trimStart = false,
     this.trimEnd = false,
     this.sweep = 0,
+    this.outline = const [],
+    this.cutStart = 0,
+    this.cutEnd = 1,
   ]);
+  final double cutStart, cutEnd;
+
+  /// The stretch of a line that exists, as positions along it (see [Construction.cutStart]).
+  double get lo => kind == GeoKind.segment
+      ? 0
+      : trimStart
+      ? cutStart
+      : double.negativeInfinity;
+  double get hi => kind == GeoKind.segment
+      ? 1
+      : trimEnd
+      ? cutEnd
+      : double.infinity;
+
+  /// A figure that encloses an area and can therefore be filled.
+  bool get closed =>
+      kind == GeoKind.circle ||
+      kind == GeoKind.polygon ||
+      kind == GeoKind.region ||
+      kind == GeoKind.ellipse;
+
+  /// Whether [at] lies inside a [closed] figure.
+  bool contains(Offset at, {int sides = 3}) {
+    if (kind == GeoKind.circle) return (at - p).distance <= v.distance;
+    final corners = kind == GeoKind.region || kind == GeoKind.ellipse
+        ? outline
+        : kind == GeoKind.polygon
+        ? polygonVertices(sides).toList()
+        : const <Offset>[];
+    var inside = false;
+    for (var i = 0, j = corners.length - 1; i < corners.length; j = i++) {
+      final a = corners[i], b = corners[j];
+      if ((a.dy > at.dy) != (b.dy > at.dy) &&
+          at.dx < (b.dx - a.dx) * (at.dy - a.dy) / (b.dy - a.dy) + a.dx) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
   bool get arc => kind == GeoKind.semicircle || kind == GeoKind.angle;
   bool get boundedStart => trimStart || kind == GeoKind.segment;
   bool get boundedEnd => trimEnd || kind == GeoKind.segment;
@@ -291,8 +384,10 @@ class GeoFigure {
   }
 
   double distance(Offset tap, {int sides = 3}) {
-    if (kind == GeoKind.polygon) {
-      final vertices = polygonVertices(sides).toList();
+    // A filled area is not something to grab: its corners and sides are.
+    if (kind == GeoKind.region) return double.infinity;
+    if (kind == GeoKind.polygon || kind == GeoKind.ellipse) {
+      final vertices = kind == GeoKind.ellipse ? outline : polygonVertices(sides).toList();
       var start = vertices.last;
       var nearest = double.infinity;
       for (final end in vertices) {
@@ -309,9 +404,7 @@ class GeoFigure {
 
   double _distance(Offset tap) {
     if (line) {
-      var t = parameter(tap);
-      if (boundedStart) t = math.max(0, t);
-      if (boundedEnd) t = math.min(1, t);
+      final t = parameter(tap).clamp(lo, hi);
       return (tap - p - v * t).distance;
     }
     if (arc) {
@@ -358,7 +451,7 @@ Offset? intersection(GeoFigure a, GeoFigure b, int branch) {
   for (final f in [a, b]) {
     if (f.line) {
       final t = f.parameter(p);
-      if ((f.boundedStart && t < -1e-9) || (f.boundedEnd && t > 1 + 1e-9)) {
+      if (t < f.lo - 1e-9 || t > f.hi + 1e-9) {
         return null;
       }
     }
@@ -422,10 +515,33 @@ List<GeoFigure?> resolveGeometry(List<Construction> nodes) {
         index >= 0 && index < result.length ? result[index] : null;
     final a = parent(node.a), b = parent(node.b), c = parent(node.c);
     GeoFigure? figure;
-    GeoFigure line(Offset p, Offset v) =>
-        GeoFigure(GeoKind.line, p, v, node.trimStart, node.trimEnd);
+    GeoFigure trimmed(GeoKind kind, Offset p, Offset v) => GeoFigure(
+      kind,
+      p,
+      v,
+      node.trimStart,
+      node.trimEnd,
+      0,
+      const [],
+      node.cutStart,
+      node.cutEnd,
+    );
+    GeoFigure line(Offset p, Offset v) => trimmed(GeoKind.line, p, v);
     if (node.kind == GeoKind.point) {
       figure = GeoFigure(node.kind, node.position);
+    } else if (node.kind == GeoKind.region) {
+      final corners = [for (final i in node.ring) parent(i)?.p];
+      if (corners.length >= 3 && !corners.contains(null)) {
+        figure = GeoFigure(
+          node.kind,
+          corners.first!,
+          Offset.zero,
+          false,
+          false,
+          0,
+          [for (final c in corners) c!],
+        );
+      }
     } else if (node.hasFixedRadius) {
       if (a != null) figure = GeoFigure(node.kind, a.p, Offset(node.radius, 0));
     } else if (a != null && b != null) {
@@ -568,18 +684,44 @@ List<GeoFigure?> resolveGeometry(List<Construction> nodes) {
               );
             }
           }
+        case GeoKind.ellipse:
+          if (c != null) {
+            // Sum of the distances to the foci is the long axis; drawn as a fine polygon.
+            final major = ((c.p - a.p).distance + (c.p - b.p).distance) / 2;
+            final focal = (b.p - a.p).distance / 2;
+            if (major > focal + 1e-9) {
+              final minor = math.sqrt(major * major - focal * focal);
+              final centre = (a.p + b.p) / 2;
+              final tilt = focal < 1e-9 ? 0.0 : (b.p - a.p).direction;
+              final cosT = math.cos(tilt), sinT = math.sin(tilt);
+              figure = GeoFigure(
+                node.kind,
+                centre,
+                Offset(major * cosT, major * sinT),
+                false,
+                false,
+                0,
+                [
+                  for (var k = 0; k < 96; k++)
+                    () {
+                      final x = major * math.cos(k * math.pi / 48);
+                      final y = minor * math.sin(k * math.pi / 48);
+                      return centre + Offset(x * cosT - y * sinT, x * sinT + y * cosT);
+                    }(),
+                ],
+              );
+            }
+          }
         case GeoKind.vector:
           final v = b.p - a.p;
           if (v.distance > 1e-9) figure = GeoFigure(GeoKind.segment, a.p, v);
         default:
           final v = node.kind == GeoKind.parallel ? a.v : b.p - a.p;
           if (v.distance > 1e-9) {
-            figure = GeoFigure(
+            figure = trimmed(
               node.kind,
               node.kind == GeoKind.parallel ? b.p : a.p,
               v,
-              node.trimStart,
-              node.trimEnd,
             );
           }
       }
@@ -621,13 +763,7 @@ List<Construction> _remapConstructions(
     final node = nodes[i];
     if (!include(i, node, indices)) continue;
     indices[i] = result.length;
-    result.add(
-      node.edit(
-        a: indices[node.a] ?? -1,
-        b: indices[node.b] ?? -1,
-        c: indices[node.c] ?? -1,
-      ),
-    );
+    result.add(node.reindex((i) => indices[i] ?? -1));
   }
   return result;
 }
@@ -640,12 +776,21 @@ String nextPointName(Set<String> used) {
   }
 }
 
-/// The finite part between the defining points survives either trim.
-Construction? trimExtension(Construction node, GeoFigure figure, Offset at) {
-  if (!figure.line) return null;
+/// Cuts a line at [at]: everything from there outwards, away from its two defining points, goes.
+/// [reach] widens the cut towards the points (an eraser removes what its whole tip covers).
+/// The part between the defining points always survives; null when nothing would change.
+Construction? trimExtension(
+  Construction node,
+  GeoFigure figure,
+  Offset at, {
+  double reach = 0,
+}) {
+  if (!figure.line || figure.kind == GeoKind.segment) return null;
   final t = figure.parameter(at);
-  if (!figure.boundedStart && t < 0) return node.edit(trimStart: true);
-  if (!figure.boundedEnd && t > 1) return node.edit(trimEnd: true);
+  final margin = reach / figure.v.distance;
+  final start = math.min(0.0, t + margin), end = math.max(1.0, t - margin);
+  if (t < 0 && start > figure.lo) return node.edit(trimStart: true, cutStart: start);
+  if (t > 1 && end < figure.hi) return node.edit(trimEnd: true, cutEnd: end);
   return null;
 }
 
@@ -707,4 +852,63 @@ Crossing? crossingAt(List<GeoFigure?> figures, Offset at, double tolerance) {
     return null;
   }
   return candidates.first;
+}
+
+/// Area of a polygon (always positive).
+double polygonArea(List<Offset> corners) {
+  var twice = 0.0;
+  for (var i = 0; i < corners.length; i++) {
+    final a = corners[i], b = corners[(i + 1) % corners.length];
+    twice += a.dx * b.dy - b.dx * a.dy;
+  }
+  return twice.abs() / 2;
+}
+
+/// The smallest loop of segments around [at]: the corner points of the area a fill should cover.
+/// Null when [at] is not enclosed by segments.
+List<int>? enclosingRing(
+  List<Construction> nodes,
+  List<GeoFigure?> figures,
+  Offset at,
+) {
+  final links = <int, Set<int>>{};
+  for (var i = 0; i < nodes.length; i++) {
+    final n = nodes[i];
+    if (figures[i]?.kind != GeoKind.segment || n.a < 0 || n.b < 0) continue;
+    if (figures[n.a] == null || figures[n.b] == null) continue;
+    links.putIfAbsent(n.a, () => {}).add(n.b);
+    links.putIfAbsent(n.b, () => {}).add(n.a);
+  }
+  List<int>? best;
+  var bestArea = double.infinity;
+  var budget = 20000;
+  void walk(List<int> path) {
+    if (budget-- <= 0 || path.length > 12) return;
+    for (final next in links[path.last] ?? const <int>{}) {
+      if (next == path.first && path.length >= 3) {
+        // Each loop is found from every corner and in both directions: keep one of them.
+        if (path.first != path.reduce((a, b) => a < b ? a : b) || path[1] > path.last) {
+          continue;
+        }
+        final corners = [for (final i in path) figures[i]!.p];
+        final area = polygonArea(corners);
+        if (area < bestArea &&
+            area > 1e-6 &&
+            GeoFigure(GeoKind.region, corners.first, Offset.zero, false, false, 0, corners)
+                .contains(at)) {
+          best = [...path];
+          bestArea = area;
+        }
+      } else if (!path.contains(next)) {
+        path.add(next);
+        walk(path);
+        path.removeLast();
+      }
+    }
+  }
+
+  for (final start in links.keys) {
+    walk([start]);
+  }
+  return best;
 }

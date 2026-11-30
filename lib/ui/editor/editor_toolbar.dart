@@ -5,12 +5,14 @@ import '../../constants.dart';
 import '../../logic/canvas_controller.dart';
 import '../../logic/pen_presets.dart';
 import '../../models/stroke.dart';
+import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../widgets/controller_selector.dart';
 import 'anchored_popover.dart';
 import 'geometry_popover.dart';
 import 'tool_popovers.dart';
+import 'tool_glyphs.dart';
 import 'tool_visuals.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/dialogs.dart';
@@ -140,8 +142,7 @@ class EditorToolbar extends StatelessWidget {
   List<Widget> _tools(BuildContext context) {
     final tool = canvas.tool;
     return [
-      for (var i = 0; i < PenPresetsController.slotCount; i++)
-        _penSlot(context, i, tool),
+      _penSlot(context, PenPresetsController.penSlot, tool),
       _penSlot(context, PenPresetsController.highlighterSlot, tool),
       _toolWithOptions(
         context,
@@ -150,10 +151,20 @@ class EditorToolbar extends StatelessWidget {
       ),
       _ToolbarButton(
         icon: ToolVisuals.icon(ToolType.lasso),
+        glyph: ToolType.lasso,
         label: ToolVisuals.label(context, ToolType.lasso),
         selected: tool == ToolType.lasso && !canvas.geometryToolsActive,
         onTap: () => canvas.setTool(ToolType.lasso),
       ),
+      // Saved colours and thicknesses for the pen in hand: one touch to use, a second touch on
+      // the one in use to change what is saved there.
+      const _Divider(),
+      for (var i = 0; i < presets.colorPresets.length; i++)
+        _ColorPreset(index: i, canvas: canvas, presets: presets),
+      const SizedBox(width: Spacing.xs),
+      for (var i = 0; i < presets.thicknessPresets.length; i++)
+        _ThicknessPreset(index: i, canvas: canvas, presets: presets),
+      const _Divider(),
       _toolWithOptions(
         context,
         ToolType.text,
@@ -194,12 +205,10 @@ class EditorToolbar extends StatelessWidget {
     return Builder(
       builder: (anchor) => _ToolbarButton(
         icon: ToolVisuals.icon(preset.tool),
+        glyph: preset.tool,
         label: slot == PenPresetsController.highlighterSlot
             ? context.l10n.popHighlighter
-            : context.l10n.tbPenSlot(
-                ToolVisuals.label(context, preset.tool),
-                slot + 1,
-              ),
+            : ToolVisuals.label(context, preset.tool),
         selected: showing,
         inkColor: preset.color,
         inkSize: preset.size,
@@ -253,6 +262,7 @@ class EditorToolbar extends StatelessWidget {
     return Builder(
       builder: (anchor) => _ToolbarButton(
         icon: ToolVisuals.icon(type),
+        glyph: type,
         label: ToolVisuals.label(context, type),
         selected: selected,
         onTap: () {
@@ -437,8 +447,11 @@ class _ToolbarButton extends StatelessWidget {
     this.selected = false,
     this.inkColor,
     this.inkSize,
+    this.glyph,
   });
 
+  /// Tool whose hand-drawn icon replaces [icon] where one exists (lasso, eraser).
+  final ToolType? glyph;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -475,7 +488,10 @@ class _ToolbarButton extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Icon(icon, size: Sizes.toolIcon, color: fg),
+                  if (glyph case final tool?)
+                    ToolGlyph(tool, size: Sizes.toolIcon, color: fg)
+                  else
+                    Icon(icon, size: Sizes.toolIcon, color: fg),
                   if (inkColor != null)
                     Positioned(
                       bottom: 3,
@@ -483,8 +499,8 @@ class _ToolbarButton extends StatelessWidget {
                         width: 20,
                         height: (inkSize == null ? 4.0 : 2.0 + inkSize! * 0.35)
                             .clamp(3.0, 7.0),
+                        clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color: inkColor,
                           borderRadius: const BorderRadius.all(
                             Radius.circular(Radii.pill),
                           ),
@@ -493,9 +509,169 @@ class _ToolbarButton extends StatelessWidget {
                             width: 0.5,
                           ),
                         ),
+                        // The ink as the page shows it (light on a dark page).
+                        child: DarkPageFilter(child: ColoredBox(color: inkColor!)),
                       ),
                     ),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the saved colours in the toolbar.
+class _ColorPreset extends StatelessWidget {
+  const _ColorPreset({required this.index, required this.canvas, required this.presets});
+
+  final int index;
+  final CanvasController canvas;
+  final PenPresetsController presets;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color(presets.colorPresets[index]);
+    final inUse = presets.isColorInUse(index, canvas) && !canvas.geometryToolsActive;
+    final hex = color.toARGB32().toRadixString(16).substring(2).toUpperCase();
+    return Builder(
+      builder: (anchor) => Semantics(
+        button: true,
+        selected: inUse,
+        label: context.l10n.colorSemantics(hex),
+        excludeSemantics: true,
+        child: Tooltip(
+          message: '#$hex',
+          child: InkResponse(
+            radius: 22,
+            onTap: () {
+              if (inUse) {
+                showAnchoredPopover<void>(
+                  context: context,
+                  anchorContext: anchor,
+                  builder: (_) => ColorGrid(
+                    canvas: canvas,
+                    presets: presets,
+                    onPick: (c) => presets.setColorPreset(index, c, canvas),
+                  ),
+                );
+              } else {
+                presets.applyColor(index, canvas);
+              }
+            },
+            child: SizedBox(
+              width: 36,
+              height: Sizes.minTouch,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: Motion.fast,
+                  width: inUse ? 28 : 24,
+                  height: inUse ? 28 : 24,
+                  padding: EdgeInsets.all(inUse ? 3 : 0),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: inUse ? context.colors.primary : context.colors.outlineVariant,
+                      width: inUse ? 2 : 1,
+                    ),
+                  ),
+                  // The ink as the page shows it (light on a dark page).
+                  child: DarkPageFilter(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the saved thicknesses in the toolbar, drawn as a line of that weight.
+class _ThicknessPreset extends StatelessWidget {
+  const _ThicknessPreset({required this.index, required this.canvas, required this.presets});
+
+  final int index;
+  final CanvasController canvas;
+  final PenPresetsController presets;
+
+  @override
+  Widget build(BuildContext context) {
+    final fraction = presets.thicknessPresets[index];
+    final inUse = presets.isThicknessInUse(index, canvas) && !canvas.geometryToolsActive;
+    final scheme = context.colors;
+    final label = '${context.l10n.popThickness} ${index + 1}';
+    return Builder(
+      builder: (anchor) => Semantics(
+        button: true,
+        selected: inUse,
+        label: label,
+        excludeSemantics: true,
+        child: Tooltip(
+          message: label,
+          child: InkWell(
+            borderRadius: Radii.mdAll,
+            onTap: () {
+              if (inUse) {
+                showAnchoredPopover<void>(
+                  context: context,
+                  anchorContext: anchor,
+                  width: 300,
+                  builder: (_) => ListenableBuilder(
+                    listenable: Listenable.merge([canvas, presets]),
+                    builder: (context, _) {
+                      final (min, max) = canvas.sizeRange;
+                      final value = presets.thicknessPresets[index];
+                      final size = min + (max - min) * value;
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: Slider(
+                              value: value,
+                              label: size.toStringAsFixed(1),
+                              onChanged: (v) => presets.setThicknessPreset(index, v, canvas),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 40,
+                            child: Text(
+                              size.toStringAsFixed(size < 10 ? 1 : 0),
+                              textAlign: TextAlign.end,
+                              style: context.text.labelMedium,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                );
+              } else {
+                presets.applyThickness(index, canvas);
+              }
+            },
+            child: AnimatedContainer(
+              duration: Motion.fast,
+              width: 40,
+              height: Sizes.minTouch - 8,
+              decoration: BoxDecoration(
+                color: inUse ? scheme.primaryContainer : Colors.transparent,
+                borderRadius: Radii.mdAll,
+              ),
+              child: Center(
+                child: Container(
+                  width: 24,
+                  height: 2 + 8 * fraction,
+                  decoration: BoxDecoration(
+                    color: inUse ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+                    borderRadius: const BorderRadius.all(Radius.circular(Radii.pill)),
+                  ),
+                ),
               ),
             ),
           ),

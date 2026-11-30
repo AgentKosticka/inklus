@@ -121,23 +121,38 @@ void main() {
     expect(bottom - top, greaterThan(100));
   });
 
-  test('too few measurements ask before guessing, then keep what was written', () {
-    final strokes = [..._triangle(), _mark((_a + _b) / 2 + const Offset(0, 22))];
-    final shape = analyseSketch(strokes)!;
-    shape.labels.single.candidates = ['6'];
-    expect(buildSketchGeometry(shape, guess: false).needsGuess, isTrue);
-    expect(buildSketchGeometry(shape, guess: false).geometry, isEmpty);
-    final outcome = buildSketchGeometry(shape, guess: true);
-    final figures = resolveGeometry(outcome.geometry);
+  test('one written side simply resizes the triangle; two sides ask before guessing the angle', () {
+    final one = analyseSketch([..._triangle(), _mark((_a + _b) / 2 + const Offset(0, 22))])!;
+    one.labels.single.candidates = ['6'];
+    final resized = buildSketchGeometry(one, guess: false);
+    expect(resized.needsGuess, isFalse);
+    final figures = resolveGeometry(resized.geometry);
     final sides = [
       for (var i = 0; i < figures.length; i++)
-        if (outcome.geometry[i].kind == GeoKind.segment) (outcome.geometry[i], figures[i]!.v.distance),
+        if (resized.geometry[i].kind == GeoKind.segment) (resized.geometry[i], figures[i]!.v.distance),
     ];
-    expect(_cm(sides.singleWhere((s) => s.$1.measure).$2), closeTo(6, 1e-6));
+    final given = sides.singleWhere((s) => s.$1.measure).$2;
+    expect(_cm(given), closeTo(6, 1e-6));
     // The rest keeps the sketch's proportions.
     final sketchRatio = (_b - _c).distance / (_a - _b).distance;
-    final given = sides.singleWhere((s) => s.$1.measure).$2;
     expect(sides.any((s) => (s.$2 / given - sketchRatio).abs() < 0.08), isTrue);
+
+    final two = analyseSketch([
+      ..._triangle(),
+      _mark((_a + _b) / 2 + const Offset(0, 22)),
+      _mark((_b + _c) / 2 + const Offset(26, -8)),
+    ])!;
+    _label(two, (_a + _b) / 2).candidates = ['6'];
+    _label(two, (_b + _c) / 2).candidates = ['5'];
+    expect(buildSketchGeometry(two, guess: false).needsGuess, isTrue);
+    expect(buildSketchGeometry(two, guess: false).geometry, isEmpty);
+    final guessed = buildSketchGeometry(two, guess: true);
+    final lengths = [
+      for (final (i, f) in resolveGeometry(guessed.geometry).indexed)
+        if (guessed.geometry[i].measure) _cm(f!.v.distance),
+    ]..sort();
+    expect(lengths[0], closeTo(5, 1e-6));
+    expect(lengths[1], closeTo(6, 1e-6));
   });
 
   test('angles in the corners: a side and two angles are enough, 60° read as 600 included', () {
@@ -200,7 +215,6 @@ void main() {
     expect(solve([null, null, null], [60, 60, 100]).impossible, isTrue);
     // Underdetermined: asks, then follows the sketch.
     for (final (s, a) in [
-      (<double?>[8, null, null], <double?>[null, null, null]),
       (<double?>[8, 10, null], <double?>[null, null, null]),
       (<double?>[null, null, null], <double?>[60, 60, 60]),
       (<double?>[null, null, null], <double?>[50, null, null]),
@@ -213,7 +227,7 @@ void main() {
         if (s[k] != null) expect(guessed[k], closeTo(s[k]!, 1e-9));
       }
     }
-    expect(solve([8, null, null], [null, null, null], guess: true).sides, [8, 10, 12]);
+    expect(solve([8, null, null], [null, null, null]).sides, [8, 10, 12], reason: 'one side resizes');
   });
 
   test('a drawn circle keeps its place and takes a written radius; a line takes a length', () {
@@ -253,5 +267,116 @@ void main() {
     expect(outlines[0].first, Offset.zero);
     expect(outlines[0].last, const Offset(100, 0));
     expect(outlines[1].every((p) => (p.distance - 50).abs() < 1e-9), isTrue);
+  });
+
+  /// One closed stroke through [corners], as unsteady as a hand.
+  Stroke loop(List<Offset> corners) => _stroke([
+    for (var k = 0; k < corners.length; k++)
+      for (var i = 0; i < 24; i++)
+        Offset.lerp(corners[k], corners[(k + 1) % corners.length], i / 24)! +
+            Offset(sin(i * 1.3 + k) * 2.2, cos(i * 0.9 + k) * 2.2),
+    corners.first + const Offset(4, -3),
+  ]);
+
+  List<Offset> pointsOf(SketchOutcome outcome) => [
+    for (final n in outcome.geometry)
+      if (n.kind == GeoKind.point) n.position,
+  ];
+
+  test('a square in one stroke is a square, not a circle, and takes the 4 written on two sides', () {
+    const corners = [Offset(100, 100), Offset(262, 106), Offset(256, 268), Offset(96, 260)];
+    final square = analyseSketch([loop(corners)])!;
+    expect(square.circles, isEmpty);
+    expect(square.ellipses, isEmpty);
+    expect(square.polygon, hasLength(4));
+
+    final labelled = analyseSketch([
+      loop(corners),
+      _mark(const Offset(180, 82)),
+      _mark(const Offset(284, 186)),
+    ])!;
+    _label(labelled, const Offset(180, 82)).candidates = ['4'];
+    _label(labelled, const Offset(284, 186)).candidates = ['4'];
+    final outcome = buildSketchGeometry(labelled, guess: false);
+    expect(outcome.needsGuess, isFalse);
+    final p = pointsOf(outcome);
+    expect(p, hasLength(4));
+    for (var k = 0; k < 4; k++) {
+      final side = p[(k + 1) % 4] - p[k];
+      expect(_cm(side.distance), closeTo(4, 1e-6));
+      // Upright, with right angles.
+      expect(min(side.dx.abs(), side.dy.abs()), lessThan(1e-6));
+    }
+    expect(outcome.geometry.where((n) => n.kind == GeoKind.segment), hasLength(4));
+    expect(outcome.geometry.where((n) => n.measure), hasLength(2));
+  });
+
+  test('a rectangle keeps its proportions with one length and takes two', () {
+    const corners = [Offset(100, 100), Offset(400, 108), Offset(396, 250), Offset(98, 244)];
+    final strokes = [loop(corners), _mark(const Offset(250, 80)), _mark(const Offset(424, 176))];
+    final one = analyseSketch(strokes.sublist(0, 2))!;
+    one.labels.single.candidates = ['6'];
+    var p = pointsOf(buildSketchGeometry(one, guess: false));
+    expect(_cm((p[1] - p[0]).distance), closeTo(6, 1e-6));
+    expect((p[2] - p[1]).distance / (p[1] - p[0]).distance, closeTo(144 / 299, 0.03));
+    expect((p[1] - p[0]).dy.abs(), lessThan(1e-6));
+
+    final two = analyseSketch(strokes)!;
+    _label(two, const Offset(250, 80)).candidates = ['6cm'];
+    _label(two, const Offset(424, 176)).candidates = ['2'];
+    p = pointsOf(buildSketchGeometry(two, guess: false));
+    expect(_cm((p[1] - p[0]).distance), closeTo(6, 1e-6));
+    expect(_cm((p[2] - p[1]).distance), closeTo(2, 1e-6));
+  });
+
+  test('round strokes: a circle stays a circle, an oval becomes an ellipse, a hexagon a hexagon', () {
+    const centre = Offset(300, 300);
+    Stroke round(double a, double b, double tilt) => _stroke([
+      for (var i = 0; i <= 64; i++)
+        () {
+          final t = i / 64 * 2 * pi + 0.07;
+          final x = (a + sin(i * 0.8) * 2.5) * cos(t), y = (b + cos(i * 0.6) * 2.5) * sin(t);
+          return centre + Offset(x * cos(tilt) - y * sin(tilt), x * sin(tilt) + y * cos(tilt));
+        }(),
+    ]);
+    final circle = analyseSketch([round(90, 86, 0)])!;
+    expect(circle.circles, hasLength(1));
+    expect(circle.vertices, isEmpty);
+
+    final oval = analyseSketch([round(140, 70, 0.4)])!;
+    expect(oval.circles, isEmpty);
+    final ellipse = oval.ellipses.single;
+    expect(ellipse.major, closeTo(140, 8));
+    expect(ellipse.minor, closeTo(70, 6));
+    expect(ellipse.tilt, closeTo(0.4, 0.06));
+    final built = buildSketchGeometry(oval, guess: false).geometry;
+    expect(built.last.kind, GeoKind.ellipse);
+    final figure = resolveGeometry(built).last!;
+    expect(figure.closed, isTrue);
+    expect(figure.contains(centre), isTrue);
+    expect(figure.distance(centre + Offset.fromDirection(0.4, 140)), lessThan(8));
+    expect(figure.distance(centre + Offset.fromDirection(0.4 + pi / 2, 70)), lessThan(8));
+
+    final hexagon = analyseSketch([
+      loop([for (var k = 0; k < 6; k++) centre + Offset.fromDirection(k * pi / 3 + 0.05, 110 + (k.isEven ? 6 : -5))]),
+      _mark(centre + Offset.fromDirection(pi / 6, 122)),
+    ])!;
+    expect(hexagon.circles, isEmpty);
+    expect(hexagon.polygon, hasLength(6));
+    hexagon.labels.single.candidates = ['3'];
+    final regular = pointsOf(buildSketchGeometry(hexagon, guess: false));
+    for (var k = 0; k < 6; k++) {
+      expect(_cm((regular[(k + 1) % 6] - regular[k]).distance), closeTo(3, 1e-6));
+    }
+  });
+
+  test('tidying leaves an irregular quadrilateral alone apart from its size', () {
+    const kite = [Offset(0, 0), Offset(300, 0), Offset(220, 140), Offset(80, 140)];
+    expect(tidyPolygon(kite, [null, null, null, null]), kite);
+    final scaled = tidyPolygon(kite, [(kite[1] - kite[0]).distance * 2, null, null, null]);
+    for (var k = 0; k < 4; k++) {
+      expect((scaled[(k + 1) % 4] - scaled[k]).distance,
+          closeTo((kite[(k + 1) % 4] - kite[k]).distance * 2, 1e-9));
+    }
   });
 }

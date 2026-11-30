@@ -40,6 +40,7 @@ String geoToolLabel(AppLocalizations strings, GeoTool tool) => switch (tool) {
   GeoTool.vector => strings.geoVector,
   GeoTool.polygonPoints => strings.geoPolygonFree,
   GeoTool.polyline => strings.geoPolyline,
+  GeoTool.ellipse => strings.geoEllipse,
 };
 
 const _icons = {
@@ -158,6 +159,10 @@ class _ConstructionIcon extends CustomPainter {
           outline,
         );
         if (tool == GeoTool.angleSize) dot(const Offset(16, 5));
+      case GeoTool.ellipse:
+        canvas.drawOval(Rect.fromCenter(center: const Offset(12, 12), width: 20, height: 12), outline);
+        dot(const Offset(6.5, 12), 1.6);
+        dot(const Offset(17.5, 12), 1.6);
       case GeoTool.compass:
         canvas.drawCircle(const Offset(14, 10), 7, outline);
         dot(const Offset(14, 10), 1.8);

@@ -35,12 +35,6 @@ final Paint _eraserCursorStrokePaint = Paint()
 final Paint _cursorPaint = Paint()
   ..style = PaintingStyle.stroke
   ..strokeWidth = 1;
-final Paint _lassoPaint = Paint()
-  ..color = kAccentColor
-  ..style = PaintingStyle.stroke
-  ..strokeWidth = 2.5
-  ..strokeCap = StrokeCap.round
-  ..strokeJoin = StrokeJoin.round;
 final Paint _selectionFillPaint = Paint()
   ..color = const Color(0xFF009688).withValues(alpha: 0.25)
   ..style = PaintingStyle.fill;
@@ -291,6 +285,16 @@ class ActiveLayerPainter extends CustomPainter {
 
   ActiveLayerPainter({required this.controller, required this.imageCache});
 
+  static void _drawDashes(Canvas canvas, Path path, Paint paint, double dash, double gap) {
+    final dashes = Path();
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += dash + gap) {
+        dashes.addPath(metric.extractPath(d, min(d + dash, metric.length)), Offset.zero);
+      }
+    }
+    canvas.drawPath(dashes, paint);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final scale = controller.scale;
@@ -340,8 +344,40 @@ class ActiveLayerPainter extends CustomPainter {
       for (var i = 1; i < lassoPath.length; i++) {
         path.lineTo(lassoPath[i].dx, lassoPath[i].dy);
       }
-      _lassoPaint.strokeWidth = 2.5 / scale;
-      canvas.drawPath(path, _lassoPaint);
+      // A rope being thrown, not a pen line: a dashed loop over the area it will catch, the
+      // knot where it started, and a thin thread showing how the loop closes if the pen lifts now.
+      canvas.drawPath(
+        Path.from(path)..close(),
+        Paint()..color = _strokeSelectionColor.withValues(alpha: 0.07),
+      );
+      final rope = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = _strokeSelectionColor
+        ..strokeWidth = 2.4 / scale;
+      _drawDashes(canvas, path, rope, 9 / scale, 6.5 / scale);
+      _drawDashes(
+        canvas,
+        Path()
+          ..moveTo(lassoPath.last.dx, lassoPath.last.dy)
+          ..lineTo(lassoPath.first.dx, lassoPath.first.dy),
+        rope
+          ..strokeWidth = 1.2 / scale
+          ..color = _strokeSelectionColor.withValues(alpha: 0.55),
+        2.5 / scale,
+        5 / scale,
+      );
+      canvas.drawCircle(lassoPath.first, 5.5 / scale, Paint()..color = Colors.white);
+      canvas.drawCircle(
+        lassoPath.first,
+        5.5 / scale,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 / scale
+          ..color = _strokeSelectionColor,
+      );
+      canvas.drawCircle(lassoPath.first, 2 / scale, Paint()..color = _strokeSelectionColor);
     }
 
     // Reg selection: highlighted strokes and box of all selection (also images and text boxes).
@@ -1237,8 +1273,11 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       return;
     }
 
-    // 3) Do you touch some sign? Select and allow to move.
-    if (controller.selectStrokeAt(world)) {
+    // 3) A point of a construction, a stroke, or any other construction object: select it and
+    //    let it be moved.
+    if (controller.selectGeometryAt(world, pointsOnly: true) ||
+        controller.selectStrokeAt(world) ||
+        controller.selectGeometryAt(world)) {
       _movingStrokes = true;
       _strokeMoveStartWorld = world;
       _strokesBeforeMove = List<Stroke>.from(controller.selectedStrokes);

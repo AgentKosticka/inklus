@@ -11,13 +11,16 @@ import '../theme/tokens.dart';
 /// GoodNotes/ Notability).
 Future<T?> showAnchoredPopover<T>({
   required BuildContext context,
-  required BuildContext anchorContext,
+  BuildContext? anchorContext,
+  Rect? anchorRect,
   required WidgetBuilder builder,
   double width = Sizes.popoverWidth,
 }) {
-  final box = anchorContext.findRenderObject() as RenderBox?;
+  // Anchored to a widget, or to a spot on the page ([anchorRect], in overlay coordinates) when
+  // what was touched is not a widget, like a point of a construction.
+  final box = anchorContext?.findRenderObject() as RenderBox?;
   final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
-  Rect anchor = Rect.zero;
+  Rect anchor = anchorRect ?? Rect.zero;
   if (box != null && overlay != null) {
     final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
     anchor = topLeft & box.size;
@@ -34,7 +37,8 @@ Future<T?> showAnchoredPopover<T>({
       final w = width.clamp(200.0, screen.width - 2 * Spacing.sm);
       final left = (anchor.center.dx - w / 2)
           .clamp(Spacing.sm, screen.width - w - Spacing.sm);
-      final top = anchor.bottom + Spacing.sm;
+      // Below the anchor, but never so low that the popover has no room.
+      final top = (anchor.bottom + Spacing.sm).clamp(Spacing.sm, screen.height - 220);
       final scheme = Theme.of(dialogContext).colorScheme;
       return Stack(
         children: [

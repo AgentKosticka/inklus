@@ -40,6 +40,7 @@ import 'editor/editor_toolbar.dart';
 import 'editor/pages_panel.dart';
 import 'editor/selection_bar.dart';
 import 'theme/dark_page.dart';
+import 'widgets/floating_bar.dart';
 import 'theme/inklus_colors.dart';
 import 'theme/tokens.dart';
 import 'widgets/controller_selector.dart';
@@ -1427,10 +1428,7 @@ class _PageNavPill extends StatelessWidget {
       builder: (context, state) {
         final (index, count, bookmarked) = state;
         if (count <= 1 && !bookmarked) return const SizedBox.shrink();
-        return Material(
-          color: context.colors.surfaceContainerHigh.withValues(alpha: 0.92),
-          elevation: Elevations.raised,
-          borderRadius: const BorderRadius.all(Radius.circular(Radii.pill)),
+        return FloatingBar(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1485,10 +1483,7 @@ class _ZoomPill extends StatelessWidget {
     return ControllerSelector<CanvasController, int>(
       listenable: controller,
       selector: (c) => (c.scale * 100).round(),
-      builder: (context, percent) => Material(
-        color: context.colors.surfaceContainerHigh.withValues(alpha: 0.92),
-        elevation: Elevations.raised,
-        borderRadius: const BorderRadius.all(Radius.circular(Radii.pill)),
+      builder: (context, percent) => FloatingBar(
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

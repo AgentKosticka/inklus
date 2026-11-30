@@ -105,16 +105,52 @@ abstract class AppLocalizations {
     Locale('pt'),
   ];
 
-  /// No description provided for @geoPinTool.
+  /// No description provided for @geoColorCustom.
   ///
   /// In en, this message translates to:
-  /// **'Keep in the geometry bar'**
-  String get geoPinTool;
+  /// **'Custom colour'**
+  String get geoColorCustom;
+
+  /// No description provided for @geoColorPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin colour'**
+  String get geoColorPin;
+
+  /// No description provided for @geoColorUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin colour'**
+  String get geoColorUnpin;
+
+  /// No description provided for @geoColorChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change colour'**
+  String get geoColorChange;
+
+  /// No description provided for @geoColorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold a colour to pin or change it. Colours you use often replace the ones you don\'t.'**
+  String get geoColorHint;
+
+  /// No description provided for @geoPinnedTools.
+  ///
+  /// In en, this message translates to:
+  /// **'In the geometry bar'**
+  String get geoPinnedTools;
+
+  /// No description provided for @geoEllipse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ellipse'**
+  String get geoEllipse;
 
   /// No description provided for @geoPinHint.
   ///
   /// In en, this message translates to:
-  /// **'Press and hold a tool to pin it to the geometry bar or unpin it.'**
+  /// **'Press and hold any tool to add it to the geometry bar or take it off.'**
   String get geoPinHint;
 
   /// No description provided for @geoRotate.
@@ -2246,12 +2282,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not recognize: {error}'**
   String selRecognizeFailed(String error);
-
-  /// No description provided for @tbPenSlot.
-  ///
-  /// In en, this message translates to:
-  /// **'{tool} {n}'**
-  String tbPenSlot(String tool, int n);
 
   /// No description provided for @canvasSemantics.
   ///
