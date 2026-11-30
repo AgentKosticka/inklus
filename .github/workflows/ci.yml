@@ -66,7 +66,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
@@ -81,24 +81,13 @@ jobs:
           echo "ndk=$ndk" >> "$GITHUB_OUTPUT"
           echo "platform=$platform" >> "$GITHUB_OUTPUT"
 
+      # Gradle installs SDK packages that are absent from the runner and cache.
       - uses: actions/cache@v5
         with:
           path: |
             ${{ steps.android-sdk.outputs.sdk-root }}/ndk/${{ steps.android-sdk.outputs.ndk }}
             ${{ steps.android-sdk.outputs.sdk-root }}/platforms/android-${{ steps.android-sdk.outputs.platform }}
           key: android-sdk-${{ runner.os }}-${{ runner.arch }}-${{ steps.android-sdk.outputs.ndk }}-${{ steps.android-sdk.outputs.platform }}
-
-      - name: Install missing Android SDK packages
-        env:
-          NDK_VERSION: ${{ steps.android-sdk.outputs.ndk }}
-          SDK_PLATFORM: ${{ steps.android-sdk.outputs.platform }}
-        run: |
-          packages=()
-          [[ -f "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties" ]] || packages+=("ndk;$NDK_VERSION")
-          [[ -f "$ANDROID_HOME/platforms/android-$SDK_PLATFORM/android.jar" ]] || packages+=("platforms;android-$SDK_PLATFORM")
-          if (( ${#packages[@]} )); then
-            sdkmanager "${packages[@]}"
-          fi
 
       - name: Install dependencies
         run: flutter pub get
