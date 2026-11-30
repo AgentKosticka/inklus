@@ -18,7 +18,7 @@ APPDIR="$ROOT/build/Inklus.AppDir"
 OUT="$ROOT/dist/Inklus-$VERSION-x86_64.AppImage"
 TOOL="${APPIMAGETOOL:-appimagetool}"
 
-[ -x "$BUNDLE/inklus" ] || { echo "Falta $BUNDLE: ejecuta 'flutter build linux --release'"; exit 1; }
+[ -x "$BUNDLE/inklus" ] || { echo "Missing $BUNDLE. Run 'flutter build linux --release'"; exit 1; }
 
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" "$ROOT/dist"

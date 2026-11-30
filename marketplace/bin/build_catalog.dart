@@ -23,7 +23,7 @@ void main(List<String> args) {
   final checkOnly = args.contains('--check');
   final packsDir = Directory('packs');
   if (!packsDir.existsSync()) {
-    stderr.writeln('No existe la carpeta packs/');
+    stderr.writeln('Missing packs/ directory.');
     exit(1);
   }
   final packs = <Map<String, dynamic>>[];
@@ -35,23 +35,23 @@ void main(List<String> args) {
     final id = dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
     final manifestFile = File('${dir.path}/manifest.json');
     if (!manifestFile.existsSync()) {
-      errors.add('$id: falta manifest.json');
+      errors.add('$id: missing manifest.json');
       continue;
     }
     final Map<String, dynamic> m;
     try {
       m = jsonDecode(manifestFile.readAsStringSync()) as Map<String, dynamic>;
     } catch (e) {
-      errors.add('$id: manifest.json no es JSON válido ($e)');
+      errors.add('$id: manifest.json is invalid JSON ($e)');
       continue;
     }
     final packErrors = <String>[];
-    if (m['id'] != id) packErrors.add('el id debe coincidir con la carpeta ("$id")');
-    if (!idPattern.hasMatch(id)) packErrors.add('id inválido');
+    if (m['id'] != id) packErrors.add('id must match the directory ("$id")');
+    if (!idPattern.hasMatch(id)) packErrors.add('invalid id');
     for (final field in ['name', 'description', 'author', 'license', 'version', 'type']) {
-      if ((m[field] as String?)?.trim().isEmpty ?? true) packErrors.add('falta "$field"');
+      if ((m[field] as String?)?.trim().isEmpty ?? true) packErrors.add('missing "$field"');
     }
-    if (!types.contains(m['type'])) packErrors.add('type debe ser uno de $types');
+    if (!types.contains(m['type'])) packErrors.add('type must be one of $types');
 
     // Reported archives: stickers, template images and preview.
     final refs = <String>{
@@ -63,30 +63,30 @@ void main(List<String> args) {
     var total = 0;
     for (final ref in refs) {
       if (!ref.startsWith('packs/$id/') || ref.contains('..') || !allowedExt.hasMatch(ref.toLowerCase())) {
-        packErrors.add('ruta no permitida: $ref');
+        packErrors.add('unsupported path: $ref');
         continue;
       }
       final f = File(ref);
       if (!f.existsSync()) {
-        packErrors.add('no existe el archivo $ref');
+        packErrors.add('missing file $ref');
         continue;
       }
       final bytes = f.readAsBytesSync();
-      if (bytes.length > maxFileBytes) packErrors.add('$ref supera 5 MB');
+      if (bytes.length > maxFileBytes) packErrors.add('$ref exceeds 5 MB');
       total += bytes.length;
       files.add({'path': ref, 'sha256': sha256.convert(bytes).toString(), 'size': bytes.length});
     }
-    if (total > maxPackBytes) packErrors.add('el paquete supera 20 MB');
+    if (total > maxPackBytes) packErrors.add('pack exceeds 20 MB');
     switch (m['type']) {
       case 'template':
-        if ((m['templates'] as List? ?? []).isEmpty) packErrors.add('faltan "templates"');
+        if ((m['templates'] as List? ?? []).isEmpty) packErrors.add('missing "templates"');
       case 'palette':
-        if ((m['palette'] as List? ?? []).length < 2) packErrors.add('la paleta necesita 2+ colores');
+        if ((m['palette'] as List? ?? []).length < 2) packErrors.add('palette requires at least two colors');
       case 'stickers':
-        if ((m['stickers'] as List? ?? []).isEmpty) packErrors.add('faltan "stickers"');
+        if ((m['stickers'] as List? ?? []).isEmpty) packErrors.add('missing "stickers"');
     }
     if (m['preview'] is String && !File(m['preview'] as String).existsSync()) {
-      packErrors.add('no existe la vista previa ${m['preview']}');
+      packErrors.add('missing preview ${m['preview']}');
     }
 
     if (packErrors.isEmpty) {
@@ -98,14 +98,14 @@ void main(List<String> args) {
   }
 
   if (errors.isNotEmpty) {
-    stderr.writeln('\n${errors.length} error(es):');
+    stderr.writeln('\n${errors.length} errors:');
     for (final e in errors) {
       stderr.writeln('  ✘ $e');
     }
     exit(1);
   }
   if (checkOnly) {
-    stdout.writeln('\n${packs.length} paquete(s) válidos.');
+    stdout.writeln('\n${packs.length} valid packs.');
     return;
   }
   File('catalog.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert({
@@ -113,5 +113,5 @@ void main(List<String> args) {
     'updated': DateTime.now().toUtc().toIso8601String(),
     'packs': packs,
   }));
-  stdout.writeln('\ncatalog.json generado con ${packs.length} paquete(s).');
+  stdout.writeln('\nWrote catalog.json with ${packs.length} packs.');
 }
