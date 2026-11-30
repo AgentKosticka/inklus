@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.2.0] — 2026-11-30
 
 **Changed**
 - **Geometry lives in the toolbar.** The geometry button opens a geometry bar under the toolbar with every construction tool, the current colour and line style, polygon sides, the radius option and a close button. Tapping the button again opens the toolbox, which stays open while you pick a tool and adjust its style. A hint at the bottom says what the next tap does.
