@@ -12,6 +12,33 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get geoStyle => 'Geometry style';
+
+  @override
+  String get geoSolid => 'Solid';
+
+  @override
+  String get geoDotted => 'Dotted';
+
+  @override
+  String get geoDashed => 'Dashed';
+
+  @override
+  String get geoSegment => 'Segment';
+
+  @override
+  String get geoTapDelete => 'Tap an object to delete it';
+
+  @override
+  String get geoLasso => 'Lasso';
+
+  @override
+  String get geoKeepNames => 'Keep point names';
+
+  @override
+  String get geoNewNames => 'Assign new point names';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override
@@ -2156,7 +2183,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get geoPlacePoint => 'Place a point';
 
   @override
-  String get geoTapRename => 'Tap a point to name it';
+  String get geoTapRename => 'Tap an object to rename it';
 
   @override
   String get geoDrag => 'Drag a free point';
@@ -2168,10 +2195,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get geoThrough => 'Place the through point';
 
   @override
-  String get geoSelectCurve => 'Select a line or circle';
+  String get geoSelectCurve => 'Tap a crossing or select two objects';
 
   @override
-  String get geoCrossing => 'Tap the other curve near the crossing';
+  String get geoCrossing => 'Select the second line, segment or circle';
 
   @override
   String get geoCenter => 'Place the center';
@@ -2186,7 +2213,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get geoVertexTwo => 'Place the second vertex';
 
   @override
-  String get geoName => 'Name point';
+  String get geoName => 'Rename object';
 
   @override
   String get geoUndefined => 'These objects have no unique crossing here.';

@@ -469,8 +469,13 @@ class CanvasController extends _CanvasCore
   // Herramientas
   // ------------------------------------------------------------------
 
+  bool geometryToolsActive = false;
+  int toolRevision = 0;
+
   void setTool(ToolType tool) {
-    if (_tool == tool) return;
+    if (_tool == tool && !geometryToolsActive) return;
+    if (geometryToolsActive) toolRevision++;
+    geometryToolsActive = false;
     if (tool == ToolType.eraser) _toolBeforeEraser = _tool;
     _tool = tool;
     _selectedImageId = null;
@@ -1120,10 +1125,37 @@ class CanvasController extends _CanvasCore
 
   /// The status of the strokes at the start of the gesture of the draft (null = not by deleting).
   List<Stroke>? _eraserBefore;
+  List<Construction>? _eraserGeometryBefore;
+
+  void _trimWithEraser(List<Offset> path) {
+    if (_eraserMode == EraserMode.highlighterOnly || _eraserGeometryBefore != null || page.geometry.isEmpty) return;
+    final figures = resolveGeometry(page.geometry);
+    for (final at in path) {
+      int? hit;
+      Construction? trimmed;
+      var closest = eraserRadius;
+      for (var i=0; i<figures.length; i++) {
+        final f = figures[i];
+        if (f == null || !f.line || f.distance(at) > closest) continue;
+        final candidate = trimExtension(page.geometry[i], f, at);
+        if (candidate == null) continue;
+        closest = f.distance(at);
+        hit = i;
+        trimmed = candidate;
+      }
+      if (hit != null) {
+        _eraserGeometryBefore = page.geometry;
+        page.geometry = [...page.geometry]..[hit] = trimmed!;
+        _touchLive();
+        return;
+      }
+    }
+  }
 
   /// Ride live with [eraserPath] while keeping the order of the strokes (fragments have been put at
   /// the place of the original) and without touching blocked layers.
   void _eraseLive(List<Offset> eraserPath) {
+    _trimWithEraser(eraserPath);
     final before = page.strokes;
     final after = <Stroke>[];
     var changed = false;
@@ -1161,8 +1193,10 @@ class CanvasController extends _CanvasCore
     final before = _eraserBefore;
     _eraserBefore = null;
     if (before == null) return;
-    final action = CanvasAction.strokeDiff(before, page.strokes);
-    if (action.strokesRemoved.isEmpty && action.strokesAdded.isEmpty) return;
+    final originalGeometry = _eraserGeometryBefore;
+    _eraserGeometryBefore = null;
+    final action = CanvasAction.strokeDiff(before, page.strokes,
+        geometryBefore: originalGeometry, geometryAfter: originalGeometry == null ? null : page.geometry);
     _undoStack.push(action);
   }
 
@@ -1194,6 +1228,8 @@ class CanvasController extends _CanvasCore
     _activeEraserPath = [];
     final eraserBefore = _eraserBefore;
     if (eraserBefore != null) {
+      if (_eraserGeometryBefore != null) page.geometry = _eraserGeometryBefore!;
+      _eraserGeometryBefore = null;
       // Cancelled (e.g. palm): the purified gesture gets rid of.
       _eraserBefore = null;
       page.strokes
@@ -1362,6 +1398,7 @@ class CanvasController extends _CanvasCore
       imagesRemoved: List.of(page.images),
       textItemsRemoved: List.of(page.textItems),
     );
+    _clearItemSelection();
     page.geometry = [];
     page.strokes.clear();
     page.images.clear();

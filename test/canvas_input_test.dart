@@ -11,6 +11,7 @@ import 'package:inklus/logic/stroke_engine.dart';
 import 'package:inklus/models/flashcard.dart';
 import 'package:inklus/models/note.dart';
 import 'package:inklus/models/page.dart';
+import 'package:inklus/models/construction.dart';
 import 'package:inklus/models/stroke.dart';
 import 'package:inklus/services/image_service.dart';
 import 'package:inklus/services/storage_service.dart';
@@ -57,6 +58,81 @@ void main() {
     await g.up();
     await tester.pump();
   }
+
+  testWidgets('drag previews a segment until release, then delete an endpoint and undo', (tester) async {
+    await pumpCanvas(tester);
+    Future<void> choose(String name) async {
+      await tester.tap(find.byTooltip('Geometry tools'));
+      await tester.pumpAndSettle();
+      final item = find.text(name).last;
+      await tester.ensureVisible(item);
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+
+    await choose('Segment');
+    await tester.tap(find.byTooltip('Geometry style'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dashed'));
+    await tester.tap(find.byTooltip('#B3261E'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    final pen = await tester.startGesture(const Offset(120,160),kind: PointerDeviceKind.stylus);
+    await pen.moveTo(const Offset(180,180));
+    await pen.moveTo(const Offset(240,200));
+    await tester.pump();
+    expect(c.page.geometry, isEmpty);
+    await pen.up();
+    await tester.pump();
+    expect(c.page.geometry.last.kind, GeoKind.segment);
+    final saved = Construction.fromJson(c.page.geometry.last.toJson());
+    expect(saved.style.pattern,GeoPattern.dashed);
+    expect(saved.style.color,0xFFB3261E);
+    expect(c.page.geometry, hasLength(3));
+    await choose('Delete');
+    final eraser = await tester.startGesture(const Offset(120,160),kind: PointerDeviceKind.stylus);
+    await eraser.up();
+    await tester.pump();
+    expect(c.page.geometry, hasLength(1));
+    expect(c.page.geometry.single.label, 'B');
+    c.undo();
+    expect(c.page.geometry, hasLength(3));
+    c.setTool(ToolType.pen);
+    await tester.pump();
+    await drag(tester,const Offset(150,300),PointerDeviceKind.stylus);
+    expect(c.page.strokes, hasLength(1));
+    await finish(tester);
+  });
+
+  testWidgets('two fingers pan and zoom between pen taps without losing the line anchor', (tester) async {
+    await pumpCanvas(tester);
+    await tester.tap(find.byTooltip('Geometry tools'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Line').last);
+    await tester.pumpAndSettle();
+    final pen = await tester.startGesture(const Offset(100,120),kind:PointerDeviceKind.stylus);
+    await pen.up();
+    await tester.pump();
+    expect(c.fingerDrawingEnabled,isFalse);
+    final point = c.page.geometry.single.position;
+    final zoom = c.scale, origin = c.translate;
+    final a = await tester.startGesture(const Offset(150,180),pointer:10);
+    final b = await tester.startGesture(const Offset(250,180),pointer:11);
+    await a.moveTo(const Offset(140,200));
+    await b.moveTo(const Offset(320,200));
+    await a.up();
+    await b.up();
+    await tester.pump();
+    expect(c.scale, greaterThan(zoom));
+    expect(c.translate, isNot(origin));
+    expect(c.page.geometry.single.position,point);
+    final next = await tester.startGesture(const Offset(300,300),kind:PointerDeviceKind.stylus);
+    await next.up();
+    await tester.pump();
+    expect(c.page.geometry.last.kind,GeoKind.line);
+    expect(c.page.geometry.last.a,0);
+    await finish(tester);
+  });
 
   testWidgets('geometry points snap to the same ruler edge as ink', (tester) async {
     await pumpCanvas(tester);

@@ -12,6 +12,33 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get geoStyle => 'Geometriestil';
+
+  @override
+  String get geoSolid => 'Durchgezogen';
+
+  @override
+  String get geoDotted => 'Gepunktet';
+
+  @override
+  String get geoDashed => 'Gestrichelt';
+
+  @override
+  String get geoSegment => 'Strecke';
+
+  @override
+  String get geoTapDelete => 'Zum Löschen ein Objekt antippen';
+
+  @override
+  String get geoLasso => 'Lasso';
+
+  @override
+  String get geoKeepNames => 'Punktnamen beibehalten';
+
+  @override
+  String get geoNewNames => 'Neue Punktnamen vergeben';
+
+  @override
   String get commonCancel => 'Abbrechen';
 
   @override
@@ -2169,7 +2196,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get geoPlacePoint => 'Punkt setzen';
 
   @override
-  String get geoTapRename => 'Punkt zum Benennen antippen';
+  String get geoTapRename => 'Objekt zum Umbenennen antippen';
 
   @override
   String get geoDrag => 'Freien Punkt ziehen';
@@ -2181,10 +2208,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get geoThrough => 'Durchgangspunkt setzen';
 
   @override
-  String get geoSelectCurve => 'Gerade oder Kreis wählen';
+  String get geoSelectCurve => 'Schnittpunkt antippen oder zwei Objekte wählen';
 
   @override
-  String get geoCrossing => 'Zweite Kurve nahe dem Schnittpunkt antippen';
+  String get geoCrossing => 'Zweite Gerade, Strecke oder Kreis wählen';
 
   @override
   String get geoCenter => 'Mittelpunkt setzen';
@@ -2199,7 +2226,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get geoVertexTwo => 'Zweiten Eckpunkt setzen';
 
   @override
-  String get geoName => 'Punkt benennen';
+  String get geoName => 'Objekt umbenennen';
 
   @override
   String get geoUndefined => 'Hier gibt es keinen eindeutigen Schnittpunkt.';

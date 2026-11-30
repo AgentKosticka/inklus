@@ -12,6 +12,33 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get geoStyle => 'Style géométrique';
+
+  @override
+  String get geoSolid => 'Continu';
+
+  @override
+  String get geoDotted => 'Pointillé';
+
+  @override
+  String get geoDashed => 'Tirets';
+
+  @override
+  String get geoSegment => 'Segment';
+
+  @override
+  String get geoTapDelete => 'Touchez un objet pour le supprimer';
+
+  @override
+  String get geoLasso => 'Lasso';
+
+  @override
+  String get geoKeepNames => 'Conserver les noms des points';
+
+  @override
+  String get geoNewNames => 'Attribuer de nouveaux noms aux points';
+
+  @override
   String get commonCancel => 'Annuler';
 
   @override
@@ -2179,7 +2206,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoPlacePoint => 'Placer un point';
 
   @override
-  String get geoTapRename => 'Toucher le point à nommer';
+  String get geoTapRename => 'Touchez un objet pour le renommer';
 
   @override
   String get geoDrag => 'Déplacer un point libre';
@@ -2191,10 +2218,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoThrough => 'Placer le point de passage';
 
   @override
-  String get geoSelectCurve => 'Choisir une droite ou un cercle';
+  String get geoSelectCurve =>
+      'Touchez un croisement ou sélectionnez deux objets';
 
   @override
-  String get geoCrossing => 'Toucher la seconde courbe près du croisement';
+  String get geoCrossing =>
+      'Sélectionnez la seconde droite, le segment ou le cercle';
 
   @override
   String get geoCenter => 'Placer le centre';
@@ -2209,7 +2238,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoVertexTwo => 'Placer le deuxième sommet';
 
   @override
-  String get geoName => 'Nommer le point';
+  String get geoName => 'Renommer l’objet';
 
   @override
   String get geoUndefined => 'Aucune intersection définie ici.';

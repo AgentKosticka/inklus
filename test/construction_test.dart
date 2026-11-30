@@ -25,6 +25,27 @@ void main() {
     expect(resolveGeometry(nodes).last, isNull);
   });
 
+  test('tap selects one crossing, trims bound intersections and survive serialization', () {
+    final nodes = [
+      const Construction(GeoKind.point),
+      const Construction(GeoKind.point,position:Offset(5,0)),
+      const Construction(GeoKind.point,position:Offset(2,0)),
+      const Construction(GeoKind.line,a:0,b:2),
+      const Construction(GeoKind.circle,a:0,b:1),
+    ];
+    var figs = resolveGeometry(nodes);
+    expect(crossingAt(figs,const Offset(-5.1,0),1)?.point, const Offset(-5,0));
+    expect(crossingsOf(figs,3,4), hasLength(2));
+    nodes[3] = trimExtension(nodes[3],figs[3]!,const Offset(-8,0))!;
+    nodes[3] = Construction.fromJson(nodes[3].toJson());
+    figs = resolveGeometry(nodes);
+    expect(crossingAt(figs,const Offset(-5,0),1),isNull);
+    expect(crossingsOf(figs,3,4).single.point, const Offset(5,0));
+    nodes[3] = trimExtension(nodes[3],figs[3]!,const Offset(7,0))!;
+    expect(crossingsOf(resolveGeometry(nodes),3,4),isEmpty);
+    expect(resolveGeometry(nodes)[3]!.distance(const Offset(5,0)),3);
+  });
+
   test('both circle crossings resolve, disappear and merge at tangency', () {
     const circle = GeoFigure(GeoKind.circle, Offset.zero, Offset(5, 0));
     const other = GeoFigure(GeoKind.circle, Offset(6, 0), Offset(5, 0));

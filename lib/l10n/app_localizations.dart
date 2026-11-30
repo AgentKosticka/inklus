@@ -105,6 +105,60 @@ abstract class AppLocalizations {
     Locale('pt'),
   ];
 
+  /// No description provided for @geoStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Geometry style'**
+  String get geoStyle;
+
+  /// No description provided for @geoSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid'**
+  String get geoSolid;
+
+  /// No description provided for @geoDotted.
+  ///
+  /// In en, this message translates to:
+  /// **'Dotted'**
+  String get geoDotted;
+
+  /// No description provided for @geoDashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed'**
+  String get geoDashed;
+
+  /// No description provided for @geoSegment.
+  ///
+  /// In en, this message translates to:
+  /// **'Segment'**
+  String get geoSegment;
+
+  /// No description provided for @geoTapDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an object to delete it'**
+  String get geoTapDelete;
+
+  /// No description provided for @geoLasso.
+  ///
+  /// In en, this message translates to:
+  /// **'Lasso'**
+  String get geoLasso;
+
+  /// No description provided for @geoKeepNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep point names'**
+  String get geoKeepNames;
+
+  /// No description provided for @geoNewNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign new point names'**
+  String get geoNewNames;
+
   /// No description provided for @commonCancel.
   ///
   /// In en, this message translates to:
@@ -3768,7 +3822,7 @@ abstract class AppLocalizations {
   /// No description provided for @geoTapRename.
   ///
   /// In en, this message translates to:
-  /// **'Tap a point to name it'**
+  /// **'Tap an object to rename it'**
   String get geoTapRename;
 
   /// No description provided for @geoDrag.
@@ -3792,13 +3846,13 @@ abstract class AppLocalizations {
   /// No description provided for @geoSelectCurve.
   ///
   /// In en, this message translates to:
-  /// **'Select a line or circle'**
+  /// **'Tap a crossing or select two objects'**
   String get geoSelectCurve;
 
   /// No description provided for @geoCrossing.
   ///
   /// In en, this message translates to:
-  /// **'Tap the other curve near the crossing'**
+  /// **'Select the second line, segment or circle'**
   String get geoCrossing;
 
   /// No description provided for @geoCenter.
@@ -3828,7 +3882,7 @@ abstract class AppLocalizations {
   /// No description provided for @geoName.
   ///
   /// In en, this message translates to:
-  /// **'Name point'**
+  /// **'Rename object'**
   String get geoName;
 
   /// No description provided for @geoUndefined.

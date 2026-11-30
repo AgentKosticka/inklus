@@ -6,6 +6,30 @@ part of 'canvas_controller.dart';
 mixin _CanvasSelection on _CanvasCore {
   // ---- Loan selection -- --
   List<Offset> _lassoPath = [];
+  Set<int> _selectedGeometry = {};
+  List<Construction> _clipboardGeometry = [];
+  List<Construction>? _gestureGeometry;
+  bool get hasSelectedGeometry => _selectedGeometry.isNotEmpty;
+  GeoStyle get selectedGeometryStyle => page.geometry[_selectedGeometry.first].style;
+
+  void styleSelectedGeometry(GeoStyle style) {
+    if (!hasSelectedGeometry) return;
+    final before = page.geometry;
+    page.geometry = [for (var i=0; i<before.length; i++)
+      if (_selectedGeometry.contains(i)) before[i].edit(style:style) else before[i]];
+    _undoStack.push(CanvasAction(geometryBefore:before,geometryAfter:page.geometry));
+    _touch();
+  }
+
+  Iterable<Offset> get selectedGeometryPoints sync* {
+    if (_selectedGeometry.isEmpty) return;
+    final figures = resolveGeometry(page.geometry);
+    for (final i in _selectedGeometry) {
+      final f = figures[i];
+      if (f != null && f.point) yield f.p;
+    }
+  }
+
   List<Stroke> _selectedStrokes = [];
 
   // ---- Pig paper (copy / past) -- --
@@ -31,13 +55,17 @@ mixin _CanvasSelection on _CanvasCore {
 
   /// The total number of elements selected with the loop.
   int get selectionCount =>
-      _selectedStrokes.length + _selectedImageIds.length + _selectedTextIds.length;
+      _selectedGeometry.length + _selectedStrokes.length + _selectedImageIds.length + _selectedTextIds.length;
 
   bool get hasLassoSelection => selectionCount > 0;
 
   /// A rectangle that engulfs all selection (strokes, images and texts).
   Rect get selectionBoundsAll {
     Rect? r = _selectedStrokes.isEmpty ? null : selectionBounds(_selectedStrokes);
+    for (final point in selectedGeometryPoints) {
+      final rect = Rect.fromCircle(center: point, radius: 6 / _scale);
+      r = r == null ? rect : r.expandToInclude(rect);
+    }
     for (final i in selectedImages) {
       r = r == null ? i.rect : r.expandToInclude(i.rect);
     }
@@ -48,6 +76,8 @@ mixin _CanvasSelection on _CanvasCore {
   }
 
   void _clearItemSelection() {
+    _selectedGeometry = {};
+    _gestureGeometry = null;
     _selectedImageIds = {};
     _selectedTextIds = {};
     _moveImagesBefore = null;
@@ -106,6 +136,16 @@ mixin _CanvasSelection on _CanvasCore {
     final lassoPolygon = _lassoPath;
     final lassoBounds = polygonBounds(lassoPolygon);
 
+    final figures = resolveGeometry(page.geometry);
+    _selectedGeometry = {};
+    for (var i = 0; i < figures.length; i++) {
+      final f = figures[i];
+      final node = page.geometry[i];
+      if ((f != null && f.point && pointInPolygon(f.p, lassoPolygon)) ||
+          (_selectedGeometry.contains(node.a) && _selectedGeometry.contains(node.b))) {
+        _selectedGeometry.add(i);
+      }
+    }
     _selectedStrokes = page.strokes.where((stroke) {
       // Ignore traces of hidden layers.
       if (stroke.layerIndex < page.layers.length &&
@@ -145,6 +185,7 @@ mixin _CanvasSelection on _CanvasCore {
 
   /// Select all visible and unlocked from the page (Ctrl + A).
   void selectAll() {
+    _selectedGeometry = {for (var i=0; i<page.geometry.length; i++) i};
     bool ok(int layer) => _isLayerVisible(layer) && !_isLayerLocked(layer);
     _selectedStrokes = [
       for (final s in page.strokes)
@@ -185,6 +226,8 @@ mixin _CanvasSelection on _CanvasCore {
         page.strokes[idx] = original;
       }
     }
+    if (_gestureGeometry != null) page.geometry = _gestureGeometry!;
+    _gestureGeometry = null;
     _selectedStrokes = List<Stroke>.from(originals);
     // Images and texts come back to where they were at the start of their moves.
     for (final img in _moveImagesBefore ?? const <ImageItem>[]) {
@@ -209,7 +252,10 @@ mixin _CanvasSelection on _CanvasCore {
       ..addAll(_selectedStrokes.where((s) => !_isLayerLocked(s.layerIndex)));
     final images = selectedImages.where((i) => !_isLayerLocked(i.layerIndex)).toList();
     final texts = selectedTexts.where((t) => !_isLayerLocked(t.layerIndex)).toList();
-    if (removable.isEmpty && images.isEmpty && texts.isEmpty) return;
+    if (removable.isEmpty && images.isEmpty && texts.isEmpty && !hasSelectedGeometry) return;
+    final geometryBefore = hasSelectedGeometry ? page.geometry : null;
+    if (geometryBefore != null) page.geometry = deleteConstructions(geometryBefore, _selectedGeometry);
+    _selectedGeometry = {};
     final before = List<Stroke>.of(page.strokes);
     page.strokes.removeWhere(removable.contains);
     _selectedStrokes.removeWhere(removable.contains);
@@ -223,6 +269,8 @@ mixin _CanvasSelection on _CanvasCore {
     _undoStack.push(CanvasAction(
       strokesRemoved: diff.strokesRemoved,
       strokesRemovedAt: diff.strokesRemovedAt,
+      geometryBefore: geometryBefore,
+      geometryAfter: geometryBefore == null ? null : page.geometry,
       imagesRemoved: images,
       textItemsRemoved: texts,
     ));
@@ -231,8 +279,12 @@ mixin _CanvasSelection on _CanvasCore {
   }
 
   /// Copy selection (prints, images and texts) to internal clipboard.
-  void copySelectedStrokes() {
+  bool _renameClipboardPoints = false;
+
+  void copySelectedStrokes({bool renamePoints = false}) {
     if (!hasLassoSelection) return;
+    _clipboardGeometry = copyConstructions(page.geometry, _selectedGeometry);
+    _renameClipboardPoints = renamePoints;
     _clipboardStrokes = List<Stroke>.from(_selectedStrokes);
     _clipboardImages = selectedImages;
     _clipboardTexts = selectedTexts;
@@ -272,10 +324,27 @@ mixin _CanvasSelection on _CanvasCore {
           layerIndex: _activeLayerIndex,
         ),
     ];
+    final geometryBefore = _clipboardGeometry.isEmpty ? null : page.geometry;
+    _selectedGeometry = {};
+    if (geometryBefore != null) {
+      final pasted = [...geometryBefore];
+      final start = pasted.length;
+      final used = {for (final n in [...geometryBefore, ..._clipboardGeometry]) n.label};
+      for (final n in _clipboardGeometry) {
+        final label = _renameClipboardPoints && (n.kind == GeoKind.point || n.kind == GeoKind.intersection) && n.label.isNotEmpty ? nextPointName(used) : n.label;
+        used.add(label);
+        _selectedGeometry.add(pasted.length);
+        pasted.add(n.edit(a: n.a < 0 ? -1 : start + n.a, b: n.b < 0 ? -1 : start + n.b,
+            position: n.position + offset, label: label));
+      }
+      page.geometry = pasted;
+    }
     page.strokes.addAll(strokes);
     page.images.addAll(images);
     page.textItems.addAll(texts);
     _undoStack.push(CanvasAction(
+      geometryBefore: geometryBefore,
+      geometryAfter: geometryBefore == null ? null : page.geometry,
       strokesAdded: strokes,
       imagesAdded: images,
       textItemsAdded: texts,
@@ -288,6 +357,7 @@ mixin _CanvasSelection on _CanvasCore {
   }
 
   bool get hasClipboard =>
+      _clipboardGeometry.isNotEmpty ||
       _clipboardStrokes.isNotEmpty ||
       _clipboardImages.isNotEmpty ||
       _clipboardTexts.isNotEmpty;
@@ -368,14 +438,16 @@ mixin _CanvasSelection on _CanvasCore {
   }
 
   /// Double selection (copy + stick moved) without touching the user's clipboard.
-  void duplicateSelectedStrokes() {
+  void duplicateSelectedStrokes({bool renamePoints = false}) {
     if (!hasLassoSelection) return;
-    final saved = (_clipboardStrokes, _clipboardImages, _clipboardTexts);
-    copySelectedStrokes();
+    final saved = (_clipboardStrokes, _clipboardImages, _clipboardTexts, _clipboardGeometry, _renameClipboardPoints);
+    copySelectedStrokes(renamePoints: renamePoints);
     pasteStrokes();
     _clipboardStrokes = saved.$1;
     _clipboardImages = saved.$2;
     _clipboardTexts = saved.$3;
+    _clipboardGeometry = saved.$4;
+    _renameClipboardPoints = saved.$5;
     _notifyBottomBarContext();
   }
 
@@ -409,6 +481,7 @@ mixin _CanvasSelection on _CanvasCore {
       );
     }
 
+    _mapSelectedPoints((p) => map(p.dx,p.dy), incremental: true);
     for (final original in List<Stroke>.from(_selectedStrokes)) {
       if (_isLayerLocked(original.layerIndex)) continue;
       final newPoints = [
@@ -471,6 +544,8 @@ mixin _CanvasSelection on _CanvasCore {
     final textIds = {for (final t in textsBefore) t.id};
     _undoStack.push(
       CanvasAction(
+        geometryBefore: _gestureGeometry,
+        geometryAfter: _gestureGeometry == null ? null : page.geometry,
         strokesRemoved: before,
         strokesAdded: List<Stroke>.from(_selectedStrokes),
         imagesRemoved: imagesBefore,
@@ -480,6 +555,7 @@ mixin _CanvasSelection on _CanvasCore {
             page.textItems.where((t) => textIds.contains(t.id)).toList(),
       ),
     );
+    _gestureGeometry = null;
     _touch();
   }
 
@@ -514,7 +590,19 @@ mixin _CanvasSelection on _CanvasCore {
   ///
   /// The figure of `page.strokes` by ** id ** (but not by instance) because after the first frame
   /// the originals have been replaced and `indexOf` I'll have to get back -1.
+  void _mapSelectedPoints(Offset Function(Offset) map, {required bool incremental}) {
+    if (!hasSelectedGeometry) return;
+    _gestureGeometry ??= page.geometry;
+    final source = incremental ? page.geometry : _gestureGeometry!;
+    page.geometry = [...source];
+    for (final i in _selectedGeometry) {
+      final n = source[i];
+      if (n.kind == GeoKind.point) page.geometry[i] = n.edit(position: map(n.position));
+    }
+  }
+
   void moveSelectedStrokes(Offset delta, {required List<Stroke> before}) {
+    _mapSelectedPoints((p) => p + delta, incremental: false);
     // Images and text from the loop: they move from their initial status.
     _moveImagesBefore ??=
         selectedImages.where((i) => !_isLayerLocked(i.layerIndex)).toList();
@@ -565,6 +653,8 @@ mixin _CanvasSelection on _CanvasCore {
     final textIds = {for (final t in textsBefore) t.id};
     _undoStack.push(
       CanvasAction(
+        geometryBefore: _gestureGeometry,
+        geometryAfter: _gestureGeometry == null ? null : page.geometry,
         strokesRemoved: before.where((s) => movedIds.contains(s.id)).toList(),
         strokesAdded: List<Stroke>.from(_selectedStrokes),
         imagesRemoved: imagesBefore,
@@ -575,6 +665,7 @@ mixin _CanvasSelection on _CanvasCore {
     );
     _moveImagesBefore = null;
     _moveTextsBefore = null;
+    _gestureGeometry = null;
     _touch();
   }
 }

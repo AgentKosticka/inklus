@@ -791,32 +791,60 @@ void _paintGeometry(Canvas canvas, List<Construction> nodes, Rect bounds) {
   for (var i = 0; i < figures.length; i++) {
     final f = figures[i];
     if (f == null || f.point) continue;
+    final path = Path();
     if (f.line) {
-      final extent = (bounds.center-f.p).distance + bounds.size.longestSide * 2;
-      final d = f.v / f.v.distance * extent;
-      canvas.drawLine(f.p-d, f.p+d, pen);
+      final unit = f.v / f.v.distance;
+      final mid = dot(bounds.center-f.p,unit);
+      final extent = bounds.size.longestSide + 8;
+      final lo = f.boundedStart ? max(0.0, mid-extent) : mid-extent;
+      final hi = f.boundedEnd ? min(f.v.distance, mid+extent) : mid+extent;
+      if (lo > hi) continue;
+      final a = f.p + unit * lo, b = f.p + unit * hi;
+      path.moveTo(a.dx,a.dy);
+      path.lineTo(b.dx,b.dy);
     } else if (f.kind == GeoKind.circle) {
-      canvas.drawCircle(f.p, f.v.distance, pen);
+      path.addOval(Rect.fromCircle(center:f.p,radius:f.v.distance));
     } else {
-      final sides = nodes[i].sides;
-      final path = Path()..moveTo(f.p.dx,f.p.dy);
-      var vertex = f.p;
-      for (var k=0; k<sides-1; k++) {
-        vertex += Offset.fromDirection(f.v.direction + 2*pi*k/sides, f.v.distance);
-        path.lineTo(vertex.dx,vertex.dy);
-      }
-      canvas.drawPath(path..close(),pen);
+      path.addPolygon(f.polygonVertices(nodes[i].sides).toList(),true);
     }
+    pen.color = Color(nodes[i].style.color);
+    paintConstructionPath(canvas,path,pen,nodes[i].style.pattern);
   }
   pen.style = PaintingStyle.fill;
   for (var i=0; i<figures.length; i++) {
     final f = figures[i];
-    if (f == null || !f.point) continue;
-    canvas.drawCircle(f.p,4,pen);
+    if (f == null) continue;
+    pen.color = Color(nodes[i].style.color);
+    if (f.point) canvas.drawCircle(f.p,4,pen);
+    if (nodes[i].label.isEmpty) continue;
+    final anchor = f.point ? f.p : f.kind == GeoKind.circle ? f.p + Offset(0,-f.v.distance) : f.p + f.v * 0.5;
     final label = TextPainter(text: TextSpan(text: nodes[i].label,
-      style: const TextStyle(color: kAccentColor, fontSize: 16)),
+      style: TextStyle(color: pen.color, fontSize: 16)),
       textDirection: ui.TextDirection.ltr)..layout();
-    label.paint(canvas, f.p + const Offset(6,-21));
+    label.paint(canvas, anchor + const Offset(6,-21));
     label.dispose();
   }
+}
+
+/// Shared by the canvas, live preview, and export.
+void paintConstructionPath(Canvas canvas, Path path, Paint paint, GeoPattern pattern) {
+  if (pattern == GeoPattern.solid) {
+    canvas.drawPath(path, paint);
+    return;
+  }
+  final marks = Path();
+  for (final metric in path.computeMetrics()) {
+    final spacing = max(pattern == GeoPattern.dotted ? 6.0 : 14.0, metric.length / 4096);
+    for (var d=0.0; d<metric.length; d+=spacing) {
+      if (pattern == GeoPattern.dotted) {
+        final tangent = metric.getTangentForOffset(d);
+        if (tangent != null) marks.addOval(Rect.fromCircle(center:tangent.position,radius:paint.strokeWidth/2));
+      } else {
+        marks.addPath(metric.extractPath(d,min(d+spacing*0.6,metric.length)),Offset.zero);
+      }
+    }
+  }
+  if (pattern == GeoPattern.dotted) paint.style = PaintingStyle.fill;
+  canvas.drawPath(marks,paint);
+  paint.style = PaintingStyle.stroke;
 }

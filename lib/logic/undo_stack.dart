@@ -44,7 +44,7 @@ class CanvasAction {
 
   /// Building the action that leads [before] a [after] (same list of strokes before and after),
   /// saving only what changed and their positions. Or (N) using instance identity.
-  factory CanvasAction.strokeDiff(List<Stroke> before, List<Stroke> after) {
+  factory CanvasAction.strokeDiff(List<Stroke> before, List<Stroke> after, {List<Construction>? geometryBefore, List<Construction>? geometryAfter}) {
     final beforeSet = Set<Stroke>.identity()..addAll(before);
     final afterSet = Set<Stroke>.identity()..addAll(after);
     final removed = <Stroke>[];
@@ -64,6 +64,7 @@ class CanvasAction {
       }
     }
     return CanvasAction(
+      geometryBefore: geometryBefore, geometryAfter: geometryAfter,
       strokesRemoved: removed,
       strokesRemovedAt: removedAt,
       strokesAdded: added,

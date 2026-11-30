@@ -11,6 +11,7 @@ import '../widgets/controller_selector.dart';
 import '../widgets/dialogs.dart';
 import 'anchored_popover.dart';
 import 'tool_popovers.dart';
+import '../canvas/geometry_style_dialog.dart';
 import '../../l10n/l10n.dart';
 
 /// Loading bar of actions for the selection of the loop (or for gluing).
@@ -31,12 +32,12 @@ class SelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ControllerSelector<CanvasController, (int, int, bool, ToolType)>(
+    return ControllerSelector<CanvasController, (int, int, bool, ToolType, bool)>(
       listenable: canvas,
       selector: (c) =>
-          (c.selectionCount, c.selectedStrokes.length, c.hasClipboard, c.tool),
+          (c.selectionCount, c.selectedStrokes.length, c.hasClipboard, c.tool, c.hasSelectedGeometry),
       builder: (context, state) {
-        final (count, strokeCount, hasClipboard, tool) = state;
+        final (count, strokeCount, hasClipboard, tool, _) = state;
         final pasteOnly =
             count == 0 &&
             hasClipboard &&
@@ -59,7 +60,7 @@ class SelectionBar extends StatelessWidget {
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-                    child: Row(
+                    child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: pasteOnly
                           ? [
@@ -70,7 +71,7 @@ class SelectionBar extends StatelessWidget {
                               ),
                             ]
                           : _selectionActions(context, count, strokeCount > 0),
-                    ),
+                    )),
                   ),
                 ),
         );
@@ -89,19 +90,29 @@ class SelectionBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
       child: Text('$count', style: context.text.labelLarge),
     ),
-    _Action(
-      icon: Icons.copy,
-      label: context.l10n.selCopy,
-      onTap: () {
-        canvas.copySelectedStrokes();
-        onMessage(context.l10n.selCopied);
-      },
-    ),
-    _Action(
-      icon: Icons.copy_all_outlined,
-      label: context.l10n.libDuplicate,
-      onTap: canvas.duplicateSelectedStrokes,
-    ),
+    for (final duplicate in [false, true])
+      if (canvas.hasSelectedGeometry)
+        PopupMenuButton<bool>(
+          tooltip: duplicate ? context.l10n.libDuplicate : context.l10n.selCopy,
+          icon: Icon(duplicate ? Icons.copy_all_outlined : Icons.copy),
+          onSelected: (rename) => _copy(context, duplicate, rename),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: false, child: Text(context.l10n.geoKeepNames)),
+            PopupMenuItem(value: true, child: Text(context.l10n.geoNewNames)),
+          ],
+        )
+      else
+        _Action(
+          icon: duplicate ? Icons.copy_all_outlined : Icons.copy,
+          label: duplicate ? context.l10n.libDuplicate : context.l10n.selCopy,
+          onTap: () => _copy(context, duplicate, false),
+        ),
+    if (canvas.hasSelectedGeometry)
+      _Action(icon:Icons.format_paint_outlined,label:context.l10n.geoStyle,onTap:() async {
+        final original = canvas.page.geometry;
+        final style = await chooseGeometryStyle(context,canvas.selectedGeometryStyle);
+        if (style != null && identical(original,canvas.page.geometry)) canvas.styleSelectedGeometry(style);
+      }),
     if (hasStrokes) ...[
       Builder(
         builder: (anchor) => _Action(
@@ -158,6 +169,15 @@ class SelectionBar extends StatelessWidget {
       onTap: canvas.clearLassoSelection,
     ),
   ];
+
+  void _copy(BuildContext context, bool duplicate, bool rename) {
+    if (duplicate) {
+      canvas.duplicateSelectedStrokes(renamePoints: rename);
+    } else {
+      canvas.copySelectedStrokes(renamePoints: rename);
+      onMessage(context.l10n.selCopied);
+    }
+  }
 
   /// Card: The first selection is the question and then you choose if the answer is another area
   /// (second selection) or you do not have to.

@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] — 2026-11-30
+
+- Draw a line or segment by tapping two points or dragging a preview into place. Pan and pinch with two fingers while a construction tool is active.
+- Tap a crossing to mark it, or select two lines, segments, or circles to mark their intersections.
+- Rename and delete objects from the geometry palette or their Move-tool context menu. Touch an infinite extension with Delete or the notebook eraser to trim that side.
+- Lasso diagrams and handwriting together. Copy or duplicate a diagram with its original point names or assign fresh names to the copy.
+- Choose geometry colors and solid, dotted, or dashed outlines before drawing, on an existing object, or for a lasso selection.
+
 ## [2.0.2] — 2026-11-30
 
 - Construct points, lines, circles, regular polygons, parallels, and named intersections alongside handwriting. Drag a defining point to update its dependent constructions.

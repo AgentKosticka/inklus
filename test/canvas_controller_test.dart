@@ -8,6 +8,7 @@ import 'package:inklus/constants.dart';
 import 'package:inklus/logic/canvas_controller.dart';
 import 'package:inklus/logic/undo_stack.dart';
 import 'package:inklus/models/page.dart';
+import 'package:inklus/models/construction.dart';
 import 'package:inklus/models/text_item.dart';
 import 'package:inklus/models/image_item.dart';
 import 'package:inklus/models/template.dart';
@@ -46,6 +47,56 @@ void main() {
   }
 
   List<String> ids() => c.page.strokes.map((s) => s.id).toList();
+
+  test('native eraser trims only the touched extension and supports cancel and undo', () {
+    c.page.geometry = const [
+      Construction(GeoKind.point), Construction(GeoKind.point,position:Offset(100,0)),
+      Construction(GeoKind.line,a:0,b:1),
+    ];
+    c.beginStroke(const Offset(-80,0),0.5,tool:ToolType.eraser);
+    expect(c.page.geometry.last.trimStart,isTrue);
+    c.cancelStroke();
+    expect(c.page.geometry.last.trimStart,isFalse);
+    c.beginStroke(const Offset(150,0),0.5,tool:ToolType.eraser);
+    c.endStroke();
+    expect(c.page.geometry.last.trimEnd,isTrue);
+    expect(c.page.geometry.last.trimStart,isFalse);
+    c.undo();
+    expect(c.page.geometry.last.trimEnd,isFalse);
+  });
+
+  test('lasso copies handwriting and an independent diagram with either naming policy', () {
+    c.page.geometry = const [
+      Construction(GeoKind.point, position: Offset.zero, label: 'A'),
+      Construction(GeoKind.point, position: Offset(80,0), label: 'B'),
+      Construction(GeoKind.segment, a: 0,b: 1),
+    ];
+    draw(0,80,20);
+    c.beginLasso(const Offset(-10,-10));
+    for (final p in const [Offset(100,-10),Offset(100,40),Offset(-10,40)]) {
+      c.addLassoPoint(p);
+    }
+    c.endLasso();
+    expect(c.selectionCount, 4);
+    c.copySelectedStrokes(renamePoints: true);
+    c.duplicateSelectedStrokes();
+    expect(c.page.geometry[3].label, 'A');
+    expect(c.page.geometry.last.a, 3);
+    final originalInk = c.selectedStrokes;
+    c.moveSelectedStrokes(const Offset(20,40), before: originalInk);
+    c.commitMoveStrokes(originalInk);
+    expect(c.page.geometry.first.position, Offset.zero);
+    expect(c.page.geometry[3].position, const Offset(kPasteOffset+20,kPasteOffset+40));
+    c.pasteStrokes();
+    expect(c.page.geometry[6].label, 'C');
+    expect(c.page.geometry.last.b, 7);
+    c.deleteSelectedStrokes();
+    expect(c.page.geometry, hasLength(6));
+    expect(c.page.strokes, hasLength(2));
+    c.undo();
+    expect(c.page.geometry, hasLength(9));
+    expect(c.page.strokes, hasLength(3));
+  });
 
   group('Borrador temporal', () {
     void erase() {

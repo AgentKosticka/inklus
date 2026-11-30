@@ -385,6 +385,9 @@ class ActiveLayerPainter extends CustomPainter {
     // Reg selection: highlighted strokes and box of all selection (also images and text boxes).
     final selectedStrokes = controller.selectedStrokes;
     if (controller.hasLassoSelection) {
+      for (final point in controller.selectedGeometryPoints) {
+        canvas.drawCircle(point, 9 / scale, _selectionFillPaint);
+      }
       for (final stroke in selectedStrokes) {
         if (StrokeEngine.outlineFor(stroke).length < 3) continue;
         canvas.drawPath(StrokeEngine.pathFor(stroke), _selectionFillPaint);
@@ -761,7 +764,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                 ),
               ),
               ListenableBuilder(listenable: widget.controller, builder: (_, _) => ConstructionTools(
-                key: ValueKey(widget.controller.page.id), controller: widget.controller)),
+                key: ValueKey((widget.controller, widget.controller.toolRevision)), controller: widget.controller)),
               ClipRect(child: TextEditOverlay(controller: widget.controller)),
             ],
           ),      // Stack
@@ -1184,6 +1187,14 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       final handles = controller.selectionHandles;
 
       // Do you touch the rotation handle (above the upper centre)?
+      // Give a selected point priority over its nearby resize handles.
+      if (controller.hasSelectedGeometry && bounds.contains(world) &&
+          controller.selectedGeometryPoints.any((p) => (world - p).distance <= 8 / controller.scale)) {
+        _movingStrokes = true;
+        _strokeMoveStartWorld = world;
+        _strokesBeforeMove = List<Stroke>.from(selectedStrokes);
+        return;
+      }
       if ((world - handles.rotate).distance <= handleSize) {
         _rotatingSelection = true;
         _transformStartAngle = (world - bounds.center).direction;
