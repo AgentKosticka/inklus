@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] — 2026-11-30
+
+- Construct points, lines, circles, regular polygons, parallels, and named intersections alongside handwriting. Drag a defining point to update its dependent constructions.
+- Snap construction points to the ruler and protractor. Insert geometric notation in editable text boxes.
+- Use English as the source language for interface translations and contributor documentation.
+- Reuse Android toolchain caches and publish signed Android and Linux packages from CI build artifacts.
+
 ## [2.0.0] — 2026-11-26
 
 **Added**

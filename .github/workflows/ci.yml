@@ -10,8 +10,8 @@ on:
     branches: [main]
 
 env:
-  # The same version that requires pubspec.yaml (sdk ^ 3.13 → Flutter 3.47).
-  FLUTTER_VERSION: '3.50.x'
+  FLUTTER_VERSION: '3.50.1'
+  RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
 
 jobs:
   # Failed if some commit (or his or her history) contains keys, tokens or credentials. OAuth's
@@ -54,7 +54,7 @@ jobs:
           path: coverage/lcov.info
 
   build-apk:
-    name: Build APK (debug)
+    name: Build Android
     needs: analyze-and-test
     runs-on: ubuntu-latest
     steps:
@@ -66,11 +66,93 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Resolve Android toolchain
+        id: android-sdk
+        run: |
+          config="$(dirname "$(readlink -f "$(command -v flutter)")")/../packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt"
+          ndk=$(sed -nE 's/.*val ndkVersion: String = "([^"]+)".*/\1/p' "$config")
+          platform=$(sed -nE 's/.*val compileSdkVersion: Int = ([0-9]+).*/\1/p' "$config")
+          [[ -n "$ndk" && -n "$platform" ]]
+          echo "sdk-root=$ANDROID_HOME" >> "$GITHUB_OUTPUT"
+          echo "ndk=$ndk" >> "$GITHUB_OUTPUT"
+          echo "platform=$platform" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ${{ steps.android-sdk.outputs.sdk-root }}/ndk/${{ steps.android-sdk.outputs.ndk }}
+            ${{ steps.android-sdk.outputs.sdk-root }}/platforms/android-${{ steps.android-sdk.outputs.platform }}
+          key: android-sdk-${{ runner.os }}-${{ runner.arch }}-${{ steps.android-sdk.outputs.ndk }}-${{ steps.android-sdk.outputs.platform }}
+
+      - name: Install missing Android SDK packages
+        env:
+          NDK_VERSION: ${{ steps.android-sdk.outputs.ndk }}
+          SDK_PLATFORM: ${{ steps.android-sdk.outputs.platform }}
+        run: |
+          packages=()
+          [[ -f "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties" ]] || packages+=("ndk;$NDK_VERSION")
+          [[ -f "$ANDROID_HOME/platforms/android-$SDK_PLATFORM/android.jar" ]] || packages+=("platforms;android-$SDK_PLATFORM")
+          if (( ${#packages[@]} )); then
+            sdkmanager "${packages[@]}"
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build APK (debug)
-        run: flutter build apk --debug
+        if: env.RELEASE_BUILD != 'true'
+        run: flutter build apk --debug --no-pub
+
+      - name: Prepare Android signing keystore
+        if: env.RELEASE_BUILD == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::One or more required Android signing secrets are missing"
+            exit 1
+          fi
+          umask 077
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          cat > android/key.properties <<PROPS
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=$RUNNER_TEMP/upload-keystore.jks
+          PROPS
+
+      - name: Build APK + AAB (release)
+        if: env.RELEASE_BUILD == 'true'
+        run: |
+          # Save the Lite APK before the next build overwrites app-release.apk.
+          flutter build apk --release --no-pub --target-platform android-arm64 --dart-define=INKLUS_LITE=true
+          mkdir -p dist && mv build/app/outputs/flutter-apk/app-release.apk dist/inklus-lite-arm64-v8a.apk
+          flutter build apk --release --no-pub --split-per-abi
+          cp build/app/outputs/flutter-apk/app-{armeabi-v7a,arm64-v8a,x86_64}-release.apk dist/
+          # Include both ARM ABIs for devices with a 32-bit Android userspace.
+          flutter build apk --release --no-pub --target-platform android-arm,android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk dist/
+          flutter build appbundle --release --no-pub
+          cp build/app/outputs/bundle/release/app-release.aab dist/
+
+      - name: Remove Android signing files
+        if: always() && env.RELEASE_BUILD == 'true'
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
+
+      - uses: actions/upload-artifact@v7
+        if: env.RELEASE_BUILD == 'true'
+        with:
+          name: android-release
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
 
   build-linux:
     name: Build Linux
@@ -94,64 +176,40 @@ jobs:
         run: flutter pub get
 
       - name: Build Linux (release)
-        run: flutter build linux --release
+        run: flutter build linux --release --no-pub
 
-      # Critical high and high-end flows (welcome → notebook → pencil → saved) onto the desktop app
-      # with virtual screen.
+      - name: Package the existing Linux build
+        if: env.RELEASE_BUILD == 'true'
+        run: |
+          mkdir -p dist
+          tar -C build/linux/x64/release/bundle -czf dist/inklus-linux-x64.tar.gz .
+          linux/packaging/build_appimage.sh dist/Inklus-x86_64.AppImage
+          VERSION=$(sed -nE 's/^version: *([^+]*).*/\1/p' pubspec.yaml)
+          linux/packaging/build_deb.sh "dist/inklus_${VERSION}_amd64.deb"
+
+      - uses: actions/upload-artifact@v7
+        if: env.RELEASE_BUILD == 'true'
+        with:
+          name: linux-release
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+
       - name: Integration tests (Linux + Xvfb)
+        if: env.RELEASE_BUILD != 'true'
         run: xvfb-run -a -s "-screen 0 1920x1080x24" flutter test integration_test -d linux
 
   release:
     name: Publish signed release
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     concurrency: release-publication
-    # It does not depend on build-linux: its integration with Xvfb test is sensitive to the CI
-    # environment and should not prevent them from publishing the release.
-    needs: [analyze-and-test, secret-scan]
+    needs: [secret-scan, build-apk, build-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install desktop dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build libgtk-3-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      # Required secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
-      # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
-      - name: Prepare Android signing keystore
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
-            echo "::error::One or more required Android signing secrets are missing"
-            exit 1
-          fi
-          umask 077
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
-          cat > android/key.properties <<PROPS
-          storePassword=$STORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
-          storeFile=$RUNNER_TEMP/upload-keystore.jks
-          PROPS
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      # The tag should coincide with the version of pubspec.yamland the release notes are the
-      # section of that version at CHANGELOG.md.
       - name: Resolve release version
         id: version
         run: |
@@ -199,28 +257,11 @@ jobs:
           **Linux:** `chmod +x Inklus-x86_64.AppImage && ./Inklus-x86_64.AppImage`.
           NOTES
 
-      - name: Build APK + AAB (release)
-        run: |
-          # Light variant (without write recognition, ~ 17 MB less). First one built and renombed:
-          # all other write app-release.apk.
-          flutter build apk --release --target-platform android-arm64 --dart-define=INKLUS_LITE=true
-          mkdir -p dist && mv build/app/outputs/flutter-apk/app-release.apk dist/inklus-lite-arm64-v8a.apk
-          flutter build apk --release --split-per-abi
-          cp build/app/outputs/flutter-apk/app-{armeabi-v7a,arm64-v8a,x86_64}-release.apk dist/
-          # Universal 32 + 64 bits: for mobile with 32-bit userland over CPU arm64 (the APK arm64 is
-          # rejected with "app no longer available for this Android version")
-          flutter build apk --release --target-platform android-arm,android-arm64
-          cp build/app/outputs/flutter-apk/app-release.apk dist/
-          flutter build appbundle --release
-
-      - name: Build Linux (release) + AppImage + tar.gz
-        run: |
-          flutter build linux --release
-          BUNDLE=build/linux/x64/release/bundle
-          tar -C "$BUNDLE" -czf inklus-linux-x64.tar.gz .
-          linux/packaging/build_appimage.sh
-          # .deb is optional: if you miss, do not block the rest of the release.
-          linux/packaging/build_deb.sh || echo "::warning::Could not build the Debian package"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*-release'
+          path: dist
+          merge-multiple: true
 
       - uses: softprops/action-gh-release@v3
         with:
@@ -228,9 +269,10 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Inklus ${{ steps.version.outputs.tag }}
           body_path: release_notes.md
+          fail_on_unmatched_files: true
           files: |
             dist/*.apk
-            build/app/outputs/bundle/release/app-release.aab
-            Inklus-x86_64.AppImage
-            inklus-linux-x64.tar.gz
-            inklus_*_amd64.deb
+            dist/app-release.aab
+            dist/Inklus-x86_64.AppImage
+            dist/inklus-linux-x64.tar.gz
+            dist/inklus_*_amd64.deb

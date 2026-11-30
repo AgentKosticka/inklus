@@ -25,7 +25,7 @@ import 'models/stroke.dart';
 /// `--dart-define=INKLUS_LITE=true`.
 const bool kLiteBuild = bool.fromEnvironment('INKLUS_LITE');
 
-const String kAppVersion = '2.0.0';
+const String kAppVersion = '2.0.1';
 
 /// Fixed language ONLY for screen capture (`tool/screenshots`) and tests and actual app following
 /// the system's language.
