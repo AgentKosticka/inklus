@@ -117,7 +117,7 @@ jobs:
           storeFile=$RUNNER_TEMP/upload-keystore.jks
           PROPS
 
-      - name: Build APK + AAB (release)
+      - name: Build signed APKs
         if: env.RELEASE_BUILD == 'true'
         run: |
           # Save the Lite APK before the next build overwrites app-release.apk.
@@ -128,8 +128,6 @@ jobs:
           # Include both ARM ABIs for devices with a 32-bit Android userspace.
           flutter build apk --release --target-platform android-arm,android-arm64
           cp build/app/outputs/flutter-apk/app-release.apk dist/
-          flutter build appbundle --release
-          cp build/app/outputs/bundle/release/app-release.aab dist/
 
       - name: Remove Android signing files
         if: always() && env.RELEASE_BUILD == 'true'
@@ -261,7 +259,6 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/*.apk
-            dist/app-release.aab
             dist/Inklus-x86_64.AppImage
             dist/inklus-linux-x64.tar.gz
             dist/inklus_*_amd64.deb

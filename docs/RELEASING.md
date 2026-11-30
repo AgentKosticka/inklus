@@ -1,6 +1,6 @@
 # Publishing a release
 
-Inklus distributes signed Android APKs, an Android App Bundle, and Linux packages through GitHub Releases under GPL-3.0-or-later.
+Inklus distributes signed Android APKs and Linux packages through GitHub Releases under GPL-3.0-or-later.
 
 ## Prepare the version
 
