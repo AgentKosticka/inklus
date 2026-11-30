@@ -284,6 +284,10 @@ class _ConstructionToolsState extends State<ConstructionTools> {
 
   int? objectAt(Offset p) => hitConstruction(nodes, p, _reach / c.scale, inline: tool == null);
 
+  /// The object a press at [p] takes hold of. The ruler lies on top of the page: what is under it
+  /// cannot be grabbed through it, the press is the ruler's.
+  int? grabbableAt(Offset p) => c.hitsRuler(p) ? null : objectAt(p);
+
   void deleteAt(int i, Offset p) {
     final f = resolveGeometry(nodes)[i]!;
     if (f.line) {
@@ -756,7 +760,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
 
   Future<void> tap(Offset p, Offset global) async {
     if (editing) {
-      final i = objectAt(p);
+      final i = grabbableAt(p);
       if (i != null) await objectMenu(i, p, global);
       return;
     }
@@ -864,7 +868,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     fingerPan = false;
     dragging = null;
     if (editing) {
-      dragging = objectAt(p);
+      dragging = grabbableAt(p);
       if (dragging == null && tool != null) {
         if (c.hitsRuler(p)) {
           rulerGrab = c.rulerCenter - p;
@@ -1025,7 +1029,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     onSecondaryTapUp: (e) {
       if (navigating) return;
       final p = world(e.localPosition);
-      final i = objectAt(p);
+      final i = grabbableAt(p);
       if (i != null) objectMenu(i, p, e.globalPosition);
     },
     onTapDown: (e) {
@@ -1068,7 +1072,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
         else if (inlineEditing)
           Positioned.fill(
             child: _GeometryRegion(
-              claims: (local) => objectAt(world(local)) != null,
+              claims: (local) => grabbableAt(world(local)) != null,
               child: _gestures(),
             ),
           ),

@@ -611,7 +611,67 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   final ValueNotifier<Set<int>> _fingersDown = ValueNotifier(const {});
 
   void _fingerUp(int pointer) {
+    _fingerAt.remove(pointer);
     if (_fingers.remove(pointer)) _fingersDown.value = {..._fingers};
+    if (!_splitPinch && _splitPinching) {
+      _splitPinching = false;
+      _transforming = false;
+    }
+  }
+
+  /// Where each finger on the page is, whichever layer it landed on.
+  final Map<int, Offset> _fingerAt = {};
+
+  /// Two fingers pinch, but only one of them landed here: the other is on a point or a line of
+  /// a construction, which belongs to the geometry layer above. Neither layer sees a pinch then,
+  /// so it is carried out from here, where both fingers are known.
+  bool get _splitPinch =>
+      _fingerAt.length == 2 &&
+      _touchPointers.length == 1 &&
+      _rejectedPointers.isEmpty &&
+      _rulerPointers.isEmpty &&
+      !_palm.stylusDown;
+  bool _splitPinching = false;
+
+  void _fingerDown(PointerDownEvent e) {
+    if (e.kind != PointerDeviceKind.touch) return;
+    _fingers.add(e.pointer);
+    _fingerAt[e.pointer] = e.localPosition;
+    _fingersDown.value = {..._fingers};
+    if (!_splitPinch) return;
+    // What the one finger here had begun on its own (a dot of ink, a scroll, a picture being
+    // moved) is not what two fingers mean.
+    final c = widget.controller;
+    if (c.isDrawing && _touchPointers.contains(_drawingPointer)) {
+      c.cancelStroke();
+      _drawingPointer = null;
+    }
+    if (_movingImage || _resizingImage || _rotatingImage) _cancelImageGesture();
+    if (_movingStrokes) _cancelStrokeMove();
+    _tapStart = null;
+    _twoFingerStartTime = null;
+  }
+
+  void _fingerMove(PointerMoveEvent e) {
+    final before = _fingerAt[e.pointer];
+    if (before == null) return;
+    if (!_splitPinch) {
+      _fingerAt[e.pointer] = e.localPosition;
+      return;
+    }
+    final other = _fingerAt.entries.firstWhere((f) => f.key != e.pointer).value;
+    _fingerAt[e.pointer] = e.localPosition;
+    final span = (before - other).distance;
+    if (span < 1) return;
+    final c = widget.controller;
+    if (!_splitPinching) {
+      _splitPinching = true;
+      _beginTransform(2);
+    }
+    final zoom = (c.scale * (e.localPosition - other).distance / span).clamp(kMinZoom, kMaxZoom);
+    // The point of the page between the fingers stays between them.
+    final focus = c.viewportToWorld((before + other) / 2, _viewport);
+    c.setView(zoom, (e.localPosition + other) / 2 - focus * zoom);
   }
 
   /// Finger's knickers and clawks as a palm.
@@ -698,12 +758,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
           // notices a second finger that went to the canvas (a pinch that began on a point).
           child: Listener(
           behavior: HitTestBehavior.translucent,
-          onPointerDown: (e) {
-            if (e.kind == PointerDeviceKind.touch) {
-              _fingers.add(e.pointer);
-              _fingersDown.value = {..._fingers};
-            }
-          },
+          onPointerDown: _fingerDown,
+          onPointerMove: _fingerMove,
           onPointerUp: (e) => _fingerUp(e.pointer),
           onPointerCancel: (e) => _fingerUp(e.pointer),
           child: Stack(
@@ -1107,6 +1163,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       _palm.stylusDown ||
       _rejectedPointers.isNotEmpty ||
       _rulerPointers.isNotEmpty ||
+      // The pinch is being carried out for both layers at once (see [_splitPinch]).
+      _splitPinch ||
       // A finger that holds a picture moves the picture, not the page.
       _movingImage ||
       _resizingImage ||
