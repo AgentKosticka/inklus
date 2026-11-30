@@ -98,7 +98,7 @@ class PenPresetsController extends ChangeNotifier {
 
   /// Writes with saved colour [index]. From any other tool this picks the pen up first.
   void applyColor(int index, CanvasController canvas) {
-    if (!_writing(canvas) || canvas.geometryToolsActive) activate(penSlot, canvas);
+    if (!_writing(canvas) || canvas.overlayToolActive) activate(penSlot, canvas);
     canvas.setColor(Color(canvas.palette[index]));
     syncFrom(canvas);
   }

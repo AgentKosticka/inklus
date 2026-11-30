@@ -13,8 +13,10 @@ import '../../logic/geometry_transform.dart';
 import '../../logic/palm_rejection.dart';
 import '../../logic/ruler.dart';
 import '../../models/construction.dart';
+import '../../models/function_graph.dart';
 import '../../models/stroke.dart';
 import '../editor/anchored_popover.dart';
+import '../editor/function_graph_dialogs.dart';
 import '../editor/geometry_popover.dart';
 import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
@@ -30,6 +32,8 @@ import 'world_painter.dart' show paintConstructionPath;
 /// * With [GeoTool.edit] a drag moves an object and a tap opens its menu
 ///   (rename, style, delete).
 /// * While writing the same gestures work on points, lines, circles and locked figures.
+/// * With a functions tool ([CanvasController.graphTool]) the same gestures make, move and resize
+///   function graphs, under a bar of the same shape.
 class ConstructionTools extends StatefulWidget {
   final CanvasController controller;
 
@@ -86,14 +90,26 @@ class _ConstructionToolsState extends State<ConstructionTools> {
   CanvasController get c => widget.controller;
   List<Construction> get nodes => c.page.geometry;
   GeoTool? get tool => c.geoTool;
+  GraphTool? get graphTool => c.graphTool;
   GeoStyle get style => c.geoStyle;
 
   /// Tap and drag act on existing objects instead of building new ones.
-  bool get editing => tool == null || tool == GeoTool.edit;
+  bool get editing => graphTool == null ? tool == null || tool == GeoTool.edit : graphTool == GraphTool.edit;
 
-  /// While writing, grab points, linework, circle rims and locked figures.
+  /// A new graph is being placed: a drag draws its box, a tap drops one of the usual size.
+  bool get placingGraph => graphTool == GraphTool.create;
+
+  /// Graphs show their corner handles and can be resized by them.
+  bool get resizesGraphs => graphTool == GraphTool.edit || tool == GeoTool.edit;
+
+  /// The corner of the graph being resized, and the box being drawn for a new one.
+  GraphCorner? resizing;
+  Offset? boxOrigin, boxTip;
+
+  /// While writing, grab points, linework, circle rims, graph frames and locked figures.
   bool get inlineEditing =>
       tool == null &&
+      graphTool == null &&
       nodes.isNotEmpty &&
       _inkTools.contains(c.tool) &&
       !c.laserMode &&
@@ -133,7 +149,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       before = null;
       dragging = null;
       fingerPan = false;
-      rulerGrab = dragOrigin = dragTip = null;
+      resizing = null;
+      rulerGrab = dragOrigin = dragTip = boxOrigin = boxTip = null;
     });
   }
 
@@ -171,7 +188,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       before = null;
       dragging = null;
       fingerPan = false;
-      rulerGrab = dragOrigin = dragTip = null;
+      resizing = null;
+      rulerGrab = dragOrigin = dragTip = boxOrigin = boxTip = null;
     });
   }
 
@@ -282,7 +300,9 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     return index;
   }
 
-  int? objectAt(Offset p) => hitConstruction(nodes, p, _reach / c.scale, inline: tool == null);
+  int? objectAt(Offset p) => graphTool != null
+      ? hitGraph(nodes, p, _reach / c.scale / 2)
+      : hitConstruction(nodes, p, _reach / c.scale, inline: tool == null);
 
   /// The object a press at [p] takes hold of. The ruler lies on top of the page: what is under it
   /// cannot be grabbed through it, the press is the ruler's.
@@ -656,6 +676,10 @@ class _ConstructionToolsState extends State<ConstructionTools> {
 
   Future<void> objectMenu(int i, Offset p, Offset global) async {
     if (navigating || i >= nodes.length) return;
+    if (nodes[i].kind == GeoKind.graph) {
+      await showGraphMenu(context: context, canvas: c, index: i, global: global);
+      return;
+    }
     final original = nodes[i];
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
@@ -758,7 +782,19 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     return added;
   }
 
+  /// Puts a new graph on the page and asks for its functions right away.
+  Future<void> placeGraph(Rect box) async {
+    final index = c.addGraph(box);
+    await editGraphFunctions(context: context, canvas: c, index: index);
+    c.graphObjectFinished();
+  }
+
   Future<void> tap(Offset p, Offset global) async {
+    if (placingGraph) {
+      const size = GraphSpec.defaultSize;
+      await placeGraph(Rect.fromCenter(center: p, width: size.width, height: size.height));
+      return;
+    }
     if (editing) {
       final i = grabbableAt(p);
       if (i != null) await objectMenu(i, p, global);
@@ -853,6 +889,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     rulerGrab = null;
     before = null;
     dragging = null;
+    resizing = null;
     dragMoved = false;
     fingerPan = false;
   }
@@ -867,9 +904,27 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     dragMoved = false;
     fingerPan = false;
     dragging = null;
+    resizing = null;
+    if (placingGraph) {
+      if (passive(e.kind)) {
+        fingerPan = true;
+      } else {
+        setState(() => boxOrigin = boxTip = p);
+      }
+      return;
+    }
     if (editing) {
-      dragging = grabbableAt(p);
-      if (dragging == null && tool != null) {
+      // A corner handle wins over the box it belongs to.
+      final corner = resizesGraphs && !c.hitsRuler(p)
+          ? graphCornerAt(nodes, p, _reach / c.scale)
+          : null;
+      if (corner != null) {
+        dragging = corner.$1;
+        resizing = corner.$2;
+      } else {
+        dragging = grabbableAt(p);
+      }
+      if (dragging == null && (tool != null || graphTool != null)) {
         if (c.hitsRuler(p)) {
           rulerGrab = c.rulerCenter - p;
         } else if (passive(e.kind)) {
@@ -909,6 +964,10 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       setState(() => dragTip = world(e.localPosition));
       return;
     }
+    if (boxOrigin != null) {
+      setState(() => boxTip = world(e.localPosition));
+      return;
+    }
     final i = dragging;
     if (i == null || i >= nodes.length) return;
     if (!dragMoved &&
@@ -918,6 +977,12 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     dragMoved = true;
     final source = before!;
     final from = world(pressLocal!);
+    final corner = resizing;
+    if (corner != null) {
+      final next = resizeGraph(source, i, corner, world(e.localPosition));
+      if (!identical(next, nodes)) c.setGeometry(next, preview: true);
+      return;
+    }
     final original = source[i];
     final anchor = original.kind == GeoKind.point ? original.position : from;
     final delta = snapped(anchor + world(e.localPosition) - from) - anchor;
@@ -933,10 +998,20 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     if (dragOrigin != null && dragTip != null) {
       added = finishLine(dragOrigin!, dragTip!);
     }
+    final drawn = boxOrigin != null && boxTip != null ? Rect.fromPoints(boxOrigin!, boxTip!) : null;
     setState(() {
-      dragOrigin = dragTip = null;
+      dragOrigin = dragTip = boxOrigin = boxTip = null;
       finishDrag();
     });
+    if (drawn != null && !navigating) {
+      // A box too small to have been meant becomes one of the usual size around the press.
+      const usual = GraphSpec.defaultSize, least = GraphSpec.minSize;
+      placeGraph(
+        drawn.width < least.width || drawn.height < least.height
+            ? Rect.fromCenter(center: drawn.center, width: usual.width, height: usual.height)
+            : drawn,
+      );
+    }
     if (added) c.geometryObjectFinished();
     if (asTap && at != null && global != null && pressed < nodes.length) {
       objectMenu(pressed, world(at), global);
@@ -975,8 +1050,19 @@ class _ConstructionToolsState extends State<ConstructionTools> {
           : endpoint(dragOrigin ?? dragTip!);
       line = (local(start), local(endpoint(dragTip!)));
     }
-    if (halos.isEmpty && line == null) return null;
+    final box = boxOrigin != null && boxTip != null
+        ? Rect.fromPoints(local(boxOrigin!), local(boxTip!))
+        : null;
+    final handles = <Offset>[
+      if (resizesGraphs)
+        for (var i = 0; i < nodes.length; i++)
+          if (graphBox(nodes, i) case final r?)
+            for (final corner in [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight]) local(corner),
+    ];
+    if (halos.isEmpty && line == null && box == null && handles.isEmpty) return null;
     return _Preview(
+      box: box,
+      handles: handles,
       line: line,
       infinite: tool == GeoTool.line,
       color: Color(style.color),
@@ -986,6 +1072,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
   }
 
   String get hint {
+    if (graphTool != null) return placingGraph ? strings.fnCreateHint : strings.fnEditHint;
     if (chaining) {
       return picks.isEmpty
           ? strings.geoPickPoint
@@ -1022,7 +1109,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       PointerDeviceKind.stylus,
       PointerDeviceKind.mouse,
       PointerDeviceKind.touch,
-      if (tool != null) PointerDeviceKind.invertedStylus,
+      if (tool != null || graphTool != null) PointerDeviceKind.invertedStylus,
     },
     behavior: HitTestBehavior.opaque,
     dragStartBehavior: DragStartBehavior.down,
@@ -1045,7 +1132,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     onPanUpdate: panUpdate,
     onPanEnd: (_) => panEnd(),
     onPanCancel: () => setState(() {
-      dragOrigin = dragTip = null;
+      dragOrigin = dragTip = boxOrigin = boxTip = null;
       if (dragging != null && before != null) {
         c.setGeometry(before!, preview: true);
       }
@@ -1065,9 +1152,10 @@ class _ConstructionToolsState extends State<ConstructionTools> {
   @override
   Widget build(BuildContext context) {
     final active = tool;
+    final graphs = graphTool;
     return Stack(
       children: [
-        if (active != null)
+        if (active != null || graphs != null)
           Positioned.fill(child: _gestures())
         else if (inlineEditing)
           Positioned.fill(
@@ -1082,8 +1170,15 @@ class _ConstructionToolsState extends State<ConstructionTools> {
             right: Spacing.sm,
             top: Spacing.sm,
             child: Center(child: _appear(-1, _modeBar(context, active))),
+          )
+        else if (c.graphBarOpen)
+          Positioned(
+            left: Spacing.sm,
+            right: Spacing.sm,
+            top: Spacing.sm,
+            child: Center(child: _appear(-1, _graphBar(context, graphs))),
           ),
-        if (active != null)
+        if (active != null || graphs != null)
           Positioned(
             left: Spacing.sm,
             right: Spacing.sm,
@@ -1091,7 +1186,15 @@ class _ConstructionToolsState extends State<ConstructionTools> {
             child: SafeArea(
               top: false,
               child: Center(
-                child: IgnorePointer(child: _appear(1, _hintBar(context, active))),
+                child: IgnorePointer(
+                  child: _appear(
+                    1,
+                    _hintBar(
+                      context,
+                      active != null ? GeoToolIcon(active) : Icon(graphToolIcon(graphs!)),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -1138,7 +1241,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
           children: [
             for (final t in c.geoPinned)
               _ModeButton(
-                tool: t,
+                icon: GeoToolIcon(t),
                 label: geoToolLabel(strings, t),
                 selected: t == active,
                 onTap: () => c.setGeoTool(t),
@@ -1146,7 +1249,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
             // A tool picked from "More tools" sits here while it is in use.
             if (active != null && !c.isGeoPinned(active))
               _ModeButton(
-                tool: active,
+                icon: GeoToolIcon(active),
                 label: geoToolLabel(strings, active),
                 selected: true,
                 onTap: () {},
@@ -1227,8 +1330,72 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     );
   }
 
+  /// The functions bar: the geometry bar's shape with the two tools graphs need.
+  Widget _graphBar(BuildContext context, GraphTool? active) {
+    final colors = context.colors;
+    Widget divider() => Container(
+      width: 1,
+      height: 24,
+      margin: const EdgeInsets.symmetric(horizontal: Spacing.xs),
+      color: colors.outlineVariant,
+    );
+    return _surface(
+      context,
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.xs, vertical: Spacing.xxs),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final t in GraphTool.values)
+              _ModeButton(
+                icon: Icon(graphToolIcon(t)),
+                label: graphToolLabel(strings, t),
+                selected: t == active,
+                onTap: () => c.setGraphTool(t),
+              ),
+            divider(),
+            // The style the next curve is drawn in.
+            Builder(
+              builder: (anchor) => IconButton(
+                tooltip: strings.fnCurveStyle,
+                icon: _StyleDot(style: style, outline: colors.outlineVariant),
+                onPressed: () => showAnchoredPopover<void>(
+                  context: context,
+                  anchorContext: anchor,
+                  width: 300,
+                  builder: (_) => ListenableBuilder(
+                    listenable: c,
+                    builder: (_, _) => GeometryStylePicker(
+                      canvas: c,
+                      style: c.geoStyle,
+                      onChanged: c.setGeoStyle,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: strings.geoKeepTool,
+              isSelected: c.geoKeepTool,
+              icon: Icon(Icons.lock_open_outlined, color: colors.onSurfaceVariant),
+              selectedIcon: Icon(Icons.lock, color: colors.primary),
+              onPressed: () => c.setGeoKeepTool(!c.geoKeepTool),
+            ),
+            divider(),
+            IconButton(
+              tooltip: strings.geoDone,
+              icon: Icon(Icons.close, color: colors.onSurfaceVariant),
+              onPressed: c.closeFunctions,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// What the next tap does. Information only: every control lives in the geometry bar.
-  Widget _hintBar(BuildContext context, GeoTool active) => _surface(
+  Widget _hintBar(BuildContext context, Widget icon) => _surface(
     context,
     Padding(
       padding: const EdgeInsets.symmetric(
@@ -1240,7 +1407,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
         children: [
           IconTheme.merge(
             data: IconThemeData(color: context.colors.primary, size: 20),
-            child: GeoToolIcon(active),
+            child: icon,
           ),
           const SizedBox(width: Spacing.md),
           Flexible(
@@ -1264,13 +1431,13 @@ class _ConstructionToolsState extends State<ConstructionTools> {
 /// One tool of the geometry bar, lit like the tools of the main toolbar.
 class _ModeButton extends StatelessWidget {
   const _ModeButton({
-    required this.tool,
+    required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
-  final GeoTool tool;
+  final Widget icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -1306,7 +1473,7 @@ class _ModeButton extends StatelessWidget {
                         ? colors.onPrimaryContainer
                         : colors.onSurfaceVariant,
                   ),
-                  child: GeoToolIcon(tool),
+                  child: icon,
                 ),
               ),
             ),
@@ -1408,12 +1575,17 @@ class _Halo {
 }
 
 class _Preview extends CustomPainter {
+  /// The box of the graph being drawn, and the corner handles of the graphs on the page.
+  final Rect? box;
+  final List<Offset> handles;
   final (Offset, Offset)? line;
   final bool infinite;
   final Color color;
   final GeoPattern pattern;
   final List<_Halo> halos;
   const _Preview({
+    this.box,
+    this.handles = const [],
     required this.line,
     required this.infinite,
     required this.color,
@@ -1450,6 +1622,29 @@ class _Preview extends CustomPainter {
         canvas.drawCircle(h.a, 11, glow..strokeWidth = 5);
       }
     }
+    final drawn = box;
+    if (drawn != null) {
+      final frame = RRect.fromRectAndRadius(drawn, const Radius.circular(6));
+      canvas.drawRRect(frame, Paint()..color = color.withValues(alpha: 0.08));
+      canvas.drawRRect(
+        frame,
+        Paint()
+          ..color = color.withValues(alpha: 0.65)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+    for (final h in handles) {
+      canvas.drawCircle(h, 6, Paint()..color = Colors.white);
+      canvas.drawCircle(
+        h,
+        6,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
     final l = line;
     if (l == null) return;
     final (start, end) = l;
@@ -1474,6 +1669,8 @@ class _Preview extends CustomPainter {
 
   @override
   bool shouldRepaint(_Preview old) =>
+      old.box != box ||
+      !listEquals(old.handles, handles) ||
       old.line != line ||
       old.infinite != infinite ||
       old.pattern != pattern ||

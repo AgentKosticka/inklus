@@ -105,6 +105,180 @@ abstract class AppLocalizations {
     Locale('pt'),
   ];
 
+  /// No description provided for @fnTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Functions'**
+  String get fnTools;
+
+  /// No description provided for @fnEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Select and edit graphs'**
+  String get fnEdit;
+
+  /// No description provided for @fnNewGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'New graph'**
+  String get fnNewGraph;
+
+  /// No description provided for @fnCreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a box for the graph, or tap to place one'**
+  String get fnCreateHint;
+
+  /// No description provided for @fnEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a graph to move it, a corner to resize it. Tap it for options.'**
+  String get fnEditHint;
+
+  /// No description provided for @fnEditFunctions.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit functions'**
+  String get fnEditFunctions;
+
+  /// No description provided for @fnWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Axes and range'**
+  String get fnWindow;
+
+  /// No description provided for @fnAxisStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Axes style'**
+  String get fnAxisStyle;
+
+  /// No description provided for @fnCurveStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Curve style'**
+  String get fnCurveStyle;
+
+  /// No description provided for @fnAddFunction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add function'**
+  String get fnAddFunction;
+
+  /// No description provided for @fnRemoveFunction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove function'**
+  String get fnRemoveFunction;
+
+  /// No description provided for @fnExpressionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 2x^2 - 3 or sin(x)'**
+  String get fnExpressionHint;
+
+  /// No description provided for @fnInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t read this function'**
+  String get fnInvalid;
+
+  /// No description provided for @fnSyntaxHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use x as the variable. You can use + - * / ^, brackets, |x|, sqrt, sin, cos, tan, ln, log, exp, pi and e.'**
+  String get fnSyntaxHelp;
+
+  /// No description provided for @fnXMin.
+  ///
+  /// In en, this message translates to:
+  /// **'x from'**
+  String get fnXMin;
+
+  /// No description provided for @fnXMax.
+  ///
+  /// In en, this message translates to:
+  /// **'x to'**
+  String get fnXMax;
+
+  /// No description provided for @fnYMin.
+  ///
+  /// In en, this message translates to:
+  /// **'y from'**
+  String get fnYMin;
+
+  /// No description provided for @fnYMax.
+  ///
+  /// In en, this message translates to:
+  /// **'y to'**
+  String get fnYMax;
+
+  /// No description provided for @fnRangeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Each range must go from a smaller to a larger number.'**
+  String get fnRangeInvalid;
+
+  /// No description provided for @fnGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get fnGrid;
+
+  /// No description provided for @fnNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers on the axes'**
+  String get fnNumbers;
+
+  /// No description provided for @fnLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Function names'**
+  String get fnLegend;
+
+  /// No description provided for @fnFromInk.
+  ///
+  /// In en, this message translates to:
+  /// **'To function graph'**
+  String get fnFromInk;
+
+  /// No description provided for @fnReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this your function?'**
+  String get fnReadTitle;
+
+  /// No description provided for @fnReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is what was read from your handwriting. Check it and correct it before it is plotted.'**
+  String get fnReadBody;
+
+  /// No description provided for @fnReadUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure about this reading. Please check it carefully.'**
+  String get fnReadUnsure;
+
+  /// No description provided for @fnReadNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing could be read from the selection. Type the function instead.'**
+  String get fnReadNothing;
+
+  /// No description provided for @fnReadOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Other readings'**
+  String get fnReadOthers;
+
+  /// No description provided for @fnPlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Plot'**
+  String get fnPlot;
+
   /// No description provided for @geoShowLength.
   ///
   /// In en, this message translates to:

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:math' as math;
 import 'dart:ui';
 
 import '../models/construction.dart';
+import '../models/function_graph.dart';
 
 /// Include each defining object once, even when two edges share an endpoint.
 /// A derived point can serve as an attachment when grouping a lasso selection.
@@ -43,6 +45,19 @@ List<Construction> transformConstructions(
     if (n.kind == GeoKind.point) next[i] = n.edit(position: map(n.position));
     if (n.hasFixedRadius && scale != 1) {
       next[i] = n.edit(radius: n.radius * scale);
+    }
+    if (n.kind == GeoKind.graph && n.graph != null) {
+      // A graph stays upright: its centre follows the transform and its box grows with it.
+      final spec = n.graph!;
+      final size = Size(
+        math.max(GraphSpec.minSize.width, spec.size.width * scale),
+        math.max(GraphSpec.minSize.height, spec.size.height * scale),
+      );
+      final centre = map(n.position + spec.size.center(Offset.zero));
+      next[i] = n.edit(
+        position: centre - size.center(Offset.zero),
+        graph: size == spec.size ? spec : spec.copyWith(size: size),
+      );
     }
   }
   return _followLocks(source, next, controls, map);

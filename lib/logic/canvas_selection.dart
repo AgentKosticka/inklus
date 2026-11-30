@@ -80,7 +80,10 @@ mixin _CanvasSelection on _CanvasCore {
     final figures = resolveGeometry(page.geometry);
     return _selectedGeometry.any((i) {
       final f = figures[i];
-      return f != null && f.distance(world, sides: page.geometry[i].sides) <= reach;
+      if (f == null) return false;
+      // A selected graph is held anywhere inside its box; its rim is left to the selection handles.
+      if (f.kind == GeoKind.graph) return f.box.deflate(reach * 2).contains(world);
+      return f.distance(world, sides: page.geometry[i].sides) <= reach;
     });
   }
 
@@ -125,6 +128,7 @@ mixin _CanvasSelection on _CanvasCore {
           GeoKind.circle => Rect.fromCircle(center: f.p, radius: f.v.distance),
           GeoKind.polygon => polygonBounds(f.polygonVertices(page.geometry[i].sides).toList()),
           GeoKind.ellipse || GeoKind.region => polygonBounds(f.outline),
+          GeoKind.graph => f.box,
           _ when f.line => Rect.fromPoints(f.p + f.v * (f.lo.isFinite ? f.lo : 0),
               f.p + f.v * (f.hi.isFinite ? f.hi : 1)),
           _ => Rect.fromCircle(center: f.p, radius: 0),
@@ -208,7 +212,12 @@ mixin _CanvasSelection on _CanvasCore {
     for (var i = 0; i < figures.length; i++) {
       final f = figures[i];
       final node = page.geometry[i];
+      final box = f != null && f.kind == GeoKind.graph ? f.box : null;
       if ((f != null && f.point && pointInPolygon(f.p, lassoPolygon)) ||
+          // A graph is picked up by a loop around its whole box.
+          (box != null &&
+              [box.topLeft, box.topRight, box.bottomLeft, box.bottomRight]
+                  .every((corner) => pointInPolygon(corner, lassoPolygon))) ||
           (node.parents.isNotEmpty && node.parents.every(_selectedGeometry.contains))) {
         _selectedGeometry.add(i);
       }
@@ -390,6 +399,24 @@ mixin _CanvasSelection on _CanvasCore {
         strokes.add(ink([...f.outline, f.outline.first], nodes[i].fill, size: 0.6, fill: nodes[i].fill));
       } else if (f.point) {
         strokes.add(ink([f.p, f.p + const Offset(0.05, 0)], color, size: 8));
+      } else if (nodes[i].graph case final spec? when f.kind == GeoKind.graph) {
+        // Axes in the graph's own colour, every curve in its own.
+        final origin = graphToBox(spec, 0, 0);
+        if (origin.dy >= 0 && origin.dy <= spec.size.height) {
+          strokes.add(ink([
+            for (var k = 0; k <= 16; k++) f.p + Offset(spec.size.width * k / 16, origin.dy),
+          ], color, size: 1.4));
+        }
+        if (origin.dx >= 0 && origin.dx <= spec.size.width) {
+          strokes.add(ink([
+            for (var k = 0; k <= 16; k++) f.p + Offset(origin.dx, spec.size.height * k / 16),
+          ], color, size: 1.4));
+        }
+        for (var k = 0; k < spec.functions.length; k++) {
+          for (final outline in graphCurveOutlines(spec, f.p, k)) {
+            strokes.add(ink(outline, spec.functions[k].style.color));
+          }
+        }
       } else {
         for (final outline in geometryOutlines(nodes, {i})) {
           strokes.add(ink(outline, color, fill: nodes[i].fill == 0 ? null : nodes[i].fill));

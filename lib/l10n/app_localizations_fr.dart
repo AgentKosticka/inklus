@@ -12,6 +12,100 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get fnTools => 'Fonctions';
+
+  @override
+  String get fnEdit => 'Sélectionner et modifier les graphiques';
+
+  @override
+  String get fnNewGraph => 'Nouveau graphique';
+
+  @override
+  String get fnCreateHint =>
+      'Tracez un cadre pour le graphique ou touchez pour en placer un';
+
+  @override
+  String get fnEditHint =>
+      'Faites glisser un graphique pour le déplacer, un coin pour le redimensionner. Touchez-le pour les options.';
+
+  @override
+  String get fnEditFunctions => 'Modifier les fonctions';
+
+  @override
+  String get fnWindow => 'Axes et plage';
+
+  @override
+  String get fnAxisStyle => 'Style des axes';
+
+  @override
+  String get fnCurveStyle => 'Style de la courbe';
+
+  @override
+  String get fnAddFunction => 'Ajouter une fonction';
+
+  @override
+  String get fnRemoveFunction => 'Supprimer la fonction';
+
+  @override
+  String get fnExpressionHint => 'p. ex. 2x^2 - 3 ou sin(x)';
+
+  @override
+  String get fnInvalid => 'Impossible de lire cette fonction';
+
+  @override
+  String get fnSyntaxHelp =>
+      'Utilisez x comme variable. Vous pouvez utiliser + - * / ^, des parenthèses, |x|, sqrt, sin, cos, tan, ln, log, exp, pi et e.';
+
+  @override
+  String get fnXMin => 'x de';
+
+  @override
+  String get fnXMax => 'x à';
+
+  @override
+  String get fnYMin => 'y de';
+
+  @override
+  String get fnYMax => 'y à';
+
+  @override
+  String get fnRangeInvalid =>
+      'Chaque plage doit aller d\'un nombre plus petit à un plus grand.';
+
+  @override
+  String get fnGrid => 'Grille';
+
+  @override
+  String get fnNumbers => 'Nombres sur les axes';
+
+  @override
+  String get fnLegend => 'Noms des fonctions';
+
+  @override
+  String get fnFromInk => 'En graphique de fonction';
+
+  @override
+  String get fnReadTitle => 'Est-ce votre fonction ?';
+
+  @override
+  String get fnReadBody =>
+      'Voici ce qui a été lu dans votre écriture. Vérifiez et corrigez avant le tracé.';
+
+  @override
+  String get fnReadUnsure =>
+      'Cette lecture est incertaine. Vérifiez-la attentivement.';
+
+  @override
+  String get fnReadNothing =>
+      'Rien n\'a pu être lu dans la sélection. Saisissez la fonction.';
+
+  @override
+  String get fnReadOthers => 'Autres lectures';
+
+  @override
+  String get fnPlot => 'Tracer';
+
+  @override
   String get geoShowLength => 'Afficher la longueur';
 
   @override

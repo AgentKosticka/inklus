@@ -1065,7 +1065,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 child: Center(
                                   child: ControllerSelector<CanvasController, bool>(
                                     listenable: controller,
-                                    selector: (c) => c.geoBarOpen,
+                                    selector: (c) => c.overlayBarOpen,
                                     builder: (context, geoBar) => AnimatedPadding(
                                       duration: Motion.normal,
                                       curve: Curves.easeOutCubic,

@@ -11,6 +11,8 @@ import '../theme/tokens.dart';
 import '../widgets/controller_selector.dart';
 import '../widgets/custom_color_dialog.dart';
 import 'anchored_popover.dart';
+import '../../models/function_graph.dart';
+import 'function_graph_dialogs.dart';
 import 'geometry_popover.dart';
 import 'tool_popovers.dart';
 import 'tool_glyphs.dart';
@@ -146,7 +148,7 @@ class EditorToolbar extends StatelessWidget {
         icon: ToolVisuals.icon(ToolType.lasso),
         glyph: ToolType.lasso,
         label: ToolVisuals.label(context, ToolType.lasso),
-        selected: tool == ToolType.lasso && !canvas.geometryToolsActive,
+        selected: tool == ToolType.lasso && !canvas.overlayToolActive,
         onTap: () => canvas.setTool(ToolType.lasso),
       ),
       // Saved colours and thicknesses for the pen in hand: one touch to use, a second touch on
@@ -181,6 +183,7 @@ class EditorToolbar extends StatelessWidget {
         onTap: canvas.cycleRuler,
       ),
       _geometryButton(context),
+      _functionsButton(context),
       _MoreToolsButton(
         canvas: canvas,
         presets: presets,
@@ -194,7 +197,7 @@ class EditorToolbar extends StatelessWidget {
   Widget _penSlot(BuildContext context, int slot, ToolType currentTool) {
     final preset = presets.presetAt(slot);
     final showing =
-        presets.isShowing(slot, currentTool) && !canvas.geometryToolsActive;
+        presets.isShowing(slot, currentTool) && !canvas.overlayToolActive;
     return Builder(
       builder: (anchor) => _ToolbarButton(
         icon: ToolVisuals.icon(preset.tool),
@@ -249,13 +252,40 @@ class EditorToolbar extends StatelessWidget {
     );
   }
 
+  /// Functions: works like the geometry button. The first touch opens the functions bar ready to
+  /// place a graph, the second opens the toolbox, and while the pen has the page it closes the bar.
+  Widget _functionsButton(BuildContext context) {
+    final selected = canvas.graphBarOpen;
+    return Builder(
+      builder: (anchor) => _ToolbarButton(
+        icon: Icons.functions,
+        label: context.l10n.fnTools,
+        selected: selected,
+        onTap: () {
+          if (selected && canvas.functionToolsActive) {
+            showAnchoredPopover<void>(
+              context: context,
+              anchorContext: anchor,
+              width: 340,
+              builder: (_) => FunctionsPopover(canvas: canvas),
+            );
+          } else if (selected) {
+            canvas.closeFunctions();
+          } else {
+            canvas.setGraphTool(GraphTool.create);
+          }
+        },
+      ),
+    );
+  }
+
   /// Tool that, if already activated, opens its popover by touching it.
   Widget _toolWithOptions(
     BuildContext context,
     ToolType type,
     WidgetBuilder popover,
   ) {
-    final selected = canvas.tool == type && !canvas.geometryToolsActive;
+    final selected = canvas.tool == type && !canvas.overlayToolActive;
     return Builder(
       builder: (anchor) => _ToolbarButton(
         icon: ToolVisuals.icon(type),
@@ -295,7 +325,7 @@ class _MoreToolsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final extraSelected =
-        !canvas.geometryToolsActive &&
+        !canvas.overlayToolActive &&
         (canvas.tool == ToolType.select ||
         canvas.tool == ToolType.bucket ||
         canvas.tool == ToolType.tape ||
@@ -518,7 +548,7 @@ class _ColorPreset extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Color(canvas.palette[index]);
-    final inUse = presets.isColorInUse(index, canvas) && !canvas.geometryToolsActive;
+    final inUse = presets.isColorInUse(index, canvas) && !canvas.overlayToolActive;
     final hex = color.toARGB32().toRadixString(16).substring(2).toUpperCase();
     Future<void> edit() async {
       final picked = await pickCustomColor(context, color);
@@ -590,7 +620,7 @@ class _ThicknessPreset extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fraction = presets.thicknessPresets[index];
-    final inUse = presets.isThicknessInUse(index, canvas) && !canvas.geometryToolsActive;
+    final inUse = presets.isThicknessInUse(index, canvas) && !canvas.overlayToolActive;
     final scheme = context.colors;
     final label = '${context.l10n.popThickness} ${index + 1}';
     return Builder(

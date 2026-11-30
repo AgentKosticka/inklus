@@ -2,6 +2,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'function_graph.dart';
+
 enum GeoKind {
   point,
   line,
@@ -64,6 +66,9 @@ enum GeoKind {
 
   /// Ellipse with foci a and b through point c.
   ellipse,
+
+  /// A box at [Construction.position] that plots functions ([Construction.graph]).
+  graph,
 }
 
 enum GeoPattern { solid, dotted, dashed }
@@ -156,7 +161,7 @@ class Construction {
 
   /// The objects this one is built from. It disappears with any of them.
   List<int> get parents => switch (kind) {
-    GeoKind.point => const [],
+    GeoKind.point || GeoKind.graph => const [],
     GeoKind.region => ring,
     GeoKind.circle when radius > 0 => [a],
     GeoKind.angleBisector ||
@@ -192,6 +197,9 @@ class Construction {
   /// second. [cutStart] (at most 0) applies with [trimStart], [cutEnd] (at least 1) with
   /// [trimEnd]. The part between the defining points always stays.
   final double cutStart, cutEnd;
+
+  /// What a [GeoKind.graph] plots, and how large its box is.
+  final GraphSpec? graph;
   const Construction(
     this.kind, {
     this.style = const GeoStyle(),
@@ -212,6 +220,7 @@ class Construction {
     this.trimEnd = false,
     this.cutStart = 0,
     this.cutEnd = 1,
+    this.graph,
   });
 
   Construction edit({
@@ -230,6 +239,7 @@ class Construction {
     bool? trimEnd,
     double? cutStart,
     double? cutEnd,
+    GraphSpec? graph,
   }) => Construction(
     kind,
     style: style ?? this.style,
@@ -250,6 +260,7 @@ class Construction {
     trimEnd: trimEnd ?? this.trimEnd,
     cutStart: cutStart ?? this.cutStart,
     cutEnd: cutEnd ?? this.cutEnd,
+    graph: graph ?? this.graph,
   );
 
   Map<String, dynamic> toJson() => {
@@ -274,10 +285,16 @@ class Construction {
     if (trimEnd) 'trimEnd': true,
     if (cutStart != 0) 'cutStart': cutStart,
     if (cutEnd != 1) 'cutEnd': cutEnd,
+    if (graph != null) 'graph': graph!.toJson(),
   };
 
   factory Construction.fromJson(Map<String, dynamic> j) => Construction(
     GeoKind.values.byName(j['kind'] as String),
+    graph: j['kind'] == GeoKind.graph.name
+        ? (j['graph'] is Map<String, dynamic>
+              ? GraphSpec.fromJson(j['graph'] as Map<String, dynamic>)
+              : const GraphSpec())
+        : null,
     locks: (j['locks'] as List?)?.whereType<String>().toSet().toList() ?? const [],
     style: GeoStyle(
       color: j['color'] as int? ?? const GeoStyle().color,
@@ -351,8 +368,12 @@ class GeoFigure {
       kind == GeoKind.region ||
       kind == GeoKind.ellipse;
 
-  /// Whether [at] lies inside a [closed] figure.
+  /// The box of a [GeoKind.graph]: [p] is its top-left corner and [v] its size.
+  Rect get box => p & Size(v.dx, v.dy);
+
+  /// Whether [at] lies inside a [closed] figure or the box of a graph.
   bool contains(Offset at, {int sides = 3}) {
+    if (kind == GeoKind.graph) return box.contains(at);
     if (kind == GeoKind.circle) return (at - p).distance <= v.distance;
     final corners = kind == GeoKind.region || kind == GeoKind.ellipse
         ? outline
@@ -393,6 +414,16 @@ class GeoFigure {
   double distance(Offset tap, {int sides = 3}) {
     // A filled area is not something to grab: its corners and sides are.
     if (kind == GeoKind.region) return double.infinity;
+    if (kind == GeoKind.graph) {
+      // The frame is what a pen takes hold of; the inside stays free to write on.
+      final r = box;
+      final out = Offset(
+        math.max(math.max(r.left - tap.dx, tap.dx - r.right), 0),
+        math.max(math.max(r.top - tap.dy, tap.dy - r.bottom), 0),
+      ).distance;
+      if (out > 0) return out;
+      return [tap.dx - r.left, r.right - tap.dx, tap.dy - r.top, r.bottom - tap.dy].reduce(math.min);
+    }
     if (kind == GeoKind.polygon || kind == GeoKind.ellipse) {
       final vertices = kind == GeoKind.ellipse ? outline : polygonVertices(sides).toList();
       var start = vertices.last;
@@ -536,6 +567,9 @@ List<GeoFigure?> resolveGeometry(List<Construction> nodes) {
     GeoFigure line(Offset p, Offset v) => trimmed(GeoKind.line, p, v);
     if (node.kind == GeoKind.point) {
       figure = GeoFigure(node.kind, node.position);
+    } else if (node.kind == GeoKind.graph) {
+      final size = node.graph?.size;
+      if (size != null) figure = GeoFigure(node.kind, node.position, Offset(size.width, size.height));
     } else if (node.kind == GeoKind.region) {
       final corners = [for (final i in node.ring) parent(i)?.p];
       if (corners.length >= 3 && !corners.contains(null)) {
@@ -749,7 +783,9 @@ int? hitConstruction(List<Construction> nodes, Offset at, double reach,
     final f = figures[i];
     if (f == null) continue;
     final n = nodes[i];
-    if (!f.point && (pointsOnly || (inline && !f.line && f.kind != GeoKind.circle && n.locks.isEmpty))) {
+    final graph = f.kind == GeoKind.graph;
+    if (!f.point &&
+        (pointsOnly || (inline && !f.line && f.kind != GeoKind.circle && !graph && n.locks.isEmpty))) {
       continue;
     }
     final distance = f.distance(at, sides: n.sides);
@@ -760,6 +796,9 @@ int? hitConstruction(List<Construction> nodes, Offset at, double reach,
       body = i;
       bodyReach = distance;
     } else if (n.locks.isNotEmpty && n.fill != 0 && f.contains(at, sides: n.sides)) {
+      fill = i;
+    } else if (graph && !inline && f.contains(at)) {
+      // With a tool for objects in hand the whole box is the graph; while writing only its frame.
       fill = i;
     }
   }

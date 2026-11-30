@@ -1190,7 +1190,7 @@ List<List<Offset>> geometryOutlines(
   final reach = anchor.isEmpty ? 200.0 : math.max(60.0, _diagonal(_bounds(anchor)) * 0.25);
   for (final i in selected.toList()..sort()) {
     final f = figures[i];
-    if (f == null || f.point) continue;
+    if (f == null || f.point || f.kind == GeoKind.graph) continue;
     if (f.line) {
       final unit = f.v / f.v.distance;
       final from = f.lo.isFinite ? f.p + f.v * f.lo : f.p - unit * reach;

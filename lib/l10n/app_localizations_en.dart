@@ -12,6 +12,99 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get fnTools => 'Functions';
+
+  @override
+  String get fnEdit => 'Select and edit graphs';
+
+  @override
+  String get fnNewGraph => 'New graph';
+
+  @override
+  String get fnCreateHint => 'Drag a box for the graph, or tap to place one';
+
+  @override
+  String get fnEditHint =>
+      'Drag a graph to move it, a corner to resize it. Tap it for options.';
+
+  @override
+  String get fnEditFunctions => 'Edit functions';
+
+  @override
+  String get fnWindow => 'Axes and range';
+
+  @override
+  String get fnAxisStyle => 'Axes style';
+
+  @override
+  String get fnCurveStyle => 'Curve style';
+
+  @override
+  String get fnAddFunction => 'Add function';
+
+  @override
+  String get fnRemoveFunction => 'Remove function';
+
+  @override
+  String get fnExpressionHint => 'e.g. 2x^2 - 3 or sin(x)';
+
+  @override
+  String get fnInvalid => 'Can\'t read this function';
+
+  @override
+  String get fnSyntaxHelp =>
+      'Use x as the variable. You can use + - * / ^, brackets, |x|, sqrt, sin, cos, tan, ln, log, exp, pi and e.';
+
+  @override
+  String get fnXMin => 'x from';
+
+  @override
+  String get fnXMax => 'x to';
+
+  @override
+  String get fnYMin => 'y from';
+
+  @override
+  String get fnYMax => 'y to';
+
+  @override
+  String get fnRangeInvalid =>
+      'Each range must go from a smaller to a larger number.';
+
+  @override
+  String get fnGrid => 'Grid';
+
+  @override
+  String get fnNumbers => 'Numbers on the axes';
+
+  @override
+  String get fnLegend => 'Function names';
+
+  @override
+  String get fnFromInk => 'To function graph';
+
+  @override
+  String get fnReadTitle => 'Is this your function?';
+
+  @override
+  String get fnReadBody =>
+      'This is what was read from your handwriting. Check it and correct it before it is plotted.';
+
+  @override
+  String get fnReadUnsure =>
+      'Not sure about this reading. Please check it carefully.';
+
+  @override
+  String get fnReadNothing =>
+      'Nothing could be read from the selection. Type the function instead.';
+
+  @override
+  String get fnReadOthers => 'Other readings';
+
+  @override
+  String get fnPlot => 'Plot';
+
+  @override
   String get geoShowLength => 'Show length';
 
   @override

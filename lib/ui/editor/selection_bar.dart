@@ -5,6 +5,7 @@ import '../../logic/canvas_controller.dart';
 import '../../logic/pen_presets.dart';
 import '../../logic/sketch_to_geometry.dart';
 import '../../models/construction.dart';
+import '../../models/function_graph.dart';
 import '../../models/stroke.dart';
 import '../../services/ocr_service.dart';
 import '../theme/inklus_colors.dart';
@@ -14,6 +15,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/floating_bar.dart';
 import 'anchored_popover.dart';
 import 'tool_popovers.dart';
+import 'function_graph_dialogs.dart';
 import 'geometry_popover.dart';
 import 'sketch_values_dialog.dart';
 import '../../l10n/l10n.dart';
@@ -173,6 +175,12 @@ class SelectionBar extends StatelessWidget {
         label: context.l10n.selToGeometry,
         onTap: () => _convertToGeometry(context),
       ),
+      if (OcrService.isSupported)
+        FloatingBarAction(
+          icon: Icons.functions,
+          label: context.l10n.fnFromInk,
+          onTap: () => _convertToFunction(context),
+        ),
     ],
     if (canvas.hasSelectedGeometry)
       FloatingBarAction(
@@ -310,6 +318,37 @@ class SelectionBar extends StatelessWidget {
       return;
     }
     canvas.replaceStrokesWithGeometry(outcome.consumed, outcome.geometry);
+  }
+
+  /// A written equation becomes a graph next to it. Handwriting is easy to misread (a 2 for a z,
+  /// a lost exponent), so the reading is never plotted as it comes: it is shown with the curve
+  /// it would give, flagged when the recogniser was not sure, and the user confirms or fixes it.
+  /// The handwriting stays where it is.
+  Future<void> _convertToFunction(BuildContext context) async {
+    final strokes = canvas.selectedStrokes;
+    if (strokes.isEmpty) return;
+    final bounds = canvas.selectionBoundsAll;
+    var candidates = const <String>[];
+    await runWithLoading(context, () async => candidates = await readLabel(strokes));
+    if (!context.mounted) return;
+    final text = await confirmFunctionReading(
+      context: context,
+      canvas: canvas,
+      reading: FunctionReading.from(candidates),
+    );
+    if (text == null) return;
+    const size = GraphSpec.defaultSize;
+    canvas.clearLassoSelection();
+    canvas.addGraph(
+      Rect.fromLTWH(bounds.left, bounds.bottom + 16, size.width, size.height),
+      functions: [
+        // The curve takes the colour the equation was written in.
+        GraphFunction(
+          text,
+          style: GeoStyle(color: strokes.first.colorValue, pattern: canvas.geoStyle.pattern),
+        ),
+      ],
+    );
   }
 
   Future<void> _convertToText(BuildContext context) async {

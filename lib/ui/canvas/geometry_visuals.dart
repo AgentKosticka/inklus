@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../models/construction.dart';
+import '../../models/function_graph.dart';
 
 /// Strings for geometry UI; falls back to English where no localization is mounted (tests).
 AppLocalizations geometryStrings(BuildContext context) =>
@@ -40,6 +41,16 @@ String geoToolLabel(AppLocalizations strings, GeoTool tool) => switch (tool) {
   GeoTool.polygonPoints => strings.geoPolygonFree,
   GeoTool.polyline => strings.geoPolyline,
   GeoTool.ellipse => strings.geoEllipse,
+};
+
+String graphToolLabel(AppLocalizations strings, GraphTool tool) => switch (tool) {
+  GraphTool.edit => strings.fnEdit,
+  GraphTool.create => strings.fnNewGraph,
+};
+
+IconData graphToolIcon(GraphTool tool) => switch (tool) {
+  GraphTool.edit => Icons.near_me_outlined,
+  GraphTool.create => Icons.add_chart,
 };
 
 const _icons = {

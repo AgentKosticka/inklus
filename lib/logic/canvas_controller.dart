@@ -13,6 +13,8 @@ import '../models/id.dart';
 import '../models/flashcard.dart';
 import '../models/note.dart';
 import '../models/construction.dart';
+import '../models/function_graph.dart';
+import 'function_plot.dart';
 import 'geometry_labels.dart';
 import 'geometry_transform.dart';
 import 'sketch_to_geometry.dart';
@@ -474,6 +476,89 @@ class CanvasController extends _CanvasCore
   GeoTool? get geoTool => _geoTool;
   bool get geometryToolsActive => _geoTool != null;
 
+  /// Functions tool in use, or null while anything else has the page. Never set together with
+  /// [geoTool]: the two bars take each other's place.
+  GraphTool? _graphTool;
+  GraphTool? get graphTool => _graphTool;
+  bool get functionToolsActive => _graphTool != null;
+
+  /// A geometry or functions tool has the page instead of the pen, eraser or lasso.
+  bool get overlayToolActive => _geoTool != null || _graphTool != null;
+
+  /// The functions bar is on screen. Like the geometry bar it stays while the pen has the page.
+  bool _graphBarOpen = false;
+  bool get graphBarOpen => _graphBarOpen;
+
+  /// One of the two bars that sit above the page is up.
+  bool get overlayBarOpen => _geoBarOpen || _graphBarOpen;
+
+  void closeFunctions() {
+    if (!_graphBarOpen && _graphTool == null) return;
+    _graphBarOpen = false;
+    if (_graphTool != null) toolRevision++;
+    _graphTool = null;
+    _notifyToolContext();
+    notifyListeners();
+  }
+
+  void setGraphTool(GraphTool? tool) {
+    if (_graphTool == tool && (tool == null || _graphBarOpen)) return;
+    if (tool != null) {
+      _graphBarOpen = true;
+      _geoBarOpen = false;
+      _geoTool = null;
+      commitEditingText();
+      if (hasLassoSelection) clearLassoSelection();
+      _selectedImageId = null;
+    }
+    _graphTool = tool;
+    toolRevision++;
+    _notifyToolContext();
+    notifyListeners();
+  }
+
+  /// The functions tool finished a graph.
+  void graphObjectFinished() {
+    if (!_geoKeepTool && _graphTool == GraphTool.create) setGraphTool(null);
+  }
+
+  /// Colour of the axes, numbers and frame of a new graph: quiet next to its curves.
+  static const graphFrameStyle = GeoStyle(color: 0xFF5B6472);
+
+  /// Puts a new graph with [box] on the page and returns its index.
+  int addGraph(Rect box, {List<GraphFunction> functions = const []}) {
+    final size = Size(
+      max(GraphSpec.minSize.width, box.width),
+      max(GraphSpec.minSize.height, box.height),
+    );
+    // Equal units on both axes, so a circle would look like one and slopes read true.
+    const spec = GraphSpec();
+    final half = (spec.xMax - spec.xMin) / 2 * size.height / size.width;
+    setGeometry([
+      ...page.geometry,
+      Construction(
+        GeoKind.graph,
+        style: graphFrameStyle,
+        position: box.topLeft,
+        graph: spec.copyWith(size: size, yMin: -half, yMax: half, functions: functions),
+      ),
+    ]);
+    return page.geometry.length - 1;
+  }
+
+  /// The style the next curve of a graph gets: the current geometry style first, then the
+  /// toolbar colours nobody in the graph uses yet.
+  GeoStyle nextFunctionStyle(Iterable<GraphFunction> existing) {
+    final used = {for (final f in existing) f.style.color};
+    if (!used.contains(_geoStyle.color)) return _geoStyle;
+    for (final color in _palette) {
+      if (!used.contains(color) && color != 0xFFFFFFFF) {
+        return GeoStyle(color: color, pattern: _geoStyle.pattern);
+      }
+    }
+    return _geoStyle;
+  }
+
   /// What the toolbar's geometry button re-opens.
   GeoTool _lastGeoTool = GeoTool.segment;
   GeoTool get lastGeoTool => _lastGeoTool;
@@ -541,6 +626,8 @@ class CanvasController extends _CanvasCore
     if (_geoTool == tool && (tool == null || _geoBarOpen)) return;
     if (tool != null) {
       _geoBarOpen = true;
+      _graphBarOpen = false;
+      _graphTool = null;
       commitEditingText();
       if (hasLassoSelection) clearLassoSelection();
       _selectedImageId = null;
@@ -671,9 +758,10 @@ class CanvasController extends _CanvasCore
   }
 
   void setTool(ToolType tool) {
-    if (_tool == tool && _geoTool == null) return;
-    if (_geoTool != null) toolRevision++;
+    if (_tool == tool && _geoTool == null && _graphTool == null) return;
+    if (overlayToolActive) toolRevision++;
     _geoTool = null;
+    _graphTool = null;
     if (tool == ToolType.eraser) _toolBeforeEraser = _tool;
     // What the page goes back to once a lasso selection is let go.
     if (tool == ToolType.lasso && _tool != ToolType.lasso && _tool != ToolType.select) {

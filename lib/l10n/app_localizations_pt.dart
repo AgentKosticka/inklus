@@ -12,6 +12,99 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get fnTools => 'Funções';
+
+  @override
+  String get fnEdit => 'Selecionar e editar gráficos';
+
+  @override
+  String get fnNewGraph => 'Novo gráfico';
+
+  @override
+  String get fnCreateHint =>
+      'Arraste uma caixa para o gráfico ou toque para colocar um';
+
+  @override
+  String get fnEditHint =>
+      'Arraste um gráfico para o mover ou um canto para o redimensionar. Toque nele para ver opções.';
+
+  @override
+  String get fnEditFunctions => 'Editar funções';
+
+  @override
+  String get fnWindow => 'Eixos e intervalo';
+
+  @override
+  String get fnAxisStyle => 'Estilo dos eixos';
+
+  @override
+  String get fnCurveStyle => 'Estilo da curva';
+
+  @override
+  String get fnAddFunction => 'Adicionar função';
+
+  @override
+  String get fnRemoveFunction => 'Remover função';
+
+  @override
+  String get fnExpressionHint => 'p. ex. 2x^2 - 3 ou sen(x)';
+
+  @override
+  String get fnInvalid => 'Não é possível ler esta função';
+
+  @override
+  String get fnSyntaxHelp =>
+      'Use x como variável. Pode usar + - * / ^, parênteses, |x|, sqrt, sen, cos, tan, ln, log, exp, pi e e.';
+
+  @override
+  String get fnXMin => 'x de';
+
+  @override
+  String get fnXMax => 'x até';
+
+  @override
+  String get fnYMin => 'y de';
+
+  @override
+  String get fnYMax => 'y até';
+
+  @override
+  String get fnRangeInvalid =>
+      'Cada intervalo deve ir de um número menor para um maior.';
+
+  @override
+  String get fnGrid => 'Grelha';
+
+  @override
+  String get fnNumbers => 'Números nos eixos';
+
+  @override
+  String get fnLegend => 'Nomes das funções';
+
+  @override
+  String get fnFromInk => 'Para gráfico de função';
+
+  @override
+  String get fnReadTitle => 'É esta a sua função?';
+
+  @override
+  String get fnReadBody =>
+      'Isto foi o que se leu da sua escrita. Verifique e corrija antes de desenhar.';
+
+  @override
+  String get fnReadUnsure => 'Esta leitura é incerta. Verifique com atenção.';
+
+  @override
+  String get fnReadNothing =>
+      'Não foi possível ler nada da seleção. Escreva a função.';
+
+  @override
+  String get fnReadOthers => 'Outras leituras';
+
+  @override
+  String get fnPlot => 'Desenhar';
+
+  @override
   String get geoShowLength => 'Mostrar comprimento';
 
   @override

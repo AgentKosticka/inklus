@@ -194,6 +194,7 @@ double _score(
 
 bool _crosses(GeoFigure f, int sides, Rect box) {
   if (f.kind == GeoKind.region) return false;
+  if (f.kind == GeoKind.graph) return f.box.overlaps(box);
   if (f.kind == GeoKind.ellipse) {
     return f.outline.any(box.contains);
   }

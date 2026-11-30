@@ -9,6 +9,7 @@ import '../../logic/stroke_engine.dart';
 import '../../models/image_item.dart';
 import '../theme/dark_page.dart';
 import 'dark_canvas.dart';
+import 'graph_painter.dart';
 import '../../models/page.dart';
 import '../../logic/geometry_labels.dart';
 import '../../models/construction.dart';
@@ -794,6 +795,11 @@ Rect contentBounds(Page page, {double padding = kExportContentPadding}) {
   for (var i=0; i<figures.length; i++) {
     final f = figures[i];
     if (f == null) continue;
+    if (f.kind == GeoKind.graph) {
+      bounds = hasContent ? bounds.expandToInclude(f.box) : f.box;
+      hasContent = true;
+      continue;
+    }
     final radius = switch(f.kind) {
       GeoKind.circle => f.v.distance,
       GeoKind.polygon => f.v.distance / sin(pi/page.geometry[i].sides),
@@ -813,6 +819,10 @@ void _paintGeometry(Canvas canvas, List<Construction> nodes, Rect bounds) {
   if (nodes.isEmpty) return;
   final figures = resolveGeometry(nodes);
   final pen = Paint()..color = kAccentColor..strokeWidth = 2..style = PaintingStyle.stroke;
+  // Graphs lie under the rest: what is constructed on one stays visible.
+  for (final node in nodes) {
+    if (node.kind == GeoKind.graph) paintGraph(canvas, node, bounds);
+  }
   // Fills first, so every outline and point stays on top of them.
   for (var i = 0; i < figures.length; i++) {
     final f = figures[i];
@@ -827,7 +837,7 @@ void _paintGeometry(Canvas canvas, List<Construction> nodes, Rect bounds) {
   }
   for (var i = 0; i < figures.length; i++) {
     final f = figures[i];
-    if (f == null || f.point || f.kind == GeoKind.region) continue;
+    if (f == null || f.point || f.kind == GeoKind.region || f.kind == GeoKind.graph) continue;
     final path = Path();
     if (f.line) {
       final unit = f.v / f.v.distance;
