@@ -29,7 +29,7 @@ Maintainers are responsible for clarifying and enforcing our standards and will 
 This Code of Conduct applies within all community spaces (repository, issues, pull requests, discussions) and also when an individual is officially representing the community in public spaces.
 
 ### Reporting
-Instances of abusive, harassing or otherwise unacceptable behavior may be reported **privately** to the maintainers through [GitHub's private reporting](https://github.com/Pedroj-64/inklus/security/advisories/new) (choose "conduct" in the title) or by contacting [@Pedroj-64](https://github.com/Pedroj-64) via the contact options on their GitHub profile. All complaints will be reviewed and investigated promptly and fairly, and the privacy and security of the reporter will be respected.
+Instances of abusive, harassing or otherwise unacceptable behavior may be reported **privately** to the maintainers through [GitHub's private reporting](https://github.com/AgentKosticka/inklus/security/advisories/new) (choose "conduct" in the title) or by contacting [@AgentKosticka](https://github.com/AgentKosticka) via the contact options on their GitHub profile. All complaints will be reviewed and investigated promptly and fairly, and the privacy and security of the reporter will be respected.
 
 ### Enforcement guidelines
 Maintainers follow these guidelines in determining consequences:

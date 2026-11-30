@@ -33,7 +33,7 @@ void main() {
   http.Client fake(String tag, {String host = 'github.com'}) => MockClient((req) async => http.Response(
       jsonEncode({
         'tag_name': tag,
-        'html_url': 'https://$host/Pedroj-64/inklus/releases/tag/$tag',
+        'html_url': 'https://$host/AgentKosticka/inklus/releases/tag/$tag',
         'assets': [],
       }),
       200));

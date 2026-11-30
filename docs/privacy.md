@@ -32,4 +32,4 @@ The error log stays on your device. You can review and share it from Settings. I
 
 ## Children, changes, and contact
 
-Inklus does not collect personal data and is suitable for all ages. Google’s age requirements apply to Google sign-in. Changes to this policy appear in the repository history. [Contact the project](https://github.com/Pedroj-64/inklus/issues)
+Inklus does not collect personal data and is suitable for all ages. Google’s age requirements apply to Google sign-in. Changes to this policy appear in the repository history. [Contact the project](https://github.com/AgentKosticka/inklus/issues)

@@ -23,8 +23,8 @@ Section: graphics
 Priority: optional
 Architecture: amd64
 Depends: libgtk-3-0, libglib2.0-0, libstdc++6, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0, gstreamer1.0-plugins-good, pulseaudio-utils | pipewire-pulse
-Maintainer: Inklus contributors <https://github.com/Pedroj-64/inklus>
-Homepage: https://github.com/Pedroj-64/inklus
+Maintainer: Inklus contributors <https://github.com/AgentKosticka/inklus>
+Homepage: https://github.com/AgentKosticka/inklus
 Description: Free handwritten notes for stylus, tablets and desktop
  Pressure-sensitive pens, palm rejection, PDF annotation, search and export.
  Free and open source (GPL-3.0-or-later), no premium tier.

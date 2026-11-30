@@ -29,7 +29,7 @@ App de escritura a mano para tablets con **stylus**, al estilo de GoodNotes o Sa
 
 ## 📲 Instalar (Android)
 
-Inklus se distribuye como APK en [**GitHub Releases**](https://github.com/Pedroj-64/inklus/releases) (no está en Google Play).
+Inklus se distribuye como APK en [**GitHub Releases**](https://github.com/AgentKosticka/inklus/releases) (no está en Google Play).
 
 1. En la última release, descarga el APK de tu tablet. Casi todas las tablets actuales usan **`app-arm64-v8a-release.apk`**; si no se instala, prueba `app-armeabi-v7a-release.apk`.
 2. Ábrelo. Android pedirá permiso para **instalar apps de origen desconocido** para tu navegador o gestor de archivos: concédelo solo para esta instalación.

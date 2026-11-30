@@ -34,7 +34,7 @@ class MarketplaceService extends ChangeNotifier {
       MarketplaceService(templateLibrary: TemplateLibraryService());
 
   static const defaultBaseUrl =
-      'https://cdn.jsdelivr.net/gh/Pedroj-64/inklus-marketplace@main/';
+      'https://cdn.jsdelivr.net/gh/AgentKosticka/inklus-marketplace@main/';
 
   static const catalogFile = 'catalog.json';
   static const schemaVersion = 2;

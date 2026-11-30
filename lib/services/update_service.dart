@@ -20,7 +20,7 @@ class UpdateInfo {
 /// off in Configure or while compiling with `--dart-define=INKLUS_NO_UPDATE_CHECK=true` (stores as
 /// F-Droid).
 abstract final class UpdateService {
-  static const _latestUrl = 'https://api.github.com/repos/Pedroj-64/inklus/releases/latest';
+  static const _latestUrl = 'https://api.github.com/repos/AgentKosticka/inklus/releases/latest';
   static const _prefEnabled = 'update_check';
   static const _prefLastCheck = 'update_last_check';
   static const _prefDismissed = 'update_dismissed';

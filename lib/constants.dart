@@ -33,9 +33,9 @@ const Locale kAppLocale = Locale('es');
 
 /// Project repository and privacy policy (linked from Configure and necessary for Google's consent
 /// screen).
-const String kSourceCodeUrl = 'https://github.com/Pedroj-64/inklus';
+const String kSourceCodeUrl = 'https://github.com/AgentKosticka/inklus';
 const String kPrivacyPolicyUrl =
-    'https://github.com/Pedroj-64/inklus/blob/main/docs/privacy.md';
+    'https://github.com/AgentKosticka/inklus/blob/main/docs/privacy.md';
 
 // ----------------------------------------------------------------------------------- Theme / Input
 // Colors

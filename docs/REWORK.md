@@ -6,7 +6,7 @@
 Let Inklus ready for partners and make library, cover and bar of the editor feel as a premium product (level GoodNotes/ Notability), while maintaining: free, offlinesfirst, GPL-3.0-or -later, multilingual.
 
 ## Project rules
-- All in the name of the maintainer (Peter, `Pedroj-64`) with his git / gh identity. Without trailer or code generation tools mentioned in commits, PR, docs or code.
+- All in the name of the maintainer (`AgentKosticka`) with their git / gh identity. Without trailer or code generation tools mentioned in commits, PR, docs or code.
 - Do not make commit / push / PR without explicit request from the maintainer.
 - Nunca versionar secretos (`key.properties`, `*.jks`, `client_secret*.json`).
 - Target languages: es, in, pt-BR, fr, from. New text always by ARB (`context.l10n`).
