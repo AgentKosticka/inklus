@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.4.0] — 2026-11-30
+
+**Added**
+- **A menu for pictures.** Tap a picture with a finger and a small bar opens above it: crop, lock in place, duplicate, delete. Cropping never cuts the file, so a crop can be widened again later. A locked picture cannot be moved, resized or caught by the lasso until it is unlocked, and ink written over it can still be selected.
+- **The pen writes, a finger handles.** A finger tap picks a picture and a finger drag moves the picked one instead of scrolling the page; the pen always writes straight over pictures and puts the menu away.
+- **Lock a shape's proportions.** A selected construction can be locked from the selection bar: dragging one of its points then keeps the figure's shape instead of bending it.
+- **Arrange the palette.** The colours shown in the toolbar have their own row in the palette; hold a colour to pin it, edit it or move it earlier or later.
+
+**Changed**
+- **One look for everything that floats.** Bars, popovers, menus, dialogs and sheets share the same corners, border and shadow. In the dark theme each layer nearer to you is a little lighter than the one behind it; in the light theme a popover dims the page slightly and a dialog dims it more.
+- The layers panel and the pages panel use the same surface.
+
+**Fixed**
+- **A dark page is as fast as a light one.** The page is now painted in its dark colours directly instead of being filtered afterwards. On a 90 Hz tablet, scrolling a dark page went from about 38 to about 88 frames a second and dragging a locked figure from about 21 to about 90.
+- **Photos keep their colours on a dark page**, on the page itself, in page and note thumbnails and on flashcards. Flashcards follow the dark page too.
+- The box a text is typed in follows the dark page.
+- The frame and handles of a rotated picture turn with it, and resizing a rotated picture keeps the opposite corner in place.
+- Two fingers zoom the page even when one of them lands on a point or a line of a construction.
+- A construction under the ruler can no longer be grabbed through it.
+
 ## [2.3.1] — 2026-11-30
 
 **Fixed**
