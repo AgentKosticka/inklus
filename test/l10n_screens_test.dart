@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inklus/l10n/l10n.dart';
 import 'package:inklus/ui/create_notebook_screen.dart';
-import 'package:inklus/ui/marketplace_screen.dart';
 
 /// The screens are followed by the language: Spanish text remains.
 void main() {
@@ -29,13 +28,6 @@ void main() {
     await tester.pump();
     expect(find.text('Nuevo cuaderno'), findsOneWidget);
     expect(find.text('Tu imagen'), findsOneWidget);
-  });
-
-  testWidgets('market place in English', (tester) async {
-    await tester.pumpWidget(app(const Locale('en'), const MarketplaceScreen()));
-    await tester.pump();
-    expect(find.text('Discover and customize'), findsOneWidget);
-    expect(find.text('Descubre y personaliza'), findsNothing);
   });
 
   testWidgets('create notebook with system text at 200% unbailed', (tester) async {

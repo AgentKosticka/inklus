@@ -1,7 +1,6 @@
-# Los revisores se solicitan automáticamente. Marketplace y formato de datos
-# requieren siempre revisión del mantenedor.
+# Los revisores se solicitan automáticamente. El formato de datos
+# requiere siempre revisión del mantenedor.
 *                       @AgentKosticka
-/marketplace/           @AgentKosticka
 /lib/services/storage_service.dart  @AgentKosticka
 /lib/services/inklus_format.dart    @AgentKosticka
 /.github/               @AgentKosticka

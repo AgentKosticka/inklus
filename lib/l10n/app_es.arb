@@ -1,11 +1,55 @@
 {
+  "geoPinTool": "Mantener en la barra de geometría",
+  "geoPinHint": "Mantén pulsada una herramienta para fijarla en la barra de geometría o quitarla.",
+  "geoRotate": "Rotar alrededor de un punto",
+  "geoDilate": "Homotecia",
+  "geoTranslate": "Trasladar por un vector",
+  "geoCompass": "Compás",
+  "geoArc": "Arco de circunferencia",
+  "geoArc3": "Arco por tres puntos",
+  "geoVector": "Vector",
+  "geoPolygonFree": "Polígono",
+  "geoPolyline": "Poligonal",
+  "geoFactor": "Factor",
+  "geoChainClose": "Toca el siguiente punto; toca el primero para cerrar",
+  "geoChainEnd": "Toca el siguiente punto; toca de nuevo el último para terminar",
+  "geoPickMirror": "Selecciona el espejo: un punto, una recta o una circunferencia",
+  "geoAdvanced": "Más herramientas",
+  "geoMidpoint": "Punto medio",
+  "geoPerpendicular": "Recta perpendicular",
+  "geoBisector": "Mediatriz",
+  "geoAngleBisector": "Bisectriz",
+  "geoTangent": "Tangentes",
+  "geoRay": "Semirrecta",
+  "geoSegmentLength": "Segmento de longitud dada",
+  "geoCircle3": "Circunferencia por tres puntos",
+  "geoSemicircle": "Semicircunferencia",
+  "geoAngle": "Ángulo",
+  "geoAngleSize": "Ángulo de amplitud dada",
+  "geoMeasure": "Mostrar longitud o radio",
+  "geoReflect": "Simetría",
+  "geoLength": "Longitud",
+  "geoPickPoint": "Toca o coloca un punto",
+  "geoPickCircle": "Selecciona una circunferencia",
+  "geoPickMeasure": "Toca un segmento o una circunferencia",
+  "geoNoTangent": "El punto está dentro de la circunferencia: no hay tangente.",
+  "selToGeometry": "A geometría",
+  "selToInk": "A tinta",
+  "sketchNoShape": "No se encontró ninguna figura en la selección.",
+  "sketchGuessTitle": "Faltan medidas",
+  "sketchGuessBody": "Las medidas escritas en el triángulo no determinan su forma. ¿Tomar las que faltan de tu dibujo?",
+  "sketchGuess": "Usar mi dibujo",
+  "sketchImpossible": "No existe un triángulo con estas medidas.",
+  "geoEdit": "Seleccionar y editar",
+  "geoEditHint": "Arrastra un punto para moverlo; toca un objeto para ver opciones",
+  "geoRadius": "Radio",
+  "geoKeepTool": "Mantener la herramienta",
+  "geoKeepToolHint": "Si está desactivado, el bolígrafo vuelve tras cada objeto",
   "geoStyle": "Estilo geométrico",
   "geoSolid": "Continua",
   "geoDotted": "Punteada",
   "geoDashed": "Discontinua",
   "geoSegment": "Segmento",
-  "geoTapDelete": "Toca un objeto para eliminarlo",
-  "geoLasso": "Lazo",
   "geoKeepNames": "Conservar los nombres de los puntos",
   "geoNewNames": "Asignar nuevos nombres a los puntos",
   "@@locale": "es",
@@ -13,7 +57,6 @@
   "commonOk": "Aceptar",
   "commonRestore": "Restaurar",
   "commonShare": "Compartir",
-  "commonGotIt": "Entendido",
   "commonError": "Error: {error}",
   "@commonError": {
     "placeholders": {
@@ -31,7 +74,6 @@
       }
     }
   },
-  "settingsSectionDrive": "Google Drive",
   "settingsSectionAppearance": "Apariencia",
   "settingsSectionFiles": "Copias y archivos",
   "settingsSectionTools": "Herramientas",
@@ -91,60 +133,8 @@
   "settingsThemeLight": "Claro",
   "settingsThemeDark": "Oscuro",
   "settingsThemeSystem": "Sistema",
-  "driveConnected": "Conectado",
-  "driveCloudCopy": "Copia en la nube",
-  "driveGoogleAccount": "Cuenta de Google",
-  "driveOptionalPitch": "Opcional: guarda una copia de tus notas en tu Google Drive",
-  "driveConnect": "Conectar",
-  "driveUploadNow": "Subir ahora",
-  "driveUploadNowSubtitle": "Sube las notas de los cuadernos con sincronización activa",
-  "driveRestore": "Restaurar desde Drive",
-  "driveRestoreSubtitle": "Trae las versiones más recientes y recupera las notas que no estén en este dispositivo",
-  "driveNoteVersions": "Versiones de una nota",
-  "driveNoteVersionsSubtitle": "En el editor: ⋮ → Historial de versiones",
-  "driveSwitchAccount": "Cambiar de cuenta",
-  "driveSignOut": "Cerrar sesión",
-  "driveAccount": "Cuenta",
-  "driveConnectedAs": "Conectado como {email}",
-  "@driveConnectedAs": {
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
-  "driveNotConfigured": "Google no está configurado",
-  "driveSignOutQuestion": "¿Cerrar sesión?",
-  "driveSignOutBody": "Dejarán de subirse copias a Google Drive. Las copias que ya están en Drive no se borran.",
-  "driveSignedOut": "Sesión cerrada",
-  "driveUploaded": "{count, plural, =0{No hay cuadernos con sincronización activa} =1{1 nota subida a Drive} other{{count} notas subidas a Drive}}",
-  "@driveUploaded": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "driveRestoreBody": "Las notas de este dispositivo se reemplazan solo si la copia de Drive es más reciente. Las que no existan aquí vuelven a su cuaderno (o a uno nuevo \"Recuperado de Drive\").",
   "backupSaveTitle": "Guardar respaldo de Inklus",
   "backupSaved": "Respaldo guardado",
-  "driveSignInIncomplete": "No se completó el inicio de sesión",
-  "driveDetails": "Detalles",
-  "driveSignInHelpTitle": "No se pudo iniciar sesión",
-  "driveSignInHelpBody": "Si cerraste el selector de cuentas, no pasa nada. Si elegiste una cuenta y no se conectó, casi siempre es que la firma de esta app (SHA-1) no está registrada en Google Cloud para com.inklus.inklus.\n\nDetalle técnico:\n{details}",
-  "@driveSignInHelpBody": {
-    "placeholders": {
-      "details": {
-        "type": "String"
-      }
-    }
-  },
-  "driveNotebooksTitle": "Cuadernos que se sincronizan",
-  "driveNotebooksSubtitle": "Cada cuaderno se guarda en Drive → Inklus → su carpeta. Elige cuáles.",
-  "driveNotebooksEmpty": "Aún no hay cuadernos.",
-  "driveSyncMenu": "Sincronizar con Drive",
-  "driveSyncEnabled": "Sincronización activada",
-  "driveSyncDisabled": "Sincronización desactivada",
   "textEditHint": "Escribe aquí…",
   "textEditMove": "Mover caja",
   "textEditWidth": "Ancho de la caja",
@@ -173,53 +163,7 @@
       }
     }
   },
-  "marketWhereTemplate": "en Plantilla de la página",
-  "marketWherePalette": "en los colores de cada pluma",
-  "marketWhereStickers": "en Más herramientas → Insertar sticker",
-  "marketHeroTitle": "Descubre y personaliza",
-  "marketHeroSubtitle": "Plantillas, paletas y stickers de la comunidad. Gratis y de licencia libre.",
-  "marketSearch": "Buscar paquetes",
-  "marketTitle": "Marketplace",
-  "marketOfflineCache": "Sin conexión: último catálogo descargado",
-  "marketOfflineBundled": "Sin conexión: paquetes incluidos en la app",
-  "marketAll": "Todo",
-  "marketTemplates": "Plantillas",
-  "marketPalettes": "Paletas",
-  "marketStickers": "Stickers",
-  "marketPalette": "Paleta",
-  "marketNoResults": "No hay paquetes que coincidan",
-  "marketRemove": "Quitar",
-  "marketInstall": "Instalar",
-  "marketUninstalled": "«{name}» desinstalado",
-  "@marketUninstalled": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "marketInstalled": "«{name}» instalado: {where}",
-  "@marketInstalled": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "where": {
-        "type": "String"
-      }
-    }
-  },
-  "marketInstallFailed": "No se pudo instalar «{name}»: {error}",
-  "@marketInstallFailed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "error": {
-        "type": "String"
-      }
-    }
-  },
+  "tplTemplates": "Plantillas",
   "createTplBlank": "Blanco",
   "createTplRuled": "Rayas",
   "createTplGrid": "Cuadrícula",
@@ -307,25 +251,8 @@
   "libDuplicate": "Duplicar",
   "libCoverAndColor": "Portada y color",
   "libTags": "Etiquetas",
-  "libSyncOff": "Dejar de sincronizar con Drive",
   "libMoveToTrash": "Mover a la papelera",
   "libNotebookOptions": "Opciones del cuaderno",
-  "libSyncWillSync": "«{title}» se sincronizará con Drive",
-  "@libSyncWillSync": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "libSyncStopped": "«{title}» ya no se sincroniza",
-  "@libSyncStopped": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "libDeleteBody": "Se enviará \"{title}\" a la papelera. Podrás recuperarlo desde ahí.",
   "@libDeleteBody": {
     "placeholders": {
@@ -372,7 +299,7 @@
       }
     }
   },
-  "libEmptyHint": "Crea un cuaderno nuevo o importa uno existente\\npara comenzar.",
+  "libEmptyHint": "Crea un cuaderno nuevo o importa uno existente para comenzar.",
   "noteRenameTitle": "Renombrar nota",
   "noteDeleteTitle": "Eliminar nota",
   "noteNew": "Nueva nota",
@@ -389,7 +316,6 @@
   "tplInfiniteHint": "Infinitas se alargan al escribir",
   "tplNormalSheet": "Hoja normal",
   "tplOwn": "Plantilla propia",
-  "tplFromMarket": "Del marketplace",
   "tplMine": "Mis plantillas",
   "tplSaveCurrent": "Guardar actual",
   "tplCustomize": "Personalizar",
@@ -756,42 +682,18 @@
   "ocrNoText": "No se reconoció texto en esta página",
   "ocrResultTitle": "Texto reconocido",
   "ocrCopied": "Texto copiado al portapapeles",
-  "edGoogleAccount": "Cuenta Google",
-  "edSyncedCloud": "Sincronizado con la nube",
-  "edRestoreCloud": "Restaurar desde la nube",
-  "edRestoreCloudHint": "Última versión (last-write-wins)",
-  "edDriveVersions": "Ver versiones en Drive",
-  "edUploadInklus": "Subir archivo .inklus",
-  "edSyncOnForNotebook": "Sync: activada para este cuaderno",
-  "edSyncOffForNotebook": "Sync: desactivada para este cuaderno",
-  "edSyncDisabledMsg": "Sync desactivada para este cuaderno",
-  "edSyncEnabledMsg": "Sync activada para este cuaderno",
-  "edNoteSynced": "Nota sincronizada con Google Drive",
-  "edPasswordHint": "Contraseña (dejar vacío si no está cifrado)",
-  "edNoCloudCopy": "Todavía no hay ninguna copia de esta nota en Google Drive",
-  "edNoteRestored": "Nota restaurada desde Google Drive",
-  "edIsFullBackup": "Ese archivo es un respaldo completo, no un cuaderno .inklus",
-  "edNoPassword": "Sin contraseña",
   "edNotebookTitle": "Título del cuaderno",
   "pdfUnsupported": "Importar PDF por ahora solo está disponible en Android/iOS",
   "pdfReadFailed": "No se pudo leer el PDF",
   "verRestoreTitle": "Restaurar versión",
   "verRestored": "Versión restaurada",
-  "verEncrypted": "Copia cifrada",
-  "verPasswordHint": "Contraseña de la copia",
-  "verDecrypt": "Descifrar",
   "inkUnsupported": "Reconocer escritura solo está disponible en Android e iOS",
   "edDeleteImage": "Eliminar imagen",
   "edExitPresent": "Salir de presentación",
   "edLaserOff": "Desactivar láser",
   "edGoToPage": "Ir a página",
   "edGo": "Ir",
-  "edNoStickers": "Aún no tienes stickers instalados.",
-  "edOpenMarket": "Abrir el marketplace",
-  "edSyncing": "Sincronizando…",
-  "edSyncToDrive": "Sincronizar con Google Drive",
-  "edSynced": "Sincronizado",
-  "edSyncError": "Error de sincronización",
+  "edNoStickers": "No tienes stickers.",
   "menuPagePng": "Página como imagen (PNG)",
   "menuPagePdf": "Página como PDF",
   "menuNotePdf": "Nota completa (PDF)",
@@ -814,8 +716,8 @@
   "menuOcrUnsupported": "OCR (solo Android/iOS)",
   "menuVersions": "Historial de versiones",
   "menuReminder": "Crear recordatorio",
-  "menuNightOff": "Desactivar modo nocturno",
-  "menuNightOn": "Modo nocturno de escritura",
+  "menuNightOff": "Página clara",
+  "menuNightOn": "Página oscura",
   "menuPresent": "Modo presentación",
   "menuHapticsOn": "Vibración al escribir: sí",
   "menuHapticsOff": "Vibración al escribir: no",
@@ -906,38 +808,6 @@
       }
     }
   },
-  "edSignInIncomplete": "No se completó el inicio de sesión. Detalle: {detail}",
-  "@edSignInIncomplete": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "uploadFailed": "Error al subir: {error}",
-  "@uploadFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "restoreFailed": "Error al restaurar: {error}",
-  "@restoreFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "edFileUploaded": "Archivo \"{name}\" subido a Google Drive",
-  "@edFileUploaded": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "pdfImported": "PDF importado: {count, plural, =1{1 página} other{{count} páginas}} para anotar",
   "@pdfImported": {
     "placeholders": {
@@ -954,7 +824,7 @@
       }
     }
   },
-  "verRestoreBody": "La nota volverá a como estaba el {date}.\\n\\nEl estado actual se guarda antes como una versión local, así que puedes deshacer la restauración desde este mismo historial.",
+  "verRestoreBody": "La nota volverá a como estaba el {date}.\n\nEl estado actual se guarda antes como una versión local, así que puedes deshacer la restauración desde este mismo historial.",
   "@verRestoreBody": {
     "placeholders": {
       "date": {
@@ -1075,8 +945,6 @@
   "verSubtitle": "Al restaurar, el estado actual se guarda antes",
   "verOnDevice": "En este dispositivo",
   "verNoLocal": "Aún no hay copias locales de esta nota.",
-  "verOnDrive": "En Google Drive",
-  "verNotUploaded": "Esta nota aún no se ha subido a Drive.",
   "smartThisWeek": "Esta semana",
   "smartNoTags": "Sin etiquetas",
   "smartOther": "Otro",
@@ -1092,7 +960,7 @@
   "onb1Body": "Apoya la mano sin miedo: Inklus reconoce el lápiz y descarta la palma. La goma del lápiz o el botón lateral borran.",
   "onb2Body": "Con el lápiz, un dedo desplaza la página y dos dedos acercan o alejan. Puedes volver a dibujar con el dedo desde la barra.",
   "onb3Body": "Toca una herramienta para usarla y tócala otra vez para ver sus opciones: grosor, color, borrador parcial, figuras…",
-  "onb4Body": "Todo se guarda en este dispositivo, sin cuentas ni anuncios. Si quieres, puedes hacer copia en tu Google Drive.",
+  "onb4Body": "Todo se guarda en este dispositivo, sin cuentas ni anuncios. Puedes exportar un respaldo completo cuando quieras.",
   "remEmptyBody": "Crea recordatorios vinculados a tus cuadernos para no olvidar nada.",
   "statsEmptyBody": "Empieza a escribir en tus cuadernos y tus estadísticas aparecerán aquí.",
   "remOverdue": " · vencido",
@@ -1133,14 +1001,6 @@
   "searchTitleMatch": "Título",
   "pgDuplicate": "Duplicar página",
   "pgDelete": "Eliminar página",
-  "verDriveFailed": "No se pudo consultar Drive: {error}",
-  "@verDriveFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "colorSemantics": "Color #{hex}",
   "@colorSemantics": {
     "placeholders": {
@@ -1152,29 +1012,9 @@
   "errNotInklus": "El archivo no es un cuaderno .inklus ni un respaldo de Inklus.",
   "errNotInklusFile": "No es un cuaderno .inklus válido",
   "errNotInklusV2": "No es un cuaderno .inklus v2 válido",
-  "errCatalogTooLarge": "Catálogo demasiado grande",
-  "errCatalogVersion": "Versión de catálogo no soportada: {version}",
-  "@errCatalogVersion": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
   "errOcrUnsupported": "OCR solo está disponible en Android e iOS.",
-  "errNotSignedIn": "Inicia sesión con Google primero.",
-  "errEncrypted": "La copia está cifrada: hace falta la contraseña",
-  "driveConfigBody": "Error de configuración de Google (clientConfigurationError).\\n\\nCausa probable: la SHA-1 de la firma de esta app no está registrada en Google Cloud Console para el paquete com.inklus.inklus.\\n\\nSolución:\\n1. Ve a Google Cloud Console → APIs y servicios → Credenciales\\n2. Crea o edita el ID de cliente OAuth de Android con el paquete com.inklus.inklus y la SHA-1 de tu firma\\n3. Habilita Google Sign-In en la pantalla de consentimiento\\n\\nError original: {details}",
-  "@driveConfigBody": {
-    "placeholders": {
-      "details": {
-        "type": "String"
-      }
-    }
-  },
   "noticeStylus": "Lápiz detectado: ahora el dedo desplaza la página (actívalo en la barra si quieres dibujar con el dedo)",
   "noticePageDeleted": "Página eliminada",
-  "noticeFileUploaded": "Archivo subido a Google Drive",
   "importBackupRestored": "Respaldo restaurado: {count, plural, =1{1 cuaderno} other{{count} cuadernos}}",
   "@importBackupRestored": {
     "placeholders": {
@@ -1202,43 +1042,12 @@
       }
     }
   },
-  "driveRestoreNone": "No hay copias de Inklus en tu Google Drive",
-  "driveRestoreUpToDate": "Todo está al día: nada que restaurar",
-  "driveRestoreUpdated": "{count, plural, =1{1 nota actualizada} other{{count} notas actualizadas}}",
-  "@driveRestoreUpdated": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "driveRestoreAdded": "{count, plural, =1{1 recuperada} other{{count} recuperadas}}",
-  "@driveRestoreAdded": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "driveRecovered": "Recuperado de Drive",
-  "packClassicName": "Cuadernos clásicos",
-  "packClassicDesc": "Rayado ancho y estrecho, cuadrícula de 5 mm, puntos y pentagrama.",
-  "packTechName": "Papel técnico",
-  "packTechDesc": "Cuadrícula fina tipo milimetrado y agenda por columnas, en tonos suaves.",
-  "packStudyName": "Paleta Estudio",
-  "packStudyDesc": "Tinta azul y negra, rojo de corrección, verde y naranja para destacar.",
-  "packPastelName": "Paleta Pastel",
-  "packPastelDesc": "Tonos suaves para apuntes bonitos y diagramas.",
-  "packEarthName": "Paleta Tierra",
-  "packEarthDesc": "Ocres, oliva y terracota, con buen contraste sobre papel.",
   "coverSimple": "Degradado",
   "coverClassic": "Clásico",
   "coverAurora": "Aurora",
   "coverWaves": "Olas",
   "geoTools": "Herramientas geométricas",
-  "geoInk": "Escritura",
   "geoPoint": "Punto",
-  "geoMove": "Mover punto",
   "geoLine": "Recta",
   "geoCircle": "Círculo",
   "geoPolygon": "Polígono regular",
@@ -1246,14 +1055,12 @@
   "geoIntersection": "Intersección",
   "geoRename": "Renombrar",
   "geoPlacePoint": "Coloca un punto",
-  "geoTapRename": "Toca un objeto para cambiarle el nombre",
-  "geoDrag": "Arrastra un punto libre",
   "geoSelectLine": "Selecciona una recta",
   "geoThrough": "Coloca el punto de paso",
   "geoSelectCurve": "Toca un cruce o selecciona dos objetos",
   "geoCrossing": "Selecciona la segunda recta, segmento o círculo",
   "geoCenter": "Coloca el centro",
-  "geoCircumference": "Coloca un punto en la circunferencia",
+  "geoCircumference": "Coloca un punto en la circunferencia o fija un radio",
   "geoVertexOne": "Coloca el primer vértice",
   "geoVertexTwo": "Coloca el segundo vértice",
   "geoName": "Renombrar objeto",

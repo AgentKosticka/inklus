@@ -2,6 +2,33 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+**Changed**
+- **Geometry lives in the toolbar.** The geometry button opens a geometry bar under the toolbar with every construction tool, the current colour and line style, polygon sides, the radius option and a close button. Tapping the button again opens the toolbox, which stays open while you pick a tool and adjust its style. A hint at the bottom says what the next tap does.
+- **Construction tools hand the page back to the pen** after one object, so writing simply continues; the geometry bar stays for the next object until you close it. Lock the tool ("Keep tool active") to build several objects in a row.
+- **One tool for existing objects.** "Select and edit" replaces Move point, Rename and Delete: drag a free point to move it, tap any object to rename, restyle or delete it.
+- **Points respond while you write.** With a pen tool active, drag a point with the pen or a finger to move it, or tap it for Rename, Style and Delete.
+- **Dark theme covers the page.** In the dark theme the page and its thumbnails are shown dark (inverted lightness, same hues). ⋮ → "Light page" / "Dark page" overrides it. Stored colours and exports do not change.
+- A finger that is not allowed to draw scrolls the page while a construction tool is active.
+
+**Added**
+- **Sketch to geometry**: lasso a rough figure and choose "To geometry". Corners become points, lines become segments and circles become circles. Letters written at the corners name the points, numbers beside a side set its length in centimetres and numbers in a corner set its angle. A triangle is drawn to its written measurements; when they do not settle its shape, Inklus asks before taking the rest from the sketch, and says so when no such triangle exists. "To ink" turns a selected construction back into pen strokes.
+- **More geometry tools** under "More tools": midpoint, perpendicular line, perpendicular bisector, angle bisector, tangents, ray, vector, segment with given length, polygon, polyline, circle through three points, compass, semicircle, circular arc, arc through three points, angle, angle with given size, show length or radius, reflect (in a point, a line or a circle), rotate, dilate and translate.
+- **Pin the tools you use**: the geometry bar shows your pinned tools. Pin or unpin any tool from "More tools" or by pressing and holding it in the toolbox.
+- **Circle by radius**: choose the centre, then "Radius" and type a length in centimetres, the same centimetres the ruler shows. The radius can be changed later from the circle's menu.
+- **Names for lines, segments, circles and polygons**, not only points.
+- **Names stay readable**: each name is placed where the fewest lines, circles and other names pass, and moves when the construction changes.
+
+**Removed**
+- The marketplace (template, palette and sticker catalog). Palettes and stickers installed by an earlier version keep working.
+- Google Drive backup and Google sign-in, together with the unused encrypted-backup format.
+- The pen cursor circle shown under a hovering pen.
+
+**Fixed**
+- "Next" and "Create notebook" were hard to read in the dark theme.
+- A line break shown as the characters `\n` in the empty library hint and the restore-version dialog.
+
 ## [2.1.0] — 2026-11-30
 
 - Draw a line or segment by tapping two points or dragging a preview into place. Pan and pinch with two fingers while a construction tool is active.

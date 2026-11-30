@@ -24,9 +24,6 @@ import 'package:inklus/l10n/l10n.dart';
 import 'package:inklus/models/stroke.dart';
 import 'package:inklus/models/template.dart';
 import 'package:inklus/services/storage_service.dart';
-import 'package:http/testing.dart';
-import 'package:inklus/services/marketplace/marketplace_service.dart';
-import 'package:inklus/ui/marketplace_screen.dart';
 import 'package:inklus/ui/note_list_screen.dart';
 import 'package:inklus/ui/settings_screen.dart';
 import 'package:inklus/ui/trash_screen.dart';
@@ -178,25 +175,6 @@ void main() {
       await tester.runAsync(c.flush);
     });
   }
-
-  testWidgets('marketplace', (tester) async {
-    tester.view.physicalSize = const Size(2560, 1600);
-    tester.view.devicePixelRatio = 2;
-    final offline = MarketplaceService(
-      client: MockClient((_) async => throw const SocketException('sin red')),
-      storage: StorageService.instance,
-    );
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: kLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: _shotLocale,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      home: MarketplaceScreen(service: offline),
-    ));
-    await settle(tester);
-    await shot(tester, 'marketplace');
-  });
 
   // --- Rest of screens and sheets (design system review) --- --- ---
   Future<void> app(WidgetTester tester, Widget home, {bool dark = false}) async {

@@ -16,9 +16,7 @@
 -dontwarn com.google.mlkit.vision.digitalink.recognition.japanese.**
 -dontwarn com.google.mlkit.vision.digitalink.recognition.korean.**
 
-# --- Google Sign-In ---
--keep class com.google.android.gms.auth.** { *; }
--keep class com.google.android.gms.common.** { *; }
+# ML Kit depende de Play Services (clases opcionales ausentes en algunos módulos).
 -dontwarn com.google.android.gms.**
 
 # --- Guava (dependencia transitiva de ML Kit / Play Services) ---
@@ -33,8 +31,7 @@
 -dontwarn sun.misc.Unsafe
 -dontwarn com.google.errorprone.annotations.**
 
-# Nota: googleapis, cryptography y pdf son paquetes Dart puros (no Java):
-# no necesitan reglas de R8.
+# Nota: pdf es un paquete Dart puro (no Java): no necesita reglas de R8.
 
 # --- WorkManager / Room ---
 # WorkManager arranca con androidx.startup y crea WorkDatabase_Impl por

@@ -105,6 +105,282 @@ abstract class AppLocalizations {
     Locale('pt'),
   ];
 
+  /// No description provided for @geoPinTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep in the geometry bar'**
+  String get geoPinTool;
+
+  /// No description provided for @geoPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold a tool to pin it to the geometry bar or unpin it.'**
+  String get geoPinHint;
+
+  /// No description provided for @geoRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate around point'**
+  String get geoRotate;
+
+  /// No description provided for @geoDilate.
+  ///
+  /// In en, this message translates to:
+  /// **'Dilate from point'**
+  String get geoDilate;
+
+  /// No description provided for @geoTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate by vector'**
+  String get geoTranslate;
+
+  /// No description provided for @geoCompass.
+  ///
+  /// In en, this message translates to:
+  /// **'Compass'**
+  String get geoCompass;
+
+  /// No description provided for @geoArc.
+  ///
+  /// In en, this message translates to:
+  /// **'Circular arc'**
+  String get geoArc;
+
+  /// No description provided for @geoArc3.
+  ///
+  /// In en, this message translates to:
+  /// **'Arc through three points'**
+  String get geoArc3;
+
+  /// No description provided for @geoVector.
+  ///
+  /// In en, this message translates to:
+  /// **'Vector'**
+  String get geoVector;
+
+  /// No description provided for @geoPolygonFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Polygon'**
+  String get geoPolygonFree;
+
+  /// No description provided for @geoPolyline.
+  ///
+  /// In en, this message translates to:
+  /// **'Polyline'**
+  String get geoPolyline;
+
+  /// No description provided for @geoFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Factor'**
+  String get geoFactor;
+
+  /// No description provided for @geoChainClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the next point; tap the first point to close'**
+  String get geoChainClose;
+
+  /// No description provided for @geoChainEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the next point; tap the last point again to finish'**
+  String get geoChainEnd;
+
+  /// No description provided for @geoPickMirror.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the mirror: a point, a line or a circle'**
+  String get geoPickMirror;
+
+  /// No description provided for @geoAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'More tools'**
+  String get geoAdvanced;
+
+  /// No description provided for @geoMidpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Midpoint'**
+  String get geoMidpoint;
+
+  /// No description provided for @geoPerpendicular.
+  ///
+  /// In en, this message translates to:
+  /// **'Perpendicular line'**
+  String get geoPerpendicular;
+
+  /// No description provided for @geoBisector.
+  ///
+  /// In en, this message translates to:
+  /// **'Perpendicular bisector'**
+  String get geoBisector;
+
+  /// No description provided for @geoAngleBisector.
+  ///
+  /// In en, this message translates to:
+  /// **'Angle bisector'**
+  String get geoAngleBisector;
+
+  /// No description provided for @geoTangent.
+  ///
+  /// In en, this message translates to:
+  /// **'Tangents'**
+  String get geoTangent;
+
+  /// No description provided for @geoRay.
+  ///
+  /// In en, this message translates to:
+  /// **'Ray'**
+  String get geoRay;
+
+  /// No description provided for @geoSegmentLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Segment with given length'**
+  String get geoSegmentLength;
+
+  /// No description provided for @geoCircle3.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle through three points'**
+  String get geoCircle3;
+
+  /// No description provided for @geoSemicircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Semicircle'**
+  String get geoSemicircle;
+
+  /// No description provided for @geoAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Angle'**
+  String get geoAngle;
+
+  /// No description provided for @geoAngleSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Angle with given size'**
+  String get geoAngleSize;
+
+  /// No description provided for @geoMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Show length or radius'**
+  String get geoMeasure;
+
+  /// No description provided for @geoReflect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reflect'**
+  String get geoReflect;
+
+  /// No description provided for @geoLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get geoLength;
+
+  /// No description provided for @geoPickPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap or place a point'**
+  String get geoPickPoint;
+
+  /// No description provided for @geoPickCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a circle'**
+  String get geoPickCircle;
+
+  /// No description provided for @geoPickMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a segment or a circle'**
+  String get geoPickMeasure;
+
+  /// No description provided for @geoNoTangent.
+  ///
+  /// In en, this message translates to:
+  /// **'The point is inside the circle, so it has no tangent.'**
+  String get geoNoTangent;
+
+  /// No description provided for @selToGeometry.
+  ///
+  /// In en, this message translates to:
+  /// **'To geometry'**
+  String get selToGeometry;
+
+  /// No description provided for @selToInk.
+  ///
+  /// In en, this message translates to:
+  /// **'To ink'**
+  String get selToInk;
+
+  /// No description provided for @sketchNoShape.
+  ///
+  /// In en, this message translates to:
+  /// **'No figure found in the selection.'**
+  String get sketchNoShape;
+
+  /// No description provided for @sketchGuessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough measurements'**
+  String get sketchGuessTitle;
+
+  /// No description provided for @sketchGuessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The measurements written on the triangle do not fix its shape. Take the missing ones from your sketch?'**
+  String get sketchGuessBody;
+
+  /// No description provided for @sketchGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my sketch'**
+  String get sketchGuess;
+
+  /// No description provided for @sketchImpossible.
+  ///
+  /// In en, this message translates to:
+  /// **'No triangle has these measurements.'**
+  String get sketchImpossible;
+
+  /// No description provided for @geoEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Select and edit'**
+  String get geoEdit;
+
+  /// No description provided for @geoEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a point to move it, tap an object for options'**
+  String get geoEditHint;
+
+  /// No description provided for @geoRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Radius'**
+  String get geoRadius;
+
+  /// No description provided for @geoKeepTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep tool active'**
+  String get geoKeepTool;
+
+  /// No description provided for @geoKeepToolHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, the pen returns after each object'**
+  String get geoKeepToolHint;
+
   /// No description provided for @geoStyle.
   ///
   /// In en, this message translates to:
@@ -134,18 +410,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Segment'**
   String get geoSegment;
-
-  /// No description provided for @geoTapDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap an object to delete it'**
-  String get geoTapDelete;
-
-  /// No description provided for @geoLasso.
-  ///
-  /// In en, this message translates to:
-  /// **'Lasso'**
-  String get geoLasso;
 
   /// No description provided for @geoKeepNames.
   ///
@@ -183,12 +447,6 @@ abstract class AppLocalizations {
   /// **'Share'**
   String get commonShare;
 
-  /// No description provided for @commonGotIt.
-  ///
-  /// In en, this message translates to:
-  /// **'Got it'**
-  String get commonGotIt;
-
   /// No description provided for @commonError.
   ///
   /// In en, this message translates to:
@@ -206,12 +464,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Inklus {version} · your notes are stored on this device'**
   String settingsSubtitle(String version);
-
-  /// No description provided for @settingsSectionDrive.
-  ///
-  /// In en, this message translates to:
-  /// **'Google Drive'**
-  String get settingsSectionDrive;
 
   /// No description provided for @settingsSectionAppearance.
   ///
@@ -441,132 +693,6 @@ abstract class AppLocalizations {
   /// **'System'**
   String get settingsThemeSystem;
 
-  /// No description provided for @driveConnected.
-  ///
-  /// In en, this message translates to:
-  /// **'Connected'**
-  String get driveConnected;
-
-  /// No description provided for @driveCloudCopy.
-  ///
-  /// In en, this message translates to:
-  /// **'Cloud backup'**
-  String get driveCloudCopy;
-
-  /// No description provided for @driveGoogleAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Google account'**
-  String get driveGoogleAccount;
-
-  /// No description provided for @driveOptionalPitch.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional: keep a copy of your notes in your Google Drive'**
-  String get driveOptionalPitch;
-
-  /// No description provided for @driveConnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect'**
-  String get driveConnect;
-
-  /// No description provided for @driveUploadNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Upload now'**
-  String get driveUploadNow;
-
-  /// No description provided for @driveUploadNowSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Uploads the notes of notebooks with sync enabled'**
-  String get driveUploadNowSubtitle;
-
-  /// No description provided for @driveRestore.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore from Drive'**
-  String get driveRestore;
-
-  /// No description provided for @driveRestoreSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Brings the newest versions and recovers notes missing on this device'**
-  String get driveRestoreSubtitle;
-
-  /// No description provided for @driveNoteVersions.
-  ///
-  /// In en, this message translates to:
-  /// **'Versions of a note'**
-  String get driveNoteVersions;
-
-  /// No description provided for @driveNoteVersionsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'In the editor: ⋮ → Version history'**
-  String get driveNoteVersionsSubtitle;
-
-  /// No description provided for @driveSwitchAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch account'**
-  String get driveSwitchAccount;
-
-  /// No description provided for @driveSignOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign out'**
-  String get driveSignOut;
-
-  /// No description provided for @driveAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Account'**
-  String get driveAccount;
-
-  /// No description provided for @driveConnectedAs.
-  ///
-  /// In en, this message translates to:
-  /// **'Connected as {email}'**
-  String driveConnectedAs(String email);
-
-  /// No description provided for @driveNotConfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'Google is not configured'**
-  String get driveNotConfigured;
-
-  /// No description provided for @driveSignOutQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign out?'**
-  String get driveSignOutQuestion;
-
-  /// No description provided for @driveSignOutBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Backups will stop being uploaded to Google Drive. Copies already in Drive are kept.'**
-  String get driveSignOutBody;
-
-  /// No description provided for @driveSignedOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed out'**
-  String get driveSignedOut;
-
-  /// No description provided for @driveUploaded.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No notebooks have sync enabled} =1{1 note uploaded to Drive} other{{count} notes uploaded to Drive}}'**
-  String driveUploaded(int count);
-
-  /// No description provided for @driveRestoreBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Notes on this device are only replaced if the Drive copy is newer. Notes missing here go back to their notebook (or to a new \"Recovered from Drive\" one).'**
-  String get driveRestoreBody;
-
   /// No description provided for @backupSaveTitle.
   ///
   /// In en, this message translates to:
@@ -578,66 +704,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backup saved'**
   String get backupSaved;
-
-  /// No description provided for @driveSignInIncomplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in did not complete'**
-  String get driveSignInIncomplete;
-
-  /// No description provided for @driveDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Details'**
-  String get driveDetails;
-
-  /// No description provided for @driveSignInHelpTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not sign in'**
-  String get driveSignInHelpTitle;
-
-  /// No description provided for @driveSignInHelpBody.
-  ///
-  /// In en, this message translates to:
-  /// **'If you just closed the account picker, nothing is wrong. If you chose an account and it did not connect, the app\'s signing key (SHA-1) is almost always not registered in Google Cloud for com.inklus.inklus.\n\nTechnical detail:\n{details}'**
-  String driveSignInHelpBody(String details);
-
-  /// No description provided for @driveNotebooksTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Notebooks that sync'**
-  String get driveNotebooksTitle;
-
-  /// No description provided for @driveNotebooksSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Each notebook is saved in Drive → Inklus → its own folder. Choose which ones.'**
-  String get driveNotebooksSubtitle;
-
-  /// No description provided for @driveNotebooksEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No notebooks yet.'**
-  String get driveNotebooksEmpty;
-
-  /// No description provided for @driveSyncMenu.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync with Drive'**
-  String get driveSyncMenu;
-
-  /// No description provided for @driveSyncEnabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync enabled'**
-  String get driveSyncEnabled;
-
-  /// No description provided for @driveSyncDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync disabled'**
-  String get driveSyncDisabled;
 
   /// No description provided for @textEditHint.
   ///
@@ -765,125 +831,11 @@ abstract class AppLocalizations {
   /// **'Page {n}'**
   String commonPageN(int n);
 
-  /// No description provided for @marketWhereTemplate.
-  ///
-  /// In en, this message translates to:
-  /// **'in the page\'s Template menu'**
-  String get marketWhereTemplate;
-
-  /// No description provided for @marketWherePalette.
-  ///
-  /// In en, this message translates to:
-  /// **'in each pen\'s colors'**
-  String get marketWherePalette;
-
-  /// No description provided for @marketWhereStickers.
-  ///
-  /// In en, this message translates to:
-  /// **'in More tools → Insert sticker'**
-  String get marketWhereStickers;
-
-  /// No description provided for @marketHeroTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Discover and customize'**
-  String get marketHeroTitle;
-
-  /// No description provided for @marketHeroSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Community templates, palettes and stickers. Free and openly licensed.'**
-  String get marketHeroSubtitle;
-
-  /// No description provided for @marketSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Search packs'**
-  String get marketSearch;
-
-  /// No description provided for @marketTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Marketplace'**
-  String get marketTitle;
-
-  /// No description provided for @marketOfflineCache.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline: showing the last downloaded catalog'**
-  String get marketOfflineCache;
-
-  /// No description provided for @marketOfflineBundled.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline: showing packs bundled with the app'**
-  String get marketOfflineBundled;
-
-  /// No description provided for @marketAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get marketAll;
-
-  /// No description provided for @marketTemplates.
+  /// No description provided for @tplTemplates.
   ///
   /// In en, this message translates to:
   /// **'Templates'**
-  String get marketTemplates;
-
-  /// No description provided for @marketPalettes.
-  ///
-  /// In en, this message translates to:
-  /// **'Palettes'**
-  String get marketPalettes;
-
-  /// No description provided for @marketStickers.
-  ///
-  /// In en, this message translates to:
-  /// **'Stickers'**
-  String get marketStickers;
-
-  /// No description provided for @marketPalette.
-  ///
-  /// In en, this message translates to:
-  /// **'Palette'**
-  String get marketPalette;
-
-  /// No description provided for @marketNoResults.
-  ///
-  /// In en, this message translates to:
-  /// **'No matching packs'**
-  String get marketNoResults;
-
-  /// No description provided for @marketRemove.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove'**
-  String get marketRemove;
-
-  /// No description provided for @marketInstall.
-  ///
-  /// In en, this message translates to:
-  /// **'Install'**
-  String get marketInstall;
-
-  /// No description provided for @marketUninstalled.
-  ///
-  /// In en, this message translates to:
-  /// **'“{name}” uninstalled'**
-  String marketUninstalled(String name);
-
-  /// No description provided for @marketInstalled.
-  ///
-  /// In en, this message translates to:
-  /// **'“{name}” installed: {where}'**
-  String marketInstalled(String name, String where);
-
-  /// No description provided for @marketInstallFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not install “{name}”: {error}'**
-  String marketInstallFailed(String name, String error);
+  String get tplTemplates;
 
   /// No description provided for @createTplBlank.
   ///
@@ -1323,12 +1275,6 @@ abstract class AppLocalizations {
   /// **'Tags'**
   String get libTags;
 
-  /// No description provided for @libSyncOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop syncing with Drive'**
-  String get libSyncOff;
-
   /// No description provided for @libMoveToTrash.
   ///
   /// In en, this message translates to:
@@ -1340,18 +1286,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notebook options'**
   String get libNotebookOptions;
-
-  /// No description provided for @libSyncWillSync.
-  ///
-  /// In en, this message translates to:
-  /// **'“{title}” will sync with Drive'**
-  String libSyncWillSync(String title);
-
-  /// No description provided for @libSyncStopped.
-  ///
-  /// In en, this message translates to:
-  /// **'“{title}” no longer syncs'**
-  String libSyncStopped(String title);
 
   /// No description provided for @libDeleteBody.
   ///
@@ -1386,7 +1320,7 @@ abstract class AppLocalizations {
   /// No description provided for @libEmptyHint.
   ///
   /// In en, this message translates to:
-  /// **'Create a new notebook or import an existing one\\nto get started.'**
+  /// **'Create a new notebook or import an existing one to get started.'**
   String get libEmptyHint;
 
   /// No description provided for @noteRenameTitle.
@@ -1484,12 +1418,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your own template'**
   String get tplOwn;
-
-  /// No description provided for @tplFromMarket.
-  ///
-  /// In en, this message translates to:
-  /// **'From the marketplace'**
-  String get tplFromMarket;
 
   /// No description provided for @tplMine.
   ///
@@ -2505,102 +2433,6 @@ abstract class AppLocalizations {
   /// **'Text copied to the clipboard'**
   String get ocrCopied;
 
-  /// No description provided for @edGoogleAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Google account'**
-  String get edGoogleAccount;
-
-  /// No description provided for @edSyncedCloud.
-  ///
-  /// In en, this message translates to:
-  /// **'Synced with the cloud'**
-  String get edSyncedCloud;
-
-  /// No description provided for @edRestoreCloud.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore from the cloud'**
-  String get edRestoreCloud;
-
-  /// No description provided for @edRestoreCloudHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest version (last-write-wins)'**
-  String get edRestoreCloudHint;
-
-  /// No description provided for @edDriveVersions.
-  ///
-  /// In en, this message translates to:
-  /// **'View versions in Drive'**
-  String get edDriveVersions;
-
-  /// No description provided for @edUploadInklus.
-  ///
-  /// In en, this message translates to:
-  /// **'Upload .inklus file'**
-  String get edUploadInklus;
-
-  /// No description provided for @edSyncOnForNotebook.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync: on for this notebook'**
-  String get edSyncOnForNotebook;
-
-  /// No description provided for @edSyncOffForNotebook.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync: off for this notebook'**
-  String get edSyncOffForNotebook;
-
-  /// No description provided for @edSyncDisabledMsg.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync turned off for this notebook'**
-  String get edSyncDisabledMsg;
-
-  /// No description provided for @edSyncEnabledMsg.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync turned on for this notebook'**
-  String get edSyncEnabledMsg;
-
-  /// No description provided for @edNoteSynced.
-  ///
-  /// In en, this message translates to:
-  /// **'Note synced with Google Drive'**
-  String get edNoteSynced;
-
-  /// No description provided for @edPasswordHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Password (leave empty if not encrypted)'**
-  String get edPasswordHint;
-
-  /// No description provided for @edNoCloudCopy.
-  ///
-  /// In en, this message translates to:
-  /// **'There is no copy of this note in Google Drive yet'**
-  String get edNoCloudCopy;
-
-  /// No description provided for @edNoteRestored.
-  ///
-  /// In en, this message translates to:
-  /// **'Note restored from Google Drive'**
-  String get edNoteRestored;
-
-  /// No description provided for @edIsFullBackup.
-  ///
-  /// In en, this message translates to:
-  /// **'That file is a full backup, not a .inklus notebook'**
-  String get edIsFullBackup;
-
-  /// No description provided for @edNoPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'No password'**
-  String get edNoPassword;
-
   /// No description provided for @edNotebookTitle.
   ///
   /// In en, this message translates to:
@@ -2630,24 +2462,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version restored'**
   String get verRestored;
-
-  /// No description provided for @verEncrypted.
-  ///
-  /// In en, this message translates to:
-  /// **'Encrypted copy'**
-  String get verEncrypted;
-
-  /// No description provided for @verPasswordHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy password'**
-  String get verPasswordHint;
-
-  /// No description provided for @verDecrypt.
-  ///
-  /// In en, this message translates to:
-  /// **'Decrypt'**
-  String get verDecrypt;
 
   /// No description provided for @inkUnsupported.
   ///
@@ -2688,38 +2502,8 @@ abstract class AppLocalizations {
   /// No description provided for @edNoStickers.
   ///
   /// In en, this message translates to:
-  /// **'You have no stickers installed yet.'**
+  /// **'You have no stickers.'**
   String get edNoStickers;
-
-  /// No description provided for @edOpenMarket.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the marketplace'**
-  String get edOpenMarket;
-
-  /// No description provided for @edSyncing.
-  ///
-  /// In en, this message translates to:
-  /// **'Syncing…'**
-  String get edSyncing;
-
-  /// No description provided for @edSyncToDrive.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync with Google Drive'**
-  String get edSyncToDrive;
-
-  /// No description provided for @edSynced.
-  ///
-  /// In en, this message translates to:
-  /// **'Synced'**
-  String get edSynced;
-
-  /// No description provided for @edSyncError.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync error'**
-  String get edSyncError;
 
   /// No description provided for @menuPagePng.
   ///
@@ -2856,13 +2640,13 @@ abstract class AppLocalizations {
   /// No description provided for @menuNightOff.
   ///
   /// In en, this message translates to:
-  /// **'Turn off night mode'**
+  /// **'Light page'**
   String get menuNightOff;
 
   /// No description provided for @menuNightOn.
   ///
   /// In en, this message translates to:
-  /// **'Writing night mode'**
+  /// **'Dark page'**
   String get menuNightOn;
 
   /// No description provided for @menuPresent.
@@ -3027,30 +2811,6 @@ abstract class AppLocalizations {
   /// **'Share error: {error}'**
   String shareFailed(String error);
 
-  /// No description provided for @edSignInIncomplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in did not complete. Detail: {detail}'**
-  String edSignInIncomplete(String detail);
-
-  /// No description provided for @uploadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Upload error: {error}'**
-  String uploadFailed(String error);
-
-  /// No description provided for @restoreFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore error: {error}'**
-  String restoreFailed(String error);
-
-  /// No description provided for @edFileUploaded.
-  ///
-  /// In en, this message translates to:
-  /// **'File \"{name}\" uploaded to Google Drive'**
-  String edFileUploaded(String name);
-
   /// No description provided for @pdfImported.
   ///
   /// In en, this message translates to:
@@ -3066,7 +2826,7 @@ abstract class AppLocalizations {
   /// No description provided for @verRestoreBody.
   ///
   /// In en, this message translates to:
-  /// **'The note will go back to how it was on {date}.\\n\\nThe current state is saved first as a local version, so you can undo the restore from this same history.'**
+  /// **'The note will go back to how it was on {date}.\n\nThe current state is saved first as a local version, so you can undo the restore from this same history.'**
   String verRestoreBody(String date);
 
   /// No description provided for @verRestoreFailed.
@@ -3351,18 +3111,6 @@ abstract class AppLocalizations {
   /// **'There are no local copies of this note yet.'**
   String get verNoLocal;
 
-  /// No description provided for @verOnDrive.
-  ///
-  /// In en, this message translates to:
-  /// **'On Google Drive'**
-  String get verOnDrive;
-
-  /// No description provided for @verNotUploaded.
-  ///
-  /// In en, this message translates to:
-  /// **'This note has not been uploaded to Drive yet.'**
-  String get verNotUploaded;
-
   /// No description provided for @smartThisWeek.
   ///
   /// In en, this message translates to:
@@ -3456,7 +3204,7 @@ abstract class AppLocalizations {
   /// No description provided for @onb4Body.
   ///
   /// In en, this message translates to:
-  /// **'Everything is saved on this device, with no accounts or ads. If you want, you can back up to your Google Drive.'**
+  /// **'Everything is saved on this device, with no accounts or ads. You can export a full backup whenever you want.'**
   String get onb4Body;
 
   /// No description provided for @remEmptyBody.
@@ -3537,12 +3285,6 @@ abstract class AppLocalizations {
   /// **'Delete page'**
   String get pgDelete;
 
-  /// No description provided for @verDriveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not query Drive: {error}'**
-  String verDriveFailed(String error);
-
   /// No description provided for @colorSemantics.
   ///
   /// In en, this message translates to:
@@ -3567,41 +3309,11 @@ abstract class AppLocalizations {
   /// **'Not a valid .inklus v2 notebook'**
   String get errNotInklusV2;
 
-  /// No description provided for @errCatalogTooLarge.
-  ///
-  /// In en, this message translates to:
-  /// **'Catalog is too large'**
-  String get errCatalogTooLarge;
-
-  /// No description provided for @errCatalogVersion.
-  ///
-  /// In en, this message translates to:
-  /// **'Unsupported catalog version: {version}'**
-  String errCatalogVersion(String version);
-
   /// No description provided for @errOcrUnsupported.
   ///
   /// In en, this message translates to:
   /// **'OCR is only available on Android and iOS.'**
   String get errOcrUnsupported;
-
-  /// No description provided for @errNotSignedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in with Google first.'**
-  String get errNotSignedIn;
-
-  /// No description provided for @errEncrypted.
-  ///
-  /// In en, this message translates to:
-  /// **'The copy is encrypted: a password is required'**
-  String get errEncrypted;
-
-  /// No description provided for @driveConfigBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Google configuration error (clientConfigurationError).\\n\\nLikely cause: this app\'s signing SHA-1 is not registered in Google Cloud Console for the package com.inklus.inklus.\\n\\nFix:\\n1. Go to Google Cloud Console → APIs & Services → Credentials\\n2. Create or edit the Android OAuth client ID with package com.inklus.inklus and your signing SHA-1\\n3. Enable Google Sign-In on the consent screen\\n\\nOriginal error: {details}'**
-  String driveConfigBody(String details);
 
   /// No description provided for @noticeStylus.
   ///
@@ -3614,12 +3326,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Page deleted'**
   String get noticePageDeleted;
-
-  /// No description provided for @noticeFileUploaded.
-  ///
-  /// In en, this message translates to:
-  /// **'File uploaded to Google Drive'**
-  String get noticeFileUploaded;
 
   /// No description provided for @importBackupRestored.
   ///
@@ -3638,96 +3344,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notebook \"{title}\" imported'**
   String importNotebookSimple(String title);
-
-  /// No description provided for @driveRestoreNone.
-  ///
-  /// In en, this message translates to:
-  /// **'There are no Inklus copies in your Google Drive'**
-  String get driveRestoreNone;
-
-  /// No description provided for @driveRestoreUpToDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything is up to date: nothing to restore'**
-  String get driveRestoreUpToDate;
-
-  /// No description provided for @driveRestoreUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 note updated} other{{count} notes updated}}'**
-  String driveRestoreUpdated(int count);
-
-  /// No description provided for @driveRestoreAdded.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 recovered} other{{count} recovered}}'**
-  String driveRestoreAdded(int count);
-
-  /// No description provided for @driveRecovered.
-  ///
-  /// In en, this message translates to:
-  /// **'Recovered from Drive'**
-  String get driveRecovered;
-
-  /// No description provided for @packClassicName.
-  ///
-  /// In en, this message translates to:
-  /// **'Classic notebooks'**
-  String get packClassicName;
-
-  /// No description provided for @packClassicDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Wide and narrow ruling, 5 mm grid, dots and staff.'**
-  String get packClassicDesc;
-
-  /// No description provided for @packTechName.
-  ///
-  /// In en, this message translates to:
-  /// **'Technical paper'**
-  String get packTechName;
-
-  /// No description provided for @packTechDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Fine graph-paper grid and column planner, in soft tones.'**
-  String get packTechDesc;
-
-  /// No description provided for @packStudyName.
-  ///
-  /// In en, this message translates to:
-  /// **'Study palette'**
-  String get packStudyName;
-
-  /// No description provided for @packStudyDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Blue and black ink, correction red, green and orange for emphasis.'**
-  String get packStudyDesc;
-
-  /// No description provided for @packPastelName.
-  ///
-  /// In en, this message translates to:
-  /// **'Pastel palette'**
-  String get packPastelName;
-
-  /// No description provided for @packPastelDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Soft tones for pretty notes and diagrams.'**
-  String get packPastelDesc;
-
-  /// No description provided for @packEarthName.
-  ///
-  /// In en, this message translates to:
-  /// **'Earth palette'**
-  String get packEarthName;
-
-  /// No description provided for @packEarthDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Ochres, olive and terracotta, with good contrast on paper.'**
-  String get packEarthDesc;
 
   /// No description provided for @coverSimple.
   ///
@@ -3759,23 +3375,11 @@ abstract class AppLocalizations {
   /// **'Geometry tools'**
   String get geoTools;
 
-  /// No description provided for @geoInk.
-  ///
-  /// In en, this message translates to:
-  /// **'Handwriting'**
-  String get geoInk;
-
   /// No description provided for @geoPoint.
   ///
   /// In en, this message translates to:
   /// **'Point'**
   String get geoPoint;
-
-  /// No description provided for @geoMove.
-  ///
-  /// In en, this message translates to:
-  /// **'Move point'**
-  String get geoMove;
 
   /// No description provided for @geoLine.
   ///
@@ -3819,18 +3423,6 @@ abstract class AppLocalizations {
   /// **'Place a point'**
   String get geoPlacePoint;
 
-  /// No description provided for @geoTapRename.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap an object to rename it'**
-  String get geoTapRename;
-
-  /// No description provided for @geoDrag.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag a free point'**
-  String get geoDrag;
-
   /// No description provided for @geoSelectLine.
   ///
   /// In en, this message translates to:
@@ -3864,7 +3456,7 @@ abstract class AppLocalizations {
   /// No description provided for @geoCircumference.
   ///
   /// In en, this message translates to:
-  /// **'Place a point on the circle'**
+  /// **'Place a point on the circle or set a radius'**
   String get geoCircumference;
 
   /// No description provided for @geoVertexOne.

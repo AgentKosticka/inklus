@@ -65,6 +65,60 @@ void main() {
     expect(c.page.geometry.last.trimEnd,isFalse);
   });
 
+  test('a circle with a typed radius grows with a lasso resize and survives copy and paste', () {
+    c.page.geometry = const [
+      Construction(GeoKind.point, position: Offset.zero, label: 'A'),
+      Construction(GeoKind.circle, a: 0, radius: 30),
+    ];
+    c.beginLasso(const Offset(-50,-50));
+    for (final p in const [Offset(50,-50),Offset(50,50),Offset(-50,50)]) {
+      c.addLassoPoint(p);
+    }
+    c.endLasso();
+    expect(c.selectionCount, 2);
+    c.transformSelectedStrokes(scaleFactor: 2, rotationAngle: 0.5, pivotPoint: Offset.zero);
+    expect(c.page.geometry[1].radius, closeTo(60, 1e-9));
+    c.copySelectedStrokes(renamePoints: true);
+    c.pasteStrokes();
+    expect(c.page.geometry, hasLength(4));
+    expect(c.page.geometry.last.radius, closeTo(60, 1e-9));
+    expect(c.page.geometry.last.a, 2);
+  });
+
+  test('strokes become geometry and geometry becomes strokes, each as one undo step', () {
+    draw(0, 100, 0);
+    draw(0, 100, 40);
+    final ink = List.of(c.page.strokes);
+    c.replaceStrokesWithGeometry([ink.first], const [
+      Construction(GeoKind.point, label: 'A'),
+      Construction(GeoKind.point, position: Offset(100, 0), label: 'B'),
+      Construction(GeoKind.segment, a: 0, b: 1),
+    ]);
+    expect(c.page.strokes, [ink.last]);
+    expect(c.page.geometry, hasLength(3));
+    c.replaceStrokesWithGeometry([ink.last], const [
+      Construction(GeoKind.point, position: Offset(0, 40), label: 'C'),
+      Construction(GeoKind.point, position: Offset(100, 40), label: 'D'),
+      Construction(GeoKind.segment, a: 0, b: 1),
+    ]);
+    expect(c.page.geometry.last.a, 3, reason: 'indices are shifted behind what was there');
+    expect(c.page.strokes, isEmpty);
+    c.undo();
+    expect(c.page.strokes, [ink.last]);
+    expect(c.page.geometry, hasLength(3));
+    c.redo();
+
+    c.selectAll();
+    c.convertSelectedGeometryToInk();
+    expect(c.page.geometry, isEmpty);
+    expect(c.page.strokes, hasLength(2));
+    expect(c.page.strokes.first.points.first.offset, Offset.zero);
+    expect(c.page.strokes.first.points.last.offset, const Offset(100, 0));
+    c.undo();
+    expect(c.page.geometry, hasLength(6));
+    expect(c.page.strokes, isEmpty);
+  });
+
   test('lasso copies handwriting and an independent diagram with either naming policy', () {
     c.page.geometry = const [
       Construction(GeoKind.point, position: Offset.zero, label: 'A'),

@@ -159,7 +159,7 @@ void main() {
         height: 10,
       ));
       await storage.saveNote(nb.id, note);
-      await storage.setSyncEnabled(nb.id, false);
+      await storage.setFavorite(nb.id, true);
 
       final zip = await storage.exportFullBackup();
 
@@ -172,7 +172,7 @@ void main() {
 
         final metas = await other.loadIndex();
         expect(metas.single.title, 'Física');
-        expect(metas.single.isSyncEnabled, isFalse);
+        expect(metas.single.favorite, isTrue);
 
         final restored = await other.loadNotebook(nb.id);
         expect(restored, isNotNull);
@@ -242,6 +242,19 @@ void main() {
 
       final metas = await storage.loadIndex();
       expect(metas.map((m) => m.id).toSet(), {a.id, b.id});
+    });
+
+    test('index entries written by 2.1.0 (with syncEnabled) still load', () {
+      final meta = NotebookMeta.fromJson({
+        'id': 'nb_1',
+        'title': 'Old',
+        'updatedAt': '2026-01-01T00:00:00.000',
+        'syncEnabled': false,
+        'fav': true,
+      });
+      expect(meta.title, 'Old');
+      expect(meta.favorite, isTrue);
+      expect(meta.toJson().containsKey('syncEnabled'), isFalse);
     });
 
     test('concurrently saved do not lose index inputs', () async {

@@ -10,7 +10,7 @@ import '../theme/tokens.dart';
 import '../widgets/custom_color_dialog.dart';
 import '../widgets/stroke_options_sheet.dart';
 import 'tool_visuals.dart';
-import '../../services/marketplace/marketplace_service.dart';
+import '../../services/legacy_packs.dart';
 import '../../l10n/l10n.dart';
 
 /// Options for a favorite pen or for the highlight: pen type, color, thickness and settings. The
@@ -231,9 +231,9 @@ class ColorGrid extends StatelessWidget {
             }),
           ],
         ),
-        // Fold paddles from the market place.
+        // Palettes installed by an earlier version of the app.
         FutureBuilder<List<({String name, List<Color> colors})>>(
-          future: MarketplaceService.instance.installedPalettes(),
+          future: LegacyPacks.instance.palettes(),
           builder: (context, snap) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

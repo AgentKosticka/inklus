@@ -20,7 +20,7 @@ Let Inklus ready for partners and make library, cover and bar of the editor feel
    - `CONTRIBUTING.md` (+ `.es.md`): situp, `flutter analyze` in 0, tests, conventional commits, branches, DCO (`Signed-off-by`without a), PR flow, how to translate.
    - `CODE_OF_CONDUCT.md` (contributor Covenant 2.1), `SECURITY.md` (private report via GitHub Security Advisories), `SUPPORT.md`, `GOVERNANCE.md` shortterm (main maintainer, how to decide), `CODEOWNERS`.
    - `.github/ISSUE_TEMPLATE/{bug,feature,translation}.yml` + `config.yml`, `.github/pull_request_template.md`, `dependabot.yml`.
-   - License: maintain GPL-3.0-or-later and document OFL sources (`third_party_licenses/`) and CC0 / CC-BY rule for the market place.
+   - License: maintain GPL-3.0-or-later and document OFL sources (`third_party_licenses/`).
 3. **Docs **: `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md` (tokens, IU rules, premium checklist), `docs/TRANSLATING.md`, `docs/RELEASING.md` (sign, tags, CHANGELOG, without secrets). `ROADMAP.md` a status + next rounds.
 
 ## Phase B — Data safety
@@ -44,7 +44,7 @@ Reutilizar `ui/theme/tokens.dart`, `inklus_colors.dart`, `ui/widgets/page_scaffo
 - Readms pt / fr / minimum or leave es / in and demand Community assistance at `docs/TRANSLATING.md`.
 
 ## Second round
-Ink latency (`getCoalescedEvents`, preset points, incremental active strap, pressure curve / calibration), divide `StorageService` (1606 l.) and `HomeScreen` (1783 l.); paper, loop, undo, painters with golds; PDF vector; complete accessibility; market place with real content.
+Ink latency (`getCoalescedEvents`, preset points, incremental active strap, pressure curve / calibration), divide `StorageService` (1606 l.) and `HomeScreen` (1783 l.); paper, loop, undo, painters with golds; PDF vector; complete accessibility.
 
 ## Verification
 - `flutter analyze` → 0 issues; `flutter test`; `flutter test integration_test -d linux`.
@@ -56,7 +56,7 @@ Ink latency (`getCoalescedEvents`, preset points, incremental active strap, pres
 # Appendix — October 14, 2026 audit findings
 
 ## Governance
-- There are: `LICENSE` (GPL-3.0), `CHANGELOG.md`, `ROADMAP.md`, `docs/{privacy,testing}.md`, `third_party_licenses/` (8 OFL), `marketplace/`, `.github/workflows/ci.yml`.
+- There are: `LICENSE` (GPL-3.0), `CHANGELOG.md`, `ROADMAP.md`, `docs/{privacy,testing}.md`, `third_party_licenses/` (8 OFL), `.github/workflows/ci.yml`.
 - Failed: CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUpport, GOVERNANCE, CODEOWNERS, issue / PR templates, dependent.
 - Seven old commitments (v1.1) have automatic trailer from an outside tool and are put as they are (do not rewrite history).
 - i18N (while listening): only is / in, 603 keys each, and they are now 5 languages with parity required by `test/l10n_test.dart`.
@@ -67,7 +67,7 @@ Ink latency (`getCoalescedEvents`, preset points, incremental active strap, pres
 3. Without `schemaVersion` by note.
 4. Ink: without `getCoalescedEvents` and preset points and pressures 0 / > 1 → 0.5, with no curve or tilt; `getStroke` recalculates the whole active frame (`world_painter.dart:466-476`); `CanvasPainter.shouldRepaint` create lists by call (`drawing_canvas.dart:230-241`).
 5. Archivos grandes: `home_screen.dart` 1783, `storage_service.dart` 1606, `canvas_controller.dart` 1544, `drawing_canvas.dart` 1273, `notebook_library.dart` 1195.
-6. No tests of: draft, loop, undo_stack, bucket_fill, stroke_engine, painters (without golds), Drive, OCR, PDF.
+6. No tests of: draft, loop, undo_stack, bucket_fill, stroke_engine, painters (without golds), OCR, PDF.
 7. Alone `flutter_lints`and export and export of ppg and pg `cupertino_icons` and `_discoveryapis_commons` and possibly unnecessary; only anything at `world_painter.dart:61`.
 
 ## Interface

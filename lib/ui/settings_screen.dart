@@ -7,9 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/update_service.dart';
 
 import '../constants.dart';
-import '../models/note.dart';
 import '../services/low_power_mode.dart';
-import '../services/drive_sync_service.dart';
 import '../services/app_errors.dart';
 import '../services/error_log.dart';
 import '../services/import_service.dart';
@@ -24,7 +22,7 @@ import 'widgets/dialogs.dart';
 import 'widgets/page_scaffold.dart';
 import 'writing_stats_screen.dart';
 
-/// App settings: Google Drive, looks, copies / files, tools and "about."
+/// App settings: looks, copies / files, tools and "about."
 class SettingsScreen extends StatefulWidget {
   /// It's preserved by compatibility and the topic's currently chosen with a clear / dark / system
   /// selector ([ThemeModeController]).
@@ -37,15 +35,8 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _sync = DriveSyncService.instance;
   final _storage = StorageService.instance;
   bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _sync.restoreSession();
-  }
 
   // ---------------------------------------------------------------------------
   // UI
@@ -60,14 +51,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       slivers: [
         SliverList.list(
           children: [
-            SectionLabel(context.l10n.settingsSectionDrive),
-            ListenableBuilder(listenable: _sync, builder: (context, _) => _driveCard()),
-            ListenableBuilder(
-              listenable: _sync,
-              builder: (context, _) => _sync.isSignedIn
-                  ? _SyncNotebooksCard(storage: _storage, sync: _sync)
-                  : const SizedBox.shrink(),
-            ),
             SectionLabel(context.l10n.settingsSectionAppearance),
             SectionCard(children: [
               _themeTile(),
@@ -187,74 +170,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _driveCard() {
-    final signedIn = _sync.isSignedIn;
-    return SectionCard(
-      children: [
-        SettingsTile(
-          icon: signedIn ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
-          accent: signedIn ? context.inklus.success : context.colors.onSurfaceVariant,
-          title: signedIn ? context.l10n.driveConnected : context.l10n.driveCloudCopy,
-          subtitle: signedIn
-              ? (_sync.email ?? context.l10n.driveGoogleAccount)
-              : context.l10n.driveOptionalPitch,
-          trailing: _busy
-              ? const SizedBox.square(
-                  dimension: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                )
-              : signedIn
-                  ? _accountMenu()
-                  : FilledButton.icon(
-                      onPressed: _signIn,
-                      icon: const Icon(Icons.login),
-                      label: Text(context.l10n.driveConnect),
-                    ),
-        ),
-        if (signedIn) ...[
-          SettingsTile(
-            icon: Icons.cloud_upload_outlined,
-            title: context.l10n.driveUploadNow,
-            subtitle: context.l10n.driveUploadNowSubtitle,
-            onTap: _busy ? null : _backupNow,
-          ),
-          SettingsTile(
-            icon: Icons.cloud_download_outlined,
-            title: context.l10n.driveRestore,
-            subtitle: context.l10n.driveRestoreSubtitle,
-            onTap: _busy ? null : _restoreFromDrive,
-          ),
-          SettingsTile(
-            icon: Icons.history,
-            title: context.l10n.driveNoteVersions,
-            subtitle: context.l10n.driveNoteVersionsSubtitle,
-            accent: context.colors.onSurfaceVariant,
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _accountMenu() => MenuAnchor(
-        menuChildren: [
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.switch_account_outlined),
-            onPressed: _switchAccount,
-            child: Text(context.l10n.driveSwitchAccount),
-          ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.logout),
-            onPressed: _signOut,
-            child: Text(context.l10n.driveSignOut),
-          ),
-        ],
-        builder: (context, menu, _) => IconButton(
-          tooltip: context.l10n.driveAccount,
-          icon: const Icon(Icons.more_vert),
-          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-        ),
-      );
-
   Widget _themeTile() => ValueListenableBuilder<ThemeMode>(
         valueListenable: ThemeModeController.mode,
         builder: (context, mode, _) => Padding(
@@ -306,130 +221,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _busy = true);
     try {
       await task();
-    } on GoogleConfigException catch (e) {
-      if (mounted) _showConfigErrorDialog(context.l10n.driveConfigBody(e.message));
     } catch (e) {
       if (mounted) _snack(userError(context.l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  Future<void> _signIn() => _run(() async {
-        _afterSignIn(await _sync.signIn());
-      });
-
-  Future<void> _switchAccount() => _run(() async {
-        _afterSignIn(await _sync.switchAccount());
-      });
-
-  /// Reg for result. If it did not connect, it offers technical details: Android reports
-  /// "cancelled" even if the bug is set (SHA-1).
-  void _afterSignIn(bool ok) {
-    if (!mounted) return;
-    final l10n = context.l10n;
-    if (ok) {
-      _snack(l10n.driveConnectedAs(_sync.email ?? ''));
-      return;
-    }
-    showSnack(
-      context,
-      l10n.driveSignInIncomplete,
-      action: SnackBarAction(
-          label: l10n.driveDetails,
-          onPressed: () => showDialog<void>(
-            context: context,
-            builder: (context) => AlertDialog(
-              icon: Icon(Icons.error_outline, color: context.inklus.warning, size: 40),
-              title: Text(l10n.driveSignInHelpTitle),
-              content: SingleChildScrollView(
-                child: SelectableText(
-                    l10n.driveSignInHelpBody(_sync.lastSignInIssue ?? '—')),
-              ),
-              actions: [
-                FilledButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(l10n.commonGotIt)),
-              ],
-            ),
-          ),
-        ),
-    );
-  }
-
-  void _showConfigErrorDialog(String message) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: Icon(Icons.error_outline, color: context.inklus.warning, size: 40),
-        title: Text(context.l10n.driveNotConfigured),
-        content: SingleChildScrollView(child: SelectableText(message)),
-        actions: [
-          FilledButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.commonGotIt)),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _signOut() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.driveSignOutQuestion),
-        content: Text(
-          context.l10n.driveSignOutBody,
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.driveSignOut)),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    await _sync.signOut();
-    if (mounted) _snack(context.l10n.driveSignedOut);
-  }
-
-  Future<void> _backupNow() => _run(() async {
-        final l10n = context.l10n;
-        var count = 0;
-        for (final meta in await _storage.loadIndex()) {
-          if (!meta.isSyncEnabled) continue;
-          final nb = await _storage.loadNotebook(meta.id);
-          for (final note in nb?.notes ?? const <Note>[]) {
-            await _sync.backupNote(
-              note,
-              notebookId: meta.id,
-              notebookTitle: meta.title,
-              promptForConsent: true,
-            );
-            count++;
-          }
-        }
-        _snack(l10n.driveUploaded(count));
-      });
-
-  Future<void> _restoreFromDrive() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(Icons.cloud_download_outlined),
-        title: Text(context.l10n.driveRestore),
-        content: Text(
-          context.l10n.driveRestoreBody,
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.commonRestore)),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    final l10n = context.l10n;
-    await _run(() async {
-      final result = await _sync.restoreLibrary(_storage, fallbackTitle: l10n.driveRecovered);
-      _snack(result.message(l10n));
-    });
   }
 
   Future<void> _import() async {
@@ -529,100 +325,5 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _snack(String msg) {
     if (!mounted) return;
     showSnack(context, msg);
-  }
-}
-
-/// List of notebooks with a synchronization switch each (`NotebookMeta.syncEnabled`). When
-/// activated, it goes up at the background.
-class _SyncNotebooksCard extends StatefulWidget {
-  const _SyncNotebooksCard({required this.storage, required this.sync});
-
-  final StorageService storage;
-  final DriveSyncService sync;
-
-  @override
-  State<_SyncNotebooksCard> createState() => _SyncNotebooksCardState();
-}
-
-class _SyncNotebooksCardState extends State<_SyncNotebooksCard> {
-  List<NotebookMeta>? _metas;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final metas = await widget.storage.loadIndex();
-    if (mounted) setState(() => _metas = metas);
-  }
-
-  Future<void> _toggle(NotebookMeta meta, bool enabled) async {
-    await widget.storage.setSyncEnabled(meta.id, enabled);
-    await _load();
-    if (!enabled) return;
-    // First up of the newly activated notebook (quiet: if consent lacks do nothing and local copies
-    // are already available).
-    final nb = await widget.storage.loadNotebook(meta.id);
-    for (final note in nb?.notes ?? const <Note>[]) {
-      try {
-        await widget.sync.backupNote(note, notebookId: meta.id, notebookTitle: meta.title);
-      } catch (e) {
-        debugPrint('Sync del cuaderno ${meta.id}: $e');
-        break;
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final metas = _metas;
-    final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionLabel(l10n.driveNotebooksTitle),
-        Padding(
-          padding: const EdgeInsets.only(bottom: Spacing.sm, left: Spacing.xs, right: Spacing.xs),
-          child: Text(l10n.driveNotebooksSubtitle, style: context.text.bodySmall),
-        ),
-        SectionCard(
-          children: [
-            if (metas == null)
-              const Padding(
-                padding: EdgeInsets.all(Spacing.lg),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (metas.isEmpty)
-              ListTile(title: Text(l10n.driveNotebooksEmpty))
-            else
-              for (final meta in metas)
-                SwitchListTile(
-                  secondary: ListenableBuilder(
-                    listenable: widget.sync,
-                    builder: (context, _) => _syncStatusIcon(
-                        context, meta.isSyncEnabled, widget.sync.statusFor(meta.id)),
-                  ),
-                  title: Text(meta.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(meta.isSyncEnabled ? l10n.driveSyncEnabled : l10n.driveSyncDisabled),
-                  value: meta.isSyncEnabled,
-                  onChanged: (v) => _toggle(meta, v),
-                ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _syncStatusIcon(BuildContext context, bool enabled, SyncStatus status) {
-    if (!enabled) return Icon(Icons.cloud_off_outlined, color: context.colors.outline);
-    return switch (status) {
-      SyncStatus.synced => Icon(Icons.cloud_done, color: context.inklus.success),
-      SyncStatus.syncing => const SizedBox.square(
-          dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
-      SyncStatus.error => Icon(Icons.sync_problem, color: context.inklus.danger),
-      _ => Icon(Icons.cloud_upload_outlined, color: context.colors.onSurfaceVariant),
-    };
   }
 }

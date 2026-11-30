@@ -13,6 +13,7 @@ import '../../logic/canvas_controller.dart';
 import '../../logic/palm_rejection.dart';
 import '../../logic/snap_guides.dart';
 import '../../logic/stroke_engine.dart';
+import '../theme/dark_page.dart';
 import '../../models/image_item.dart';
 import '../../models/page.dart';
 import '../../models/stroke.dart';
@@ -283,45 +284,6 @@ class ViewSnapshot {
 /// Reprints the step into progress, the draft cursor and the selection of images. It reprints at
 /// every frame without invalidating the confirmed layer.
 /// ---------------------------------------------------------------------------------------------------
-/// Pencil cursor floating: pen thickness circle (or draft) under the top, before touching. own
-/// layer: does not repaint the canvas.
-class HoverCursorPainter extends CustomPainter {
-  HoverCursorPainter(this.hover, this.controller) : super(repaint: hover);
-
-  final ValueNotifier<({Offset pos, bool eraser})?> hover;
-  final CanvasController controller;
-
-  static const _inkTools = {
-    ToolType.pen, ToolType.pencil, ToolType.highlighter, ToolType.calligraphy,
-    ToolType.brush, ToolType.marker, ToolType.spray, ToolType.eraser, ToolType.tape,
-  };
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final h = hover.value;
-    if (h == null) return;
-    final eraser = h.eraser || controller.tool == ToolType.eraser;
-    if (!eraser && !_inkTools.contains(controller.tool)) return;
-    final r = max(2.0, (eraser ? controller.eraserRadius : controller.toolSize / 2) * controller.scale);
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..color = eraser ? const Color(0x99000000) : controller.color.withValues(alpha: 0.8);
-    if (!eraser) {
-      canvas.drawCircle(h.pos, r, Paint()..color = controller.color.withValues(alpha: 0.25));
-    }
-    canvas.drawCircle(h.pos, r, ring);
-    if (eraser) {
-      canvas.drawCircle(h.pos, r + 1.5, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = const Color(0x99FFFFFF));
-    }
-  }
-
-  @override
-  bool shouldRepaint(HoverCursorPainter old) => false;
-}
 
 class ActiveLayerPainter extends CustomPainter {
   final CanvasController controller;
@@ -600,13 +562,20 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   @override
   void dispose() {
     _viewGesture.dispose();
-    _hover.dispose();
     _viewSnapshot.clear();
     super.dispose();
   }
 
   /// Palm Rejection (supported / close pencil, big contact).
   final PalmRejection _palm = PalmRejection();
+
+  /// Fingers currently on the page, on any layer.
+  final Set<int> _fingers = {};
+  final ValueNotifier<Set<int>> _fingersDown = ValueNotifier(const {});
+
+  void _fingerUp(int pointer) {
+    if (_fingers.remove(pointer)) _fingersDown.value = {..._fingers};
+  }
 
   /// Finger's knickers and clawks as a palm.
   final Set<int> _touchPointers = {};
@@ -658,7 +627,6 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   ({int pointer, Offset pos, DateTime at})? _tapStart;
 
   /// The pencil's point floating (coordinates of the vision) and if it would erase.
-  final _hover = ValueNotifier<({Offset pos, bool eraser})?>(null);
 
   @override
   Widget build(BuildContext context) {
@@ -689,12 +657,23 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
           ),
           // The text overlay is HERMANO of Listen.Otherwise, the touches at his bar / field would
           // also get to the canvas.
+          // Counts every finger on the page, whichever layer it landed on, so the geometry layer
+          // notices a second finger that went to the canvas (a pinch that began on a point).
+          child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (e) {
+            if (e.kind == PointerDeviceKind.touch) {
+              _fingers.add(e.pointer);
+              _fingersDown.value = {..._fingers};
+            }
+          },
+          onPointerUp: (e) => _fingerUp(e.pointer),
+          onPointerCancel: (e) => _fingerUp(e.pointer),
           child: Stack(
             fit: StackFit.expand,
             children: [
           MouseRegion(
           opaque: false,
-          onExit: (_) => _hover.value = null,
           child: Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: _onPointerDown,
@@ -734,7 +713,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                             imageCacheVersion: widget.imageService.cache.version,
                             scale: widget.controller.scale,
                             translate: widget.controller.translate,
-                            isDark: Theme.of(context).brightness == Brightness.dark,
+                            // The dark page inverts everything it paints, so it starts from the light desk.
+                            isDark: !widget.nightMode && Theme.of(context).brightness == Brightness.dark,
                           ),
                         );
                       },
@@ -757,17 +737,13 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
           ),      // GestureDetector
           ),      // Listener
           ),      // MouseRegion
-              IgnorePointer(
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: HoverCursorPainter(_hover, widget.controller),
-                ),
-              ),
               ListenableBuilder(listenable: widget.controller, builder: (_, _) => ConstructionTools(
-                key: ValueKey((widget.controller, widget.controller.toolRevision)), controller: widget.controller)),
+                key: ValueKey((widget.controller, widget.controller.toolRevision)), controller: widget.controller,
+                palm: _palm, fingersDown: _fingersDown)),
               ClipRect(child: TextEditOverlay(controller: widget.controller)),
             ],
           ),      // Stack
+          ),      // Listener
         ));
       },
     );
@@ -775,15 +751,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
 
   /// Reverse light by keeping tone (inverting + tone rotation 180 °): dark → white paper, light →
   /// black ink, red → red.
-  static const ColorFilter _nightModeFilter = ColorFilter.matrix(<double>[
-    0.574, -1.43, -0.144, 0, 255, //
-    -0.426, -0.43, -0.144, 0, 255, //
-    -0.426, -1.43, 0.856, 0, 255, //
-    0, 0, 0, 1, 0, //
-  ]);
-
   Widget _nightFilter(Widget child) => widget.nightMode
-      ? ColorFiltered(colorFilter: _nightModeFilter, child: child)
+      ? ColorFiltered(colorFilter: kDarkPageFilter, child: child)
       : child;
 
   /// Decodifies (once) the images of the page and template to be padded. At the end, it reprints.
@@ -812,9 +781,6 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     // the palm back up.
     if (!PalmRejection.isStylusKind(event.kind)) return;
     _palm.stylusHoverEvent();
-    final eraser = event.kind == PointerDeviceKind.invertedStylus ||
-        (event.buttons & (kPrimaryStylusButton | kSecondaryStylusButton)) != 0;
-    _hover.value = (pos: event.localPosition, eraser: eraser);
   }
 
   // Desk: wheel (shift) with ctrl zoom), trackpad gesture and central button dragged (move). Mouse
@@ -845,7 +811,6 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   }
 
   void _onPointerDown(PointerDownEvent event) {
-    _hover.value = null;
     final kind = event.kind;
     final c = widget.controller;
     if (kind == PointerDeviceKind.mouse && (event.buttons & kMiddleMouseButton) != 0) {

@@ -2,24 +2,21 @@
 import '../../l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/drive_sync_service.dart';
 import '../../services/version_history_service.dart';
 import '../../utils/date_utils.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../widgets/page_scaffold.dart';
 
-/// A note's single-sheet version story: copies ** local ** (with the note's opening / closing)
-/// and ** Google Drive's revisions ** (with each uploading).
+/// A note's version history in a single sheet: the local copies taken when the note is opened
+/// and closed.
 ///
-/// Returns the chosen version: a [NoteVersion] or [DriveRevision]The Drive Section only appears
-/// with [driveRevisions] (session initiated) and charged without blocking the place.
-Future<Object?> showVersionHistorySheet(
+/// Returns the chosen [NoteVersion], or null if the sheet is dismissed.
+Future<NoteVersion?> showVersionHistorySheet(
   BuildContext context, {
   required List<NoteVersion> local,
-  Future<List<DriveRevision>>? driveRevisions,
 }) {
-  return showModalBottomSheet<Object>(
+  return showModalBottomSheet<NoteVersion>(
     context: context,
     isScrollControlled: true,
     builder: (context) => DraggableScrollableSheet(
@@ -47,38 +44,6 @@ Future<Object?> showVersionHistorySheet(
                 sizeBytes: v.sizeBytes,
                 onTap: () => Navigator.pop(context, v),
               ),
-          if (driveRevisions != null) ...[
-            _Label(context.l10n.verOnDrive),
-            FutureBuilder<List<DriveRevision>>(
-              future: driveRevisions,
-              builder: (context, snap) {
-                if (snap.connectionState != ConnectionState.done) {
-                  return const Padding(
-                    padding: EdgeInsets.all(Spacing.lg),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snap.hasError) {
-                  return _Hint(context.l10n.verDriveFailed('${snap.error}'));
-                }
-                final revs = snap.data ?? const [];
-                if (revs.isEmpty) {
-                  return _Hint(context.l10n.verNotUploaded);
-                }
-                return Column(
-                  children: [
-                    for (final r in revs)
-                      _VersionTile(
-                        icon: Icons.cloud_outlined,
-                        date: r.modifiedTime,
-                        sizeBytes: r.sizeBytes,
-                        onTap: () => Navigator.pop(context, r),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
         ],
       ),
     ),

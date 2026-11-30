@@ -10,7 +10,6 @@ import '../../logic/canvas_controller.dart';
 import '../../models/template.dart';
 import '../../services/image_service.dart';
 import '../../services/template_library_service.dart';
-import '../../services/marketplace/marketplace_service.dart';
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'dialogs.dart';
@@ -101,7 +100,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
           children: [
             SheetHeader(
               icon: Icons.dashboard_customize_outlined,
-              title: context.l10n.marketTemplates,
+              title: context.l10n.tplTemplates,
               subtitle: context.l10n.tplInfiniteHint,
             ),
 
@@ -205,35 +204,6 @@ class _TemplateSheetState extends State<_TemplateSheet> {
                   onTap: _pickCustomTemplate,
                 ),
               ],
-            ),
-
-            // --- Templates installed from market place ---
-            FutureBuilder<List<({String name, PageTemplate template})>>(
-              future: MarketplaceService.instance.installedTemplates(),
-              builder: (context, snap) {
-                final list = snap.data ?? const [];
-                if (list.isEmpty) return const SizedBox.shrink();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: Spacing.lg),
-                    _SectionLabel(label: context.l10n.tplFromMarket),
-                    const SizedBox(height: Spacing.sm),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final t in list)
-                          ActionChip(
-                            avatar: const Icon(Icons.storefront_outlined, size: 18),
-                            label: Text(t.name),
-                            onPressed: () => _apply(t.template),
-                          ),
-                      ],
-                    ),
-                  ],
-                );
-              },
             ),
 
             // --- Mis plantillas guardadas ---

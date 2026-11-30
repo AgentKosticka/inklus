@@ -12,6 +12,152 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get geoPinTool => 'Garder dans la barre de géométrie';
+
+  @override
+  String get geoPinHint =>
+      'Appuyez longuement sur un outil pour l’épingler à la barre de géométrie ou l’en retirer.';
+
+  @override
+  String get geoRotate => 'Rotation autour d’un point';
+
+  @override
+  String get geoDilate => 'Homothétie';
+
+  @override
+  String get geoTranslate => 'Translation par un vecteur';
+
+  @override
+  String get geoCompass => 'Compas';
+
+  @override
+  String get geoArc => 'Arc de cercle';
+
+  @override
+  String get geoArc3 => 'Arc passant par trois points';
+
+  @override
+  String get geoVector => 'Vecteur';
+
+  @override
+  String get geoPolygonFree => 'Polygone';
+
+  @override
+  String get geoPolyline => 'Ligne brisée';
+
+  @override
+  String get geoFactor => 'Rapport';
+
+  @override
+  String get geoChainClose =>
+      'Touchez le point suivant ; touchez le premier pour fermer';
+
+  @override
+  String get geoChainEnd =>
+      'Touchez le point suivant ; touchez de nouveau le dernier pour terminer';
+
+  @override
+  String get geoPickMirror =>
+      'Sélectionnez le miroir : un point, une droite ou un cercle';
+
+  @override
+  String get geoAdvanced => 'Plus d’outils';
+
+  @override
+  String get geoMidpoint => 'Milieu';
+
+  @override
+  String get geoPerpendicular => 'Perpendiculaire';
+
+  @override
+  String get geoBisector => 'Médiatrice';
+
+  @override
+  String get geoAngleBisector => 'Bissectrice';
+
+  @override
+  String get geoTangent => 'Tangentes';
+
+  @override
+  String get geoRay => 'Demi-droite';
+
+  @override
+  String get geoSegmentLength => 'Segment de longueur donnée';
+
+  @override
+  String get geoCircle3 => 'Cercle passant par trois points';
+
+  @override
+  String get geoSemicircle => 'Demi-cercle';
+
+  @override
+  String get geoAngle => 'Angle';
+
+  @override
+  String get geoAngleSize => 'Angle de mesure donnée';
+
+  @override
+  String get geoMeasure => 'Afficher la longueur ou le rayon';
+
+  @override
+  String get geoReflect => 'Symétrie';
+
+  @override
+  String get geoLength => 'Longueur';
+
+  @override
+  String get geoPickPoint => 'Touchez ou placez un point';
+
+  @override
+  String get geoPickCircle => 'Sélectionnez un cercle';
+
+  @override
+  String get geoPickMeasure => 'Touchez un segment ou un cercle';
+
+  @override
+  String get geoNoTangent =>
+      'Le point est à l’intérieur du cercle : aucune tangente.';
+
+  @override
+  String get selToGeometry => 'En géométrie';
+
+  @override
+  String get selToInk => 'En encre';
+
+  @override
+  String get sketchNoShape => 'Aucune figure trouvée dans la sélection.';
+
+  @override
+  String get sketchGuessTitle => 'Mesures insuffisantes';
+
+  @override
+  String get sketchGuessBody =>
+      'Les mesures écrites sur le triangle ne fixent pas sa forme. Reprendre celles qui manquent de votre croquis ?';
+
+  @override
+  String get sketchGuess => 'Utiliser mon croquis';
+
+  @override
+  String get sketchImpossible => 'Aucun triangle n’a ces mesures.';
+
+  @override
+  String get geoEdit => 'Sélectionner et modifier';
+
+  @override
+  String get geoEditHint =>
+      'Faites glisser un point pour le déplacer, touchez un objet pour ses options';
+
+  @override
+  String get geoRadius => 'Rayon';
+
+  @override
+  String get geoKeepTool => 'Garder l’outil actif';
+
+  @override
+  String get geoKeepToolHint =>
+      'Désactivé, le stylo revient après chaque objet';
+
+  @override
   String get geoStyle => 'Style géométrique';
 
   @override
@@ -25,12 +171,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get geoSegment => 'Segment';
-
-  @override
-  String get geoTapDelete => 'Touchez un objet pour le supprimer';
-
-  @override
-  String get geoLasso => 'Lasso';
 
   @override
   String get geoKeepNames => 'Conserver les noms des points';
@@ -51,9 +191,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get commonShare => 'Partager';
 
   @override
-  String get commonGotIt => 'Compris';
-
-  @override
   String commonError(String error) {
     return 'Erreur : $error';
   }
@@ -65,9 +202,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String settingsSubtitle(String version) {
     return 'Inklus $version · vos notes sont stockées sur cet appareil';
   }
-
-  @override
-  String get settingsSectionDrive => 'Google Drive';
 
   @override
   String get settingsSectionAppearance => 'Apparence';
@@ -207,123 +341,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsThemeSystem => 'Système';
 
   @override
-  String get driveConnected => 'Connecté';
-
-  @override
-  String get driveCloudCopy => 'Sauvegarde dans le cloud';
-
-  @override
-  String get driveGoogleAccount => 'Compte Google';
-
-  @override
-  String get driveOptionalPitch =>
-      'Facultatif : gardez une copie de vos notes dans votre Google Drive';
-
-  @override
-  String get driveConnect => 'Se connecter';
-
-  @override
-  String get driveUploadNow => 'Envoyer maintenant';
-
-  @override
-  String get driveUploadNowSubtitle =>
-      'Envoie les notes des cahiers dont la synchronisation est activée';
-
-  @override
-  String get driveRestore => 'Restaurer depuis Drive';
-
-  @override
-  String get driveRestoreSubtitle =>
-      'Récupère les versions les plus récentes et les notes manquantes sur cet appareil';
-
-  @override
-  String get driveNoteVersions => 'Versions d’une note';
-
-  @override
-  String get driveNoteVersionsSubtitle =>
-      'Dans l’éditeur : ⋮ → Historique des versions';
-
-  @override
-  String get driveSwitchAccount => 'Changer de compte';
-
-  @override
-  String get driveSignOut => 'Se déconnecter';
-
-  @override
-  String get driveAccount => 'Compte';
-
-  @override
-  String driveConnectedAs(String email) {
-    return 'Connecté en tant que $email';
-  }
-
-  @override
-  String get driveNotConfigured => 'Google n’est pas configuré';
-
-  @override
-  String get driveSignOutQuestion => 'Se déconnecter ?';
-
-  @override
-  String get driveSignOutBody =>
-      'Les sauvegardes ne seront plus envoyées vers Google Drive. Les copies déjà présentes dans Drive sont conservées.';
-
-  @override
-  String get driveSignedOut => 'Déconnecté';
-
-  @override
-  String driveUploaded(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count notes envoyées vers Drive',
-      one: '1 note envoyée vers Drive',
-      zero: 'Aucun cahier n’a la synchronisation activée',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get driveRestoreBody =>
-      'Les notes de cet appareil ne sont remplacées que si la copie de Drive est plus récente. Les notes manquantes ici retournent dans leur cahier (ou dans un nouveau cahier « Récupéré depuis Drive »).';
-
-  @override
   String get backupSaveTitle => 'Enregistrer la sauvegarde Inklus';
 
   @override
   String get backupSaved => 'Sauvegarde enregistrée';
-
-  @override
-  String get driveSignInIncomplete => 'La connexion n’a pas abouti';
-
-  @override
-  String get driveDetails => 'Détails';
-
-  @override
-  String get driveSignInHelpTitle => 'Connexion impossible';
-
-  @override
-  String driveSignInHelpBody(String details) {
-    return 'Si vous venez de fermer le sélecteur de compte, tout va bien. Si vous avez choisi un compte et qu’il ne se connecte pas, c’est presque toujours que la clé de signature de l’appli (SHA-1) n’est pas enregistrée dans Google Cloud pour com.inklus.inklus.\n\nDétail technique :\n$details';
-  }
-
-  @override
-  String get driveNotebooksTitle => 'Cahiers synchronisés';
-
-  @override
-  String get driveNotebooksSubtitle =>
-      'Chaque cahier est enregistré dans Drive → Inklus → son propre dossier. Choisissez lesquels.';
-
-  @override
-  String get driveNotebooksEmpty => 'Aucun cahier pour le moment.';
-
-  @override
-  String get driveSyncMenu => 'Synchroniser avec Drive';
-
-  @override
-  String get driveSyncEnabled => 'Synchronisation activée';
-
-  @override
-  String get driveSyncDisabled => 'Synchronisation désactivée';
 
   @override
   String get textEditHint => 'Écrivez ici…';
@@ -391,74 +412,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get marketWhereTemplate => 'dans le menu Modèle de la page';
-
-  @override
-  String get marketWherePalette => 'dans les couleurs de chaque stylo';
-
-  @override
-  String get marketWhereStickers =>
-      'dans Plus d’outils → Insérer un autocollant';
-
-  @override
-  String get marketHeroTitle => 'Découvrez et personnalisez';
-
-  @override
-  String get marketHeroSubtitle =>
-      'Modèles, palettes et autocollants de la communauté. Gratuits et sous licence ouverte.';
-
-  @override
-  String get marketSearch => 'Rechercher des packs';
-
-  @override
-  String get marketTitle => 'Marketplace';
-
-  @override
-  String get marketOfflineCache =>
-      'Hors ligne : affichage du dernier catalogue téléchargé';
-
-  @override
-  String get marketOfflineBundled =>
-      'Hors ligne : affichage des packs inclus dans l’appli';
-
-  @override
-  String get marketAll => 'Tous';
-
-  @override
-  String get marketTemplates => 'Modèles';
-
-  @override
-  String get marketPalettes => 'Palettes';
-
-  @override
-  String get marketStickers => 'Autocollants';
-
-  @override
-  String get marketPalette => 'Palette';
-
-  @override
-  String get marketNoResults => 'Aucun pack correspondant';
-
-  @override
-  String get marketRemove => 'Retirer';
-
-  @override
-  String get marketInstall => 'Installer';
-
-  @override
-  String marketUninstalled(String name) {
-    return '« $name » désinstallé';
-  }
-
-  @override
-  String marketInstalled(String name, String where) {
-    return '« $name » installé : $where';
-  }
-
-  @override
-  String marketInstallFailed(String name, String error) {
-    return 'Impossible d’installer « $name » : $error';
-  }
+  String get tplTemplates => 'Modèles';
 
   @override
   String get createTplBlank => 'Vierge';
@@ -686,23 +640,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get libTags => 'Étiquettes';
 
   @override
-  String get libSyncOff => 'Arrêter la synchronisation avec Drive';
-
-  @override
   String get libMoveToTrash => 'Mettre à la corbeille';
 
   @override
   String get libNotebookOptions => 'Options du cahier';
-
-  @override
-  String libSyncWillSync(String title) {
-    return '« $title » sera synchronisé avec Drive';
-  }
-
-  @override
-  String libSyncStopped(String title) {
-    return '« $title » n’est plus synchronisé';
-  }
 
   @override
   String libDeleteBody(String title) {
@@ -737,7 +678,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get libEmptyHint =>
-      'Créez un nouveau cahier ou importez-en un existant\\npour commencer.';
+      'Créez un nouveau cahier ou importez-en un existant pour commencer.';
 
   @override
   String get noteRenameTitle => 'Renommer la note';
@@ -788,9 +729,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tplOwn => 'Votre propre modèle';
-
-  @override
-  String get tplFromMarket => 'Depuis le marketplace';
 
   @override
   String get tplMine => 'Mes modèles';
@@ -1392,58 +1330,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ocrCopied => 'Texte copié dans le presse-papiers';
 
   @override
-  String get edGoogleAccount => 'Compte Google';
-
-  @override
-  String get edSyncedCloud => 'Synchronisé avec le cloud';
-
-  @override
-  String get edRestoreCloud => 'Restaurer depuis le cloud';
-
-  @override
-  String get edRestoreCloudHint =>
-      'Dernière version (la dernière écriture l’emporte)';
-
-  @override
-  String get edDriveVersions => 'Voir les versions dans Drive';
-
-  @override
-  String get edUploadInklus => 'Envoyer le fichier .inklus';
-
-  @override
-  String get edSyncOnForNotebook => 'Synchronisation : activée pour ce cahier';
-
-  @override
-  String get edSyncOffForNotebook =>
-      'Synchronisation : désactivée pour ce cahier';
-
-  @override
-  String get edSyncDisabledMsg => 'Synchronisation désactivée pour ce cahier';
-
-  @override
-  String get edSyncEnabledMsg => 'Synchronisation activée pour ce cahier';
-
-  @override
-  String get edNoteSynced => 'Note synchronisée avec Google Drive';
-
-  @override
-  String get edPasswordHint => 'Mot de passe (laisser vide si non chiffré)';
-
-  @override
-  String get edNoCloudCopy =>
-      'Il n’y a pas encore de copie de cette note dans Google Drive';
-
-  @override
-  String get edNoteRestored => 'Note restaurée depuis Google Drive';
-
-  @override
-  String get edIsFullBackup =>
-      'Ce fichier est une sauvegarde complète, pas un cahier .inklus';
-
-  @override
-  String get edNoPassword => 'Sans mot de passe';
-
-  @override
   String get edNotebookTitle => 'Titre du cahier';
 
   @override
@@ -1458,15 +1344,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get verRestored => 'Version restaurée';
-
-  @override
-  String get verEncrypted => 'Copie chiffrée';
-
-  @override
-  String get verPasswordHint => 'Mot de passe de la copie';
-
-  @override
-  String get verDecrypt => 'Déchiffrer';
 
   @override
   String get inkUnsupported =>
@@ -1488,22 +1365,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get edGo => 'Aller';
 
   @override
-  String get edNoStickers => 'Vous n’avez encore aucun autocollant installé.';
-
-  @override
-  String get edOpenMarket => 'Ouvrir le marketplace';
-
-  @override
-  String get edSyncing => 'Synchronisation…';
-
-  @override
-  String get edSyncToDrive => 'Synchroniser avec Google Drive';
-
-  @override
-  String get edSynced => 'Synchronisé';
-
-  @override
-  String get edSyncError => 'Erreur de synchronisation';
+  String get edNoStickers => 'Vous n’avez aucun autocollant.';
 
   @override
   String get menuPagePng => 'Page en image (PNG)';
@@ -1574,10 +1436,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get menuReminder => 'Créer un rappel';
 
   @override
-  String get menuNightOff => 'Désactiver le mode nuit';
+  String get menuNightOff => 'Page claire';
 
   @override
-  String get menuNightOn => 'Mode nuit d’écriture';
+  String get menuNightOn => 'Page sombre';
 
   @override
   String get menuPresent => 'Mode présentation';
@@ -1680,26 +1542,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String edSignInIncomplete(String detail) {
-    return 'La connexion n’a pas abouti. Détail : $detail';
-  }
-
-  @override
-  String uploadFailed(String error) {
-    return 'Erreur d’envoi : $error';
-  }
-
-  @override
-  String restoreFailed(String error) {
-    return 'Erreur de restauration : $error';
-  }
-
-  @override
-  String edFileUploaded(String name) {
-    return 'Fichier « $name » envoyé vers Google Drive';
-  }
-
-  @override
   String pdfImported(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1717,7 +1559,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String verRestoreBody(String date) {
-    return 'La note reviendra à son état du $date.\\n\\nL’état actuel est d’abord enregistré comme version locale : vous pourrez donc annuler la restauration depuis ce même historique.';
+    return 'La note reviendra à son état du $date.\n\nL’état actuel est d’abord enregistré comme version locale : vous pourrez donc annuler la restauration depuis ce même historique.';
   }
 
   @override
@@ -1894,13 +1736,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Il n’y a pas encore de copies locales de cette note.';
 
   @override
-  String get verOnDrive => 'Sur Google Drive';
-
-  @override
-  String get verNotUploaded =>
-      'Cette note n’a pas encore été envoyée vers Drive.';
-
-  @override
   String get smartThisWeek => 'Cette semaine';
 
   @override
@@ -1950,7 +1785,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onb4Body =>
-      'Tout est enregistré sur cet appareil, sans compte ni publicité. Si vous le souhaitez, vous pouvez sauvegarder dans votre Google Drive.';
+      'Tout est enregistré sur cet appareil, sans compte ni publicité. Vous pouvez exporter une sauvegarde complète quand vous le souhaitez.';
 
   @override
   String get remEmptyBody =>
@@ -2013,11 +1848,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pgDelete => 'Supprimer la page';
 
   @override
-  String verDriveFailed(String error) {
-    return 'Impossible d’interroger Drive : $error';
-  }
-
-  @override
   String colorSemantics(String hex) {
     return 'Couleur #$hex';
   }
@@ -2033,28 +1863,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errNotInklusV2 => 'Cahier .inklus v2 non valide';
 
   @override
-  String get errCatalogTooLarge => 'Le catalogue est trop volumineux';
-
-  @override
-  String errCatalogVersion(String version) {
-    return 'Version de catalogue non prise en charge : $version';
-  }
-
-  @override
   String get errOcrUnsupported =>
       'L’OCR n’est disponible que sur Android et iOS.';
-
-  @override
-  String get errNotSignedIn => 'Connectez-vous d’abord avec Google.';
-
-  @override
-  String get errEncrypted =>
-      'La copie est chiffrée : un mot de passe est nécessaire';
-
-  @override
-  String driveConfigBody(String details) {
-    return 'Erreur de configuration Google (clientConfigurationError).\\n\\nCause probable : le SHA-1 de signature de cette appli n’est pas enregistré dans Google Cloud Console pour le paquet com.inklus.inklus.\\n\\nSolution :\\n1. Allez dans Google Cloud Console → API et services → Identifiants\\n2. Créez ou modifiez l’ID client OAuth Android avec le paquet com.inklus.inklus et votre SHA-1 de signature\\n3. Activez Google Sign-In sur l’écran de consentement\\n\\nErreur d’origine : $details';
-  }
 
   @override
   String get noticeStylus =>
@@ -2062,9 +1872,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noticePageDeleted => 'Page supprimée';
-
-  @override
-  String get noticeFileUploaded => 'Fichier envoyé vers Google Drive';
 
   @override
   String importBackupRestored(int count) {
@@ -2094,73 +1901,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get driveRestoreNone =>
-      'Il n’y a aucune copie d’Inklus dans votre Google Drive';
-
-  @override
-  String get driveRestoreUpToDate => 'Tout est à jour : rien à restaurer';
-
-  @override
-  String driveRestoreUpdated(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count notes mises à jour',
-      one: '1 note mise à jour',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String driveRestoreAdded(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count récupérées',
-      one: '1 récupérée',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get driveRecovered => 'Récupéré depuis Drive';
-
-  @override
-  String get packClassicName => 'Cahiers classiques';
-
-  @override
-  String get packClassicDesc =>
-      'Lignes larges et étroites, quadrillage de 5 mm, pointillés et portée.';
-
-  @override
-  String get packTechName => 'Papier technique';
-
-  @override
-  String get packTechDesc =>
-      'Fin quadrillage de papier millimétré et agenda en colonnes, en tons doux.';
-
-  @override
-  String get packStudyName => 'Palette d’étude';
-
-  @override
-  String get packStudyDesc =>
-      'Encre bleue et noire, rouge de correction, vert et orange pour souligner.';
-
-  @override
-  String get packPastelName => 'Palette pastel';
-
-  @override
-  String get packPastelDesc =>
-      'Tons doux pour de jolies notes et de beaux schémas.';
-
-  @override
-  String get packEarthName => 'Palette terre';
-
-  @override
-  String get packEarthDesc =>
-      'Ocres, olive et terre cuite, avec un bon contraste sur le papier.';
-
-  @override
   String get coverSimple => 'Dégradé';
 
   @override
@@ -2176,13 +1916,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoTools => 'Outils de géométrie';
 
   @override
-  String get geoInk => 'Écriture';
-
-  @override
   String get geoPoint => 'Point';
-
-  @override
-  String get geoMove => 'Déplacer un point';
 
   @override
   String get geoLine => 'Droite';
@@ -2206,12 +1940,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoPlacePoint => 'Placer un point';
 
   @override
-  String get geoTapRename => 'Touchez un objet pour le renommer';
-
-  @override
-  String get geoDrag => 'Déplacer un point libre';
-
-  @override
   String get geoSelectLine => 'Choisir une droite';
 
   @override
@@ -2229,7 +1957,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoCenter => 'Placer le centre';
 
   @override
-  String get geoCircumference => 'Placer un point sur le cercle';
+  String get geoCircumference =>
+      'Placez un point sur le cercle ou fixez un rayon';
 
   @override
   String get geoVertexOne => 'Placer le premier sommet';

@@ -26,8 +26,7 @@ class NoteVersion {
 /// History of ** local ** versions (offline, without account).
 ///
 /// Stretch compressed snapshots from each note at
-/// `<appSupport>/inklus/versions/<noteId>/<millis>.json.gz` and keeps [maxVersions] more recent. To
-/// complete (does not replace) revisions to Google Drive.
+/// `<appSupport>/inklus/versions/<noteId>/<millis>.json.gz` and keeps [maxVersions] more recent.
 class VersionHistoryService {
   VersionHistoryService({
     StorageService? storage,

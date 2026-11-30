@@ -9,6 +9,7 @@ import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../widgets/controller_selector.dart';
 import 'anchored_popover.dart';
+import 'geometry_popover.dart';
 import 'tool_popovers.dart';
 import 'tool_visuals.dart';
 import '../../l10n/l10n.dart';
@@ -31,7 +32,7 @@ class EditorToolbar extends StatelessWidget {
     required this.onEditTitle,
     required this.onInsertImage,
     required this.onTemplates,
-    required this.onInsertSticker,
+    this.onInsertSticker,
     required this.pagesOpen,
     required this.onTogglePages,
     required this.layersOpen,
@@ -45,13 +46,15 @@ class EditorToolbar extends StatelessWidget {
   final VoidCallback onEditTitle;
   final VoidCallback onInsertImage;
   final VoidCallback onTemplates;
-  final VoidCallback onInsertSticker;
+
+  /// Null hides the entry: only installs that still hold stickers from an earlier version have any.
+  final VoidCallback? onInsertSticker;
   final bool pagesOpen;
   final VoidCallback onTogglePages;
   final bool layersOpen;
   final VoidCallback onToggleLayers;
 
-  /// The actions of the right (cloud, menu) that build the screen.
+  /// The actions on the right (recording, menu) that the screen builds.
   final List<Widget> trailing;
 
   @override
@@ -148,7 +151,7 @@ class EditorToolbar extends StatelessWidget {
       _ToolbarButton(
         icon: ToolVisuals.icon(ToolType.lasso),
         label: ToolVisuals.label(context, ToolType.lasso),
-        selected: tool == ToolType.lasso,
+        selected: tool == ToolType.lasso && !canvas.geometryToolsActive,
         onTap: () => canvas.setTool(ToolType.lasso),
       ),
       _toolWithOptions(
@@ -173,6 +176,7 @@ class EditorToolbar extends StatelessWidget {
         selected: canvas.rulerEnabled,
         onTap: canvas.cycleRuler,
       ),
+      _geometryButton(context),
       _MoreToolsButton(
         canvas: canvas,
         presets: presets,
@@ -185,7 +189,8 @@ class EditorToolbar extends StatelessWidget {
   /// Favorite pen Slot / Highlights.
   Widget _penSlot(BuildContext context, int slot, ToolType currentTool) {
     final preset = presets.presetAt(slot);
-    final showing = presets.isShowing(slot, currentTool);
+    final showing =
+        presets.isShowing(slot, currentTool) && !canvas.geometryToolsActive;
     return Builder(
       builder: (anchor) => _ToolbarButton(
         icon: ToolVisuals.icon(preset.tool),
@@ -213,13 +218,38 @@ class EditorToolbar extends StatelessWidget {
     );
   }
 
+  /// Geometry: the first touch opens the geometry bar with the last construction tool, the second
+  /// opens the toolbox, like every other tool with options.
+  Widget _geometryButton(BuildContext context) {
+    final selected = canvas.geoBarOpen;
+    return Builder(
+      builder: (anchor) => _ToolbarButton(
+        icon: Icons.polyline_outlined,
+        label: context.l10n.geoTools,
+        selected: selected,
+        onTap: () {
+          if (selected && canvas.geometryToolsActive) {
+            showAnchoredPopover<void>(
+              context: context,
+              anchorContext: anchor,
+              width: 388,
+              builder: (_) => GeometryPopover(canvas: canvas),
+            );
+          } else {
+            canvas.setGeoTool(canvas.lastGeoTool);
+          }
+        },
+      ),
+    );
+  }
+
   /// Tool that, if already activated, opens its popover by touching it.
   Widget _toolWithOptions(
     BuildContext context,
     ToolType type,
     WidgetBuilder popover,
   ) {
-    final selected = canvas.tool == type;
+    final selected = canvas.tool == type && !canvas.geometryToolsActive;
     return Builder(
       builder: (anchor) => _ToolbarButton(
         icon: ToolVisuals.icon(type),
@@ -253,16 +283,17 @@ class _MoreToolsButton extends StatelessWidget {
   final CanvasController canvas;
   final PenPresetsController presets;
   final VoidCallback onTemplates;
-  final VoidCallback onInsertSticker;
+  final VoidCallback? onInsertSticker;
 
   @override
   Widget build(BuildContext context) {
     final extraSelected =
-        canvas.tool == ToolType.select ||
+        !canvas.geometryToolsActive &&
+        (canvas.tool == ToolType.select ||
         canvas.tool == ToolType.bucket ||
         canvas.tool == ToolType.tape ||
         canvas.laserMode ||
-        canvas.magnifierEnabled;
+        canvas.magnifierEnabled);
     return MenuAnchor(
       menuChildren: [
         MenuItemButton(
@@ -303,7 +334,8 @@ class _MoreToolsButton extends StatelessWidget {
             canvas.laserMode ? context.l10n.tbLaserOff : context.l10n.tbLaser,
           ),
         ),
-        MenuItemButton(
+        if (onInsertSticker != null)
+          MenuItemButton(
           leadingIcon: const Icon(Icons.emoji_emotions_outlined),
           onPressed: onInsertSticker,
           child: Text(context.l10n.tbInsertSticker),

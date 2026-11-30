@@ -8,6 +8,7 @@ import '../../constants.dart';
 import '../../logic/stroke_engine.dart';
 import '../../models/image_item.dart';
 import '../../models/page.dart';
+import '../../logic/geometry_labels.dart';
 import '../../models/construction.dart';
 import '../../models/stroke.dart';
 import '../../models/template.dart';
@@ -804,24 +805,53 @@ void _paintGeometry(Canvas canvas, List<Construction> nodes, Rect bounds) {
       path.lineTo(b.dx,b.dy);
     } else if (f.kind == GeoKind.circle) {
       path.addOval(Rect.fromCircle(center:f.p,radius:f.v.distance));
+    } else if (f.arc) {
+      final rect = Rect.fromCircle(center:f.p,radius:f.v.distance);
+      if (f.kind == GeoKind.angle) {
+        // A light wedge makes the measured angle readable where its legs are faint.
+        canvas.drawPath(
+          Path()..moveTo(f.p.dx,f.p.dy)..arcTo(rect,f.v.direction,f.sweep,false)..close(),
+          Paint()..color = Color(nodes[i].style.color).withValues(alpha: 0.14));
+      }
+      path.addArc(rect,f.v.direction,f.sweep);
     } else {
       path.addPolygon(f.polygonVertices(nodes[i].sides).toList(),true);
     }
     pen.color = Color(nodes[i].style.color);
     paintConstructionPath(canvas,path,pen,nodes[i].style.pattern);
+    if (nodes[i].kind == GeoKind.vector) {
+      final tip = f.p + f.v, back = f.v / f.v.distance * -11.0;
+      final wing = Offset(-back.dy, back.dx) * 0.42;
+      canvas.drawPath(
+        Path()..moveTo(tip.dx,tip.dy)..lineTo((tip+back+wing).dx,(tip+back+wing).dy)
+          ..lineTo((tip+back-wing).dx,(tip+back-wing).dy)..close(),
+        Paint()..color = pen.color);
+    }
   }
   pen.style = PaintingStyle.fill;
+  final labels = List<TextPainter?>.filled(nodes.length, null);
+  final rim = Paint()..color = kPaperColorLight;
   for (var i=0; i<figures.length; i++) {
     final f = figures[i];
     if (f == null) continue;
     pen.color = Color(nodes[i].style.color);
-    if (f.point) canvas.drawCircle(f.p,4,pen);
-    if (nodes[i].label.isEmpty) continue;
-    final anchor = f.point ? f.p : f.kind == GeoKind.circle ? f.p + Offset(0,-f.v.distance) : f.p + f.v * 0.5;
-    final label = TextPainter(text: TextSpan(text: nodes[i].label,
-      style: TextStyle(color: pen.color, fontSize: 16)),
+    if (f.point) {
+      // A thin paper-coloured rim keeps a point readable where several lines meet in it.
+      canvas.drawCircle(f.p, 5.5, rim);
+      canvas.drawCircle(f.p, 4, pen);
+    }
+    final text = geometryLabelText(nodes[i], f);
+    if (text.isEmpty) continue;
+    labels[i] = TextPainter(text: TextSpan(text: text,
+      style: TextStyle(color: pen.color, fontSize: 16, fontStyle: f.point ? null : FontStyle.italic)),
       textDirection: ui.TextDirection.ltr)..layout();
-    label.paint(canvas, anchor + const Offset(6,-21));
+  }
+  // Names sit where the construction leaves the most room; recomputed with the geometry.
+  final spots = layoutGeometryLabels(nodes, figures, [for (final l in labels) l?.size]);
+  for (var i=0; i<labels.length; i++) {
+    final label = labels[i];
+    if (label == null) continue;
+    label.paint(canvas, spots[i]!);
     label.dispose();
   }
 }

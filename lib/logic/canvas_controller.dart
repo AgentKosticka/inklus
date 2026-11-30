@@ -13,6 +13,7 @@ import '../models/id.dart';
 import '../models/flashcard.dart';
 import '../models/note.dart';
 import '../models/construction.dart';
+import 'sketch_to_geometry.dart';
 import '../models/image_item.dart';
 import '../models/page.dart';
 import '../models/stroke.dart';
@@ -78,7 +79,7 @@ class CanvasController extends _CanvasCore
     with _CanvasLayers, _CanvasView, _CanvasSelection {
   final StorageService _storage;
 
-  // ignore: prefer_final_fields (se reemplaza al restaurar desde la nube)
+  // ignore: prefer_final_fields (replaced when an earlier version is restored)
   Note _note;
   String _notebookId;
   int _pageIndex = 0;
@@ -215,10 +216,6 @@ class CanvasController extends _CanvasCore
   /// Filling and tipping (subtle vibration).
   bool _hapticEnabled = true;
   bool get hapticEnabled => _hapticEnabled;
-
-  /// Optional Callback invoked in each automatic storage. The IU uses it to replicate the Note at
-  /// Google Drive when you have a session.
-  Future<void> Function(Note note)? onRemoteSync;
 
   /// Callback called as an attempt to edit into a blocked layer.
   @override
@@ -469,13 +466,116 @@ class CanvasController extends _CanvasCore
   // Herramientas
   // ------------------------------------------------------------------
 
-  bool geometryToolsActive = false;
+  /// Geometry tool in use, or null while any ordinary tool (pen, eraser, lasso…) has the page.
+  GeoTool? _geoTool;
+  GeoTool? get geoTool => _geoTool;
+  bool get geometryToolsActive => _geoTool != null;
+
+  /// What the toolbar's geometry button re-opens.
+  GeoTool _lastGeoTool = GeoTool.segment;
+  GeoTool get lastGeoTool => _lastGeoTool;
+
+  /// Tools the user keeps in the geometry bar. Everything else lives in "More tools".
+  static const _prefGeoPinned = 'geo_pinned_tools';
+  Set<GeoTool> _geoPinned = {...GeoTool.basic};
+  List<GeoTool> get geoPinned => [
+    for (final t in GeoTool.values)
+      if (_geoPinned.contains(t)) t,
+  ];
+  bool isGeoPinned(GeoTool tool) => _geoPinned.contains(tool);
+
+  void toggleGeoPinned(GeoTool tool) {
+    _geoPinned = {..._geoPinned};
+    if (!_geoPinned.remove(tool)) _geoPinned.add(tool);
+    _notifyToolContext();
+    notifyListeners();
+    SharedPreferences.getInstance()
+        .then((p) => p.setStringList(_prefGeoPinned, [for (final t in geoPinned) t.name]))
+        .catchError((Object _) => false);
+  }
+
+  Future<void> _loadGeoPinned() async {
+    try {
+      final saved = (await SharedPreferences.getInstance()).getStringList(_prefGeoPinned);
+      if (saved == null || _disposed) return;
+      _geoPinned = {
+        for (final t in GeoTool.values)
+          if (saved.contains(t.name)) t,
+      };
+      _notifyToolContext();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Bumped whenever the geometry tool changes so half-finished constructions are dropped.
   int toolRevision = 0;
 
+  GeoStyle _geoStyle = const GeoStyle();
+  GeoStyle get geoStyle => _geoStyle;
+  int _geoSides = 3;
+  int get geoSides => _geoSides;
+
+  /// Off: a construction tool hands the page back to the pen once its object is finished, so
+  /// writing can simply continue. On: it stays until another tool is picked.
+  bool _geoKeepTool = false;
+  bool get geoKeepTool => _geoKeepTool;
+
+  /// The geometry bar (tools, quick settings, exit) is on screen. It stays while the pen has the
+  /// page back between two objects, so the next tool is one tap away, until it is closed.
+  bool _geoBarOpen = false;
+  bool get geoBarOpen => _geoBarOpen;
+
+  void closeGeometry() {
+    if (!_geoBarOpen && _geoTool == null) return;
+    _geoBarOpen = false;
+    if (_geoTool != null) toolRevision++;
+    _geoTool = null;
+    _notifyToolContext();
+    notifyListeners();
+  }
+
+  void setGeoTool(GeoTool? tool) {
+    if (_geoTool == tool && (tool == null || _geoBarOpen)) return;
+    if (tool != null) {
+      _geoBarOpen = true;
+      commitEditingText();
+      if (hasLassoSelection) clearLassoSelection();
+      _selectedImageId = null;
+      _lastGeoTool = tool;
+    }
+    _geoTool = tool;
+    toolRevision++;
+    _notifyToolContext();
+    notifyListeners();
+  }
+
+  void setGeoStyle(GeoStyle style) {
+    _geoStyle = style;
+    _notifyToolContext();
+    notifyListeners();
+  }
+
+  void setGeoSides(int sides) {
+    _geoSides = sides.clamp(3, 12);
+    _notifyToolContext();
+    notifyListeners();
+  }
+
+  void setGeoKeepTool(bool keep) {
+    _geoKeepTool = keep;
+    _notifyToolContext();
+    notifyListeners();
+  }
+
+  /// A construction tool finished its object.
+  void geometryObjectFinished() {
+    if (!_geoKeepTool && _geoTool != null && _geoTool != GeoTool.edit) setGeoTool(null);
+  }
+
   void setTool(ToolType tool) {
-    if (_tool == tool && !geometryToolsActive) return;
-    if (geometryToolsActive) toolRevision++;
-    geometryToolsActive = false;
+    if (_tool == tool && _geoTool == null) return;
+    if (_geoTool != null) toolRevision++;
+    _geoTool = null;
     if (tool == ToolType.eraser) _toolBeforeEraser = _tool;
     _tool = tool;
     _selectedImageId = null;
@@ -530,6 +630,7 @@ class CanvasController extends _CanvasCore
   }
 
   Future<void> _loadInputPrefs() async {
+    unawaited(_loadGeoPinned());
     try {
       final prefs = await SharedPreferences.getInstance();
       _fingerDrawingUserSet = prefs.getBool(_prefFingerDrawingUserSet) ?? false;
@@ -1803,16 +1904,10 @@ class CanvasController extends _CanvasCore
 
   void _scheduleSave() {
     _saveTimer?.cancel();
-    _saveTimer = Timer(kSaveDebounce, () async {
-      await saveNow();
-      // Replay to the cloud if IU registered a callback (session initiated). IU decides how often
-      // it actually goes up (own debounce).
-      final sync = onRemoteSync;
-      if (!_disposed && sync != null) unawaited(sync(_note));
-    });
+    _saveTimer = Timer(kSaveDebounce, saveNow);
   }
 
-  /// Replace the complete note (after restoring from the cloud).
+  /// Replace the complete note (after restoring an earlier version).
   void replaceNote(Note note, {String? notebookId}) {
     _note = note;
     if (notebookId != null) _notebookId = notebookId;
@@ -1823,8 +1918,7 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Switch to another note already saved (tab) ** without ** mark as modified: `updatedAt` He
-  /// decides who wins by synchronizing with Drive.
+  /// Switch to another note already saved (tab) without marking it as modified.
   void openNote(Note note) {
     _note = note;
     _pageIndex = 0;

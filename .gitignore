@@ -98,8 +98,6 @@ app.*.map.json
 # --- Google / Firebase ---
 # google-services.json contiene claves de API de Firebase
 **/google-services.json
-# google-sign-in web client ID (solo usar variable de entorno en CI)
-# El valor está en android/app/src/main/res/values/strings.xml
 
 # --- .env y variables de entorno ---
 .env

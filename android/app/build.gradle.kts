@@ -39,8 +39,7 @@ android {
     }
 
     defaultConfig {
-        // Do not change: Google's OAuth sign-In client is linked to this package (+ SHA-1 from the
-        // firm).
+        // Do not change: existing installs only update in place under this id.
         applicationId = "com.inklus.inklus"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.

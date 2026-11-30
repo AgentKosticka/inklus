@@ -18,11 +18,11 @@ Flutter 3.47 / Dart 3.13. Antes de tocar el lienzo lee [`docs/ARCHITECTURE.md`](
 
 ## Reglas básicas
 
-- **Offline-first.** Nada local puede depender de la red ni de una cuenta. Google Drive es un respaldo opcional.
+- **Offline-first.** Nada local puede depender de la red ni de una cuenta.
 - **La interfaz sigue el sistema de diseño**: colores, medidas y roles de texto salen del tema, nunca literales. Ver [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
 - **Todo texto visible va en los ARB** (`context.l10n.clave`). Ver [`docs/TRANSLATING.md`](docs/TRANSLATING.md).
 - **Comentarios del código en inglés** (`app_en.arb` es la fuente); la interfaz está disponible en varios idiomas.
-- **Nunca subas secretos** (`android/key.properties`, `*.jks`, `client_secret*.json`). La CI ejecuta un escaneo de secretos.
+- **Nunca subas secretos** (`android/key.properties`, `*.jks`). La CI ejecuta un escaneo de secretos.
 - Añade o actualiza tests cuando cambies lógica. Un arreglo de bug lleva su test de regresión.
 
 ## Flujo de trabajo

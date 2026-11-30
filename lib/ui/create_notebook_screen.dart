@@ -522,9 +522,8 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
                 children: [
                   Text(
                     context.l10n.createNext,
-                    style: context.text.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    // Inherits the button's own foreground, so it stays readable in both themes.
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(width: Spacing.sm),
                   const Icon(Icons.arrow_forward, size: 20),
@@ -750,9 +749,8 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
               ),
               child: Text(
                 context.l10n.createAction,
-                style: context.text.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                // Inherits the button's own foreground, so it stays readable in both themes.
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
           ),

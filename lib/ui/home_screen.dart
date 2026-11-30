@@ -16,7 +16,6 @@ import '../models/note.dart';
 import '../models/id.dart';
 import '../models/image_item.dart';
 import '../models/stroke.dart';
-import '../services/drive_sync_service.dart';
 import '../services/export_service.dart';
 import '../services/ocr_service.dart';
 import '../services/pdf_import_service.dart';
@@ -40,6 +39,7 @@ import 'editor/version_history_sheet.dart';
 import 'editor/editor_toolbar.dart';
 import 'editor/pages_panel.dart';
 import 'editor/selection_bar.dart';
+import 'theme/dark_page.dart';
 import 'theme/inklus_colors.dart';
 import 'theme/tokens.dart';
 import 'widgets/controller_selector.dart';
@@ -49,8 +49,7 @@ import 'widgets/search_sheet.dart';
 import 'widgets/template_picker_sheet.dart';
 import 'settings_screen.dart';
 import 'writing_stats_screen.dart';
-import '../services/marketplace/marketplace_service.dart';
-import 'marketplace_screen.dart';
+import '../services/legacy_packs.dart';
 import '../services/app_paths.dart';
 import '../l10n/l10n.dart';
 import '../services/app_errors.dart';
@@ -84,7 +83,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   AppLocalizations get _l10n => context.l10n;
   final StorageService _storage = StorageService.instance;
   final ImageService _imageService = ImageService();
-  final DriveSyncService _syncService = DriveSyncService.instance;
   final TemplateLibraryService _templateLibrary = TemplateLibraryService();
   final WritingStatsService _stats = WritingStatsService();
   final ReminderService _reminders = ReminderService();
@@ -93,7 +91,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final CanvasController _controller;
   /// Favorite pens (own color and thickness per pen, persistent).
   final PenPresetsController _presets = PenPresetsController();
-  bool _syncing = false;
   bool _layersSidebarOpen = false;
 
   /// Flow-end pate: closed by default (more canvas) and remembered.
@@ -226,9 +223,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       initial: widget.note,
       notebookId: widget.notebookId,
     );
-    // Automatic Drive response at each local saving (only if there's a session and the scope's
-    // already authorized and never shows IU). A8: Now each Note is synchronized individually (and
-    // not document).
     _controller.onNotice = (notice) {
       if (mounted) _snack(_noticeText(notice));
     };
@@ -243,18 +237,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             duration: const Duration(milliseconds: 1500));
       }
     };
-    // The local guarding occurs every ~ 600 ms and up to Drive with that frequency is a bad
-    // traffic. It's grouped: at best an up every [_remoteSyncDelay]and another after we leave the
-    // editor if something's been put to his care.
     _controller.onSaveError = (_) => _snack(_l10n.saveFailed);
-    _controller.onRemoteSync = (_) async {
-      _remoteSyncPending = true;
-      _remoteSyncTimer ??= Timer(_remoteSyncDelay, _runRemoteSync);
-    };
-    // Reporting of complete sync.
-    _syncService.onSyncComplete = _onSyncComplete;
-    _topBarListenable = Listenable.merge([_controller, _syncService]);
-    _loadSyncEnabled();
     _loadNightMode();
     _loadPagesPanelPref();
     if (widget.initialPage > 0) _controller.goToPage(widget.initialPage);
@@ -270,46 +253,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_versions.snapshot(widget.note));
   }
 
-  static const _remoteSyncDelay = Duration(seconds: 20);
-  Timer? _remoteSyncTimer;
-  bool _remoteSyncPending = false;
-  late final Listenable _topBarListenable;
-
-  void _onSyncComplete(SyncNotice notice) {
-    if (!mounted) return;
-    _snack(switch (notice) {
-      SyncNotice.fileUploaded => _l10n.noticeFileUploaded,
-      SyncNotice.noteSynced => _l10n.edNoteSynced,
-    });
-  }
-
   String _noticeText(ControllerNotice notice) => switch (notice) {
         ControllerNotice.stylusDetected => _l10n.noticeStylus,
         ControllerNotice.pageDeleted => _l10n.noticePageDeleted,
       };
-
-  /// Reg up to Drive if there's a session and the notebook has an active sync. Silent: local saved
-  /// currently protects data.
-  Future<void> _runRemoteSync() async {
-    _remoteSyncTimer?.cancel();
-    _remoteSyncTimer = null;
-    if (!_remoteSyncPending) return;
-    _remoteSyncPending = false;
-    if (!_syncService.isSignedIn) return;
-    try {
-      // Selective Sync: only up if the notebook has been enabled.
-      final metas = await _storage.loadIndex();
-      final meta = metas.where((m) => m.id == widget.notebookId).firstOrNull;
-      if (meta != null && !meta.isSyncEnabled) return;
-      await _syncService.backupNote(
-        _controller.note,
-        notebookId: widget.notebookId,
-        notebookTitle: meta?.title,
-      );
-    } catch (e) {
-      debugPrint('HomeScreen: sync automático falló: $e');
-    }
-  }
 
   CanvasController get _c => _controller;
 
@@ -727,238 +674,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Sync / Drive
-  // -------------------------------------------------------------------------
-
-  /// Button): login or display Drive menu.
-  Future<void> _syncPressed() async {
-    if (_syncing) return;
-
-    if (!_syncService.isSignedIn) {
-      await _signInAndBackup();
-      return;
-    }
-
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.account_circle),
-              title: Text(_syncService.email ?? context.l10n.edGoogleAccount),
-              subtitle: Text(context.l10n.edSyncedCloud),
-              dense: true,
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.cloud_upload_outlined),
-              title: Text(context.l10n.driveUploadNow),
-              onTap: () => Navigator.pop(context, 'upload'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.cloud_download_outlined),
-              title: Text(context.l10n.edRestoreCloud),
-              subtitle: Text(context.l10n.edRestoreCloudHint),
-              onTap: () => Navigator.pop(context, 'restore'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: Text(context.l10n.edDriveVersions),
-              onTap: () => Navigator.pop(context, 'versions'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.upload_file),
-              title: Text(context.l10n.edUploadInklus),
-              onTap: () => Navigator.pop(context, 'uploadFile'),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.sync),
-              title: Text(_syncEnabledForCurrent
-                  ? context.l10n.edSyncOnForNotebook
-                  : context.l10n.edSyncOffForNotebook),
-              onTap: () => Navigator.pop(context, 'toggleSync'),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.switch_account),
-              title: Text(context.l10n.driveSwitchAccount),
-              onTap: () => Navigator.pop(context, 'switchAccount'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.logout),
-              title: Text(context.l10n.driveSignOut),
-              onTap: () => Navigator.pop(context, 'signout'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || choice == null) return;
-    switch (choice) {
-      case 'upload':
-        await _backupNow();
-      case 'restore':
-        await _restoreFromCloud();
-      case 'versions':
-        await _showVersionHistory();
-      case 'uploadFile':
-        await _uploadInklusFile();
-      case 'toggleSync':
-        await _toggleSyncForCurrent();
-      case 'switchAccount':
-        await _switchAccount();
-      case 'signout':
-        await _syncService.signOut();
-        if (mounted) _snack(context.l10n.driveSignedOut);
-    }
-  }
-
-  bool _syncEnabledForCurrent = true;
-
-  Future<void> _loadSyncEnabled() async {
-    final metas = await _storage.loadIndex();
-    // A8: syncEnabled He's at his NotebookMetaThat's what I'm talking about.
-    final meta = metas.where((m) => m.id == widget.notebookId).firstOrNull;
-    if (meta != null && mounted) {
-      setState(() => _syncEnabledForCurrent = meta.isSyncEnabled);
-    }
-  }
-
-  Future<void> _toggleSyncForCurrent() async {
-    final currentEnabled = _syncEnabledForCurrent;
-    // A8: syncEnabled It's at the level of Notebook, but not Note.
-    await _storage.setSyncEnabled(widget.notebookId, !currentEnabled);
-    await _loadSyncEnabled();
-    if (mounted) {
-      _snack(currentEnabled
-          ? context.l10n.edSyncDisabledMsg
-          : context.l10n.edSyncEnabledMsg);
-    }
-  }
-
-  Future<void> _signInAndBackup() async {
-    setState(() => _syncing = true);
-    try {
-      final ok = await _syncService.signIn();
-      if (!ok) {
-        if (mounted) {
-          _snack(_l10n.edSignInIncomplete(_syncService.lastSignInIssue ?? '—'));
-        }
-        return;
-      }
-      if (mounted) _snack(_l10n.driveConnectedAs(_syncService.email ?? ''));
-      await _backupNow();
-    } catch (e) {
-      if (mounted) _snack('$e');
-    } finally {
-      if (mounted) setState(() => _syncing = false);
-    }
-  }
-
-  Future<void> _backupNow() async {
-    setState(() => _syncing = true);
-    try {
-      // A8: individual backup by Note (and not complete document).
-      final metas = await _storage.loadIndex();
-      final meta = metas.where((m) => m.id == widget.notebookId).firstOrNull;
-      await _syncService.backupNote(
-        _c.note,
-        notebookId: widget.notebookId,
-        notebookTitle: meta?.title,
-        promptForConsent: true,
-      );
-      if (mounted) _snack(context.l10n.edNoteSynced);
-    } catch (e) {
-      if (mounted) _snack(_l10n.uploadFailed('$e'));
-    } finally {
-      if (mounted) setState(() => _syncing = false);
-    }
-  }
-
-  Future<void> _restoreFromCloud() async {
-    setState(() => _syncing = true);
-    try {
-      // Ask for password if the user wants to decipher.
-      final password = await _promptPassword(
-        titulo: context.l10n.driveRestore,
-        hint: context.l10n.edPasswordHint,
-      );
-      // A8: restore individual by Note (and do not complete document).
-      final restored = await _syncService.restoreNote(
-        noteId: _c.note.id,
-        password: password?.isEmpty == true ? null : password,
-      );
-      if (!mounted) return;
-      if (restored == null) {
-        _snack(context.l10n.edNoCloudCopy);
-      } else {
-        _c.replaceNote(restored, notebookId: widget.notebookId);
-        // To persist with the restored note on local disc.
-        await _storage.saveNote(widget.notebookId, restored, touch: false);
-        _snack(_l10n.edNoteRestored);
-      }
-    } catch (e) {
-      if (mounted) _snack(_l10n.restoreFailed('$e'));
-    } finally {
-      if (mounted) setState(() => _syncing = false);
-    }
-  }
-
-  /// Loan .inklus manual file to Drive.
-  Future<void> _uploadInklusFile() async {
-    try {
-      final file = await ImportService.pickPlatformFile();
-      if (file == null) return;
-      final bytes = await file.xFile.readAsBytes();
-      if (await ImportService.detect(bytes) == ImportKind.fullBackup) {
-        _snack(_l10n.edIsFullBackup);
-        return;
-      }
-      // Android may have renamed it to .zip: at Drive always .inklu.es
-      final name = file.name.replaceFirst(RegExp(r'(\.inklus)?\.zip$'), '.inklus');
-      setState(() => _syncing = true);
-      await _syncService.uploadInklusFile(bytes, name, promptForConsent: true);
-      if (mounted) _snack(_l10n.edFileUploaded(name));
-    } catch (e) {
-      if (mounted) _snack(_l10n.uploadFailed('$e'));
-    } finally {
-      if (mounted) setState(() => _syncing = false);
-    }
-  }
-
-  Future<void> _switchAccount() async {
-    setState(() => _syncing = true);
-    try {
-      final ok = await _syncService.switchAccount();
-      if (ok && mounted) {
-        _snack(_l10n.driveConnectedAs(_syncService.email ?? ''));
-      }
-    } catch (e) {
-      if (mounted) _snack('$e');
-    } finally {
-      if (mounted) setState(() => _syncing = false);
-    }
-  }
-
-  /// Ask for a password to the user (for encryption / decipher).
-  Future<String?> _promptPassword({
-    required String titulo,
-    required String hint,
-  }) {
-    return showTextPrompt(
-      context,
-      title: titulo,
-      hint: hint,
-      obscure: true,
-      secondaryLabel: context.l10n.edNoPassword,
-      secondaryValue: '',
-    );
-  }
-
   Future<void> _editTitle() async {
     final result = await showTextPrompt(
       context,
@@ -1037,23 +752,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // --- Night write mode --- It only affects how the canvas (color filter) looks and how the colors
   // and export are saved do not change. It's remembered between sessions.
-  static const _nightModePref = 'night_writing_mode';
-  bool _nightMode = false;
+  bool get _nightMode => DarkPage.of(context);
+
+  /// Stickers only exist on installs that got them from an earlier version.
+  bool _hasStickers = false;
 
   Future<void> _loadNightMode() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final value = prefs.getBool(_nightModePref) ?? false;
-      if (mounted && value != _nightMode) setState(() => _nightMode = value);
+      final stickers = await LegacyPacks.instance.stickers();
+      if (mounted && stickers.isNotEmpty) setState(() => _hasStickers = true);
     } catch (_) {}
   }
 
   Future<void> _toggleNightMode() async {
-    setState(() => _nightMode = !_nightMode);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_nightModePref, _nightMode);
-    } catch (_) {}
+    final saved = DarkPage.toggle(context);
+    setState(() {});
+    await saved;
   }
 
   // --- Import PDF to score ---
@@ -1090,7 +804,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  // --- Version History (local + Google Drive revisions) ---
+  // --- Version History (local copies) ---
   Future<void> _showVersionHistory() async {
     await _controller.flush();
     final local = await _versions.list(_c.note.id);
@@ -1098,56 +812,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final chosen = await showVersionHistorySheet(
       context,
       local: local,
-      driveRevisions: _syncService.isSignedIn
-          ? _syncService.listRevisions(_c.note.id)
-          : null,
     );
     if (chosen == null || !mounted) return;
-    final date = switch (chosen) {
-      NoteVersion v => v.savedAt,
-      DriveRevision r => r.modifiedTime,
-      _ => DateTime.now(),
-    };
     final ok = await showConfirmDialog(
       context,
       title: context.l10n.verRestoreTitle,
-      message: _l10n.verRestoreBody(formatVersionDate(date)),
+      message: _l10n.verRestoreBody(formatVersionDate(chosen.savedAt)),
       confirmLabel: context.l10n.commonRestore,
     );
     if (!ok || !mounted) return;
     try {
       final restored = await runWithLoading(context, () async {
         await _versions.snapshot(_c.note, force: true);
-        return switch (chosen) {
-          NoteVersion v => _versions.load(v),
-          DriveRevision r => _downloadRevision(r),
-          _ => throw StateError('unknown version'),
-        };
+        return _versions.load(chosen);
       });
-      if (restored == null || !mounted) return;
+      if (!mounted) return;
       _c.replaceNote(restored, notebookId: widget.notebookId);
       await _controller.flush();
       _snack(_l10n.verRestored);
     } catch (e) {
       if (mounted) _snack(_l10n.verRestoreFailed('$e'));
-    }
-  }
-
-  /// Download a Drive review and if cipher, order the password (null if user cancels).
-  Future<Note?> _downloadRevision(DriveRevision r) async {
-    try {
-      return await _syncService.downloadRevision(r);
-    } on EncryptedBackupException {
-      if (!mounted) return null;
-      final password = await showTextPrompt(
-        context,
-        title: context.l10n.verEncrypted,
-        hint: context.l10n.verPasswordHint,
-        obscure: true,
-        confirmLabel: context.l10n.verDecrypt,
-      );
-      if (password == null || password.isEmpty) return null;
-      return _syncService.downloadRevision(r, password: password);
     }
   }
 
@@ -1301,13 +985,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final minutes = DateTime.now().difference(_sessionStart!).inMinutes;
       if (minutes > 0) _stats.recordActivity(minutes: minutes);
     }
-    // Filling up to Drive (complete in background).
-    if (_remoteSyncPending) unawaited(_runRemoteSync());
-    _remoteSyncTimer?.cancel();
-    // The service's a singleton: do not leave a reference to this State.
-    if (_syncService.onSyncComplete == _onSyncComplete) {
-      _syncService.onSyncComplete = null;
-    }
     _controller.bottomBarContextNotifier.removeListener(_syncPresets);
     _presets.dispose();
     // with () of the controller keeps the outstanding if _goBack He didn't.
@@ -1340,7 +1017,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     onEditTitle: _editTitle,
                     onInsertImage: _insertImages,
                     onTemplates: _openTemplates,
-                    onInsertSticker: _insertSticker,
+                    onInsertSticker: _hasStickers ? _insertSticker : null,
                     pagesOpen: _pagesOpen,
                     onTogglePages: () => _setPagesOpen(!_pagesOpen),
                     layersOpen: _layersSidebarOpen,
@@ -1348,7 +1025,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         setState(() => _layersSidebarOpen = !_layersSidebarOpen),
                     trailing: [
                       AudioButton(controller: controller),
-                      _buildCloudButton(),
                       // The menu shows states (marker, vibration): it's rebuilt only as they
                       // change.
                       ControllerSelector<CanvasController, (bool, bool)>(
@@ -1508,9 +1184,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _c.goToPage(n - 1);
   }
 
-  /// Inserts a sticker from the built-in package of the market place.
+  /// Inserts one of the stickers installed by an earlier version of the app.
   Future<void> _insertSticker() async {
-    final stickers = await MarketplaceService.instance.installedStickers();
+    final stickers = await LegacyPacks.instance.stickers();
     if (!mounted) return;
     final chosen = await showModalBottomSheet<String>(
       context: context,
@@ -1524,17 +1200,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     const Icon(Icons.emoji_emotions_outlined, size: 48),
                     const SizedBox(height: Spacing.md),
                     Text(context.l10n.edNoStickers),
-                    const SizedBox(height: Spacing.md),
-                    FilledButton.icon(
-                      icon: const Icon(Icons.storefront_outlined),
-                      label: Text(context.l10n.edOpenMarket),
-                      onPressed: () {
-                        Navigator.pop(context);
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const MarketplaceScreen()),
-                        );
-                      },
-                    ),
                   ],
                 ),
               )
@@ -1560,7 +1225,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     if (chosen == null) return;
     try {
-      // Copy to the photo folder (package can be uninstalled).
+      // Copy to the photo folder so the note does not depend on the original file.
       final localPath = await _imageService.importToApp(chosen);
       final img = await _imageService.decode(localPath);
       _imageService.cache[localPath] = img;
@@ -1589,44 +1254,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         imageService: _imageService,
         templateLibrary: _templateLibrary,
       );
-
-  /// ) Status of phone synchronization and access to Drive menu.
-  Widget _buildCloudButton() {
-    final controller = _c;
-    return ControllerSelector<Listenable, Object>(
-      listenable: _topBarListenable,
-      selector: (_) => (
-        _syncService.isSignedIn,
-        _syncService.statusFor(controller.note.id),
-        _syncing,
-      ),
-      builder: (context, _) {
-        final status = _syncService.statusFor(controller.note.id);
-        final scheme = context.colors;
-        final (IconData icon, Color? color, String tooltip) = _syncing
-            ? (Icons.sync, null, context.l10n.edSyncing)
-            : !_syncService.isSignedIn
-                ? (Icons.cloud_upload_outlined, null, context.l10n.edSyncToDrive)
-                : switch (status) {
-                    SyncStatus.synced => (Icons.cloud_done, scheme.primary, context.l10n.edSynced),
-                    SyncStatus.syncing => (Icons.sync, null, context.l10n.edSyncing),
-                    SyncStatus.error => (Icons.cloud_off, scheme.error, context.l10n.edSyncError),
-                    SyncStatus.disabled => (Icons.cloud_queue, scheme.outline, context.l10n.edSyncDisabledMsg),
-                    SyncStatus.pending => (Icons.cloud_upload_outlined, null, context.l10n.edSyncToDrive),
-                  };
-        return IconButton(
-          tooltip: tooltip,
-          icon: _syncing
-              ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(icon, color: color),
-          onPressed: _syncing ? null : _syncPressed,
-        );
-      },
-    );
-  }
 
   /// Menu been grouped into submenus (before: ~ 25 entries in a single list).
   Widget _buildMenuButton() {
@@ -1724,9 +1351,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Text(context.l10n.menuView),
         ),
         SubmenuButton(
-          leadingIcon: const Icon(Icons.backup_outlined),
+          leadingIcon: const Icon(Icons.storage_outlined),
           menuChildren: [
-            item('backup', Icons.backup_outlined, context.l10n.menuBackup),
+            item('backup', Icons.archive_outlined, context.l10n.menuBackup),
             item('restoreBackup', Icons.file_download_outlined, context.l10n.menuRestoreBackup),
           ],
           child: Text(context.l10n.menuData),

@@ -8,6 +8,7 @@ import '../../logic/canvas_controller.dart';
 import '../../models/page.dart';
 import '../../services/export_service.dart';
 import '../../services/image_service.dart';
+import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../widgets/dialogs.dart';
@@ -255,7 +256,7 @@ class _PagesPanelState extends State<PagesPanel> {
                               child: FutureBuilder<Uint8List>(
                                 future: _thumbFor(page),
                                 builder: (context, snap) => snap.hasData
-                                    ? Image.memory(snap.data!, fit: BoxFit.contain, gaplessPlayback: true)
+                                    ? DarkPageFilter(child: Image.memory(snap.data!, fit: BoxFit.contain, gaplessPlayback: true))
                                     : const SizedBox.expand(),
                               ),
                             ),

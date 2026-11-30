@@ -6,8 +6,7 @@ import 'id.dart';
 
 /// Full notebook: metadata and list of pages.
 ///
-/// It's the JSON's drive that's been serialised for local saving and, if the user login, for backup
-/// to Google Drive.
+/// This is the unit that is serialised to JSON for local saving and backup files.
 class Document {
   final String id;
   String title;

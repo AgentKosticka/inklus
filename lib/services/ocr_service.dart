@@ -180,6 +180,25 @@ class OcrService {
     }
   }
 
+  /// Reads a short piece of handwriting (a point name, a number) and returns the recogniser's
+  /// candidates, best first. Empty when recognition is unavailable or fails.
+  static Future<List<String>> recognizeInkCandidates(List<Stroke> strokes) async {
+    if (!isSupported || strokes.isEmpty) return const [];
+    if (!await ensureInkModel()) return const [];
+    final recognizer = ink.DigitalInkRecognizer(languageCode: _inkLanguageCode);
+    try {
+      final candidates = await recognizer.recognize(
+        ink.Ink()..strokes = _convertToInkStrokes(strokes),
+      );
+      return [for (final c in candidates) c.text];
+    } catch (e) {
+      debugPrint('OcrService.recognizeInkCandidates: $e');
+      return const [];
+    } finally {
+      unawaited(recognizer.close());
+    }
+  }
+
   /// It recognizes text from ALL the page using vector ink.
   ///
   /// Convenience method that takes a [Page] complete and clear all his strokes.

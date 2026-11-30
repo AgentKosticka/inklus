@@ -25,10 +25,6 @@ class NotebookMeta {
   /// Flow cover color (ARGB). null = without color.
   final int? colorValue;
 
-  /// If activated, the notebook will be synchronized with Google Drive. null = true by default (for
-  /// compatibility with old indexes).
-  final bool? syncEnabled;
-
   /// Loretta's labels.
   final List<String> tags;
 
@@ -46,21 +42,16 @@ class NotebookMeta {
     required this.title,
     required this.updatedAt,
     this.colorValue,
-    this.syncEnabled,
     this.coverStyle = 'simple',
     this.coverImagePath,
     this.favorite = false,
     List<String>? tags,
   })  : tags = tags ?? const [];
 
-  /// By default the synchronization is activated.
-  bool get isSyncEnabled => syncEnabled ?? true;
-
   NotebookMeta copyWith({
     String? title,
     DateTime? updatedAt,
     int? colorValue,
-    bool? syncEnabled,
     String? coverStyle,
     String? coverImagePath,
     bool clearCoverImage = false,
@@ -72,7 +63,6 @@ class NotebookMeta {
         title: title ?? this.title,
         updatedAt: updatedAt ?? this.updatedAt,
         colorValue: colorValue ?? this.colorValue,
-        syncEnabled: syncEnabled ?? this.syncEnabled,
         coverStyle: coverStyle ?? this.coverStyle,
         coverImagePath: clearCoverImage ? null : (coverImagePath ?? this.coverImagePath),
         tags: tags ?? this.tags,
@@ -86,7 +76,6 @@ class NotebookMeta {
             DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
                 DateTime.fromMillisecondsSinceEpoch(0),
         colorValue: (json['color'] as num?)?.toInt(),
-        syncEnabled: json['syncEnabled'] as bool?,
         coverStyle: json['coverStyle'] as String? ?? 'simple',
         coverImagePath: json['coverImagePath'] as String?,
         favorite: json['fav'] as bool? ?? false,
@@ -100,7 +89,6 @@ class NotebookMeta {
         'title': title,
         'updatedAt': updatedAt.toIso8601String(),
         if (colorValue != null) 'color': colorValue,
-        if (syncEnabled != null) 'syncEnabled': syncEnabled,
         if (coverStyle != 'simple') 'coverStyle': coverStyle,
         if (coverImagePath != null) 'coverImagePath': coverImagePath,
         if (tags.isNotEmpty) 'tags': tags,
@@ -115,7 +103,6 @@ class NotebookMeta {
 /// - `documents/<id>.json` The complete document (strokes, pages, etc.).
 ///
 /// It's the main saving buffer: with unexpected closures or shortcuts, the strokes are never lost.
-/// That's the same JSON that's replicated to Google Drive when there's an initial session.
 class StorageService {
   static const _indexName = 'index.json';
   static const _documentsFolder = 'documents';
@@ -549,16 +536,6 @@ class StorageService {
     return tags.toList()..sort();
   }
 
-  /// It activates or deactivates the synchronization of a notebook with Google Drive.
-  Future<void> setSyncEnabled(String id, bool enabled) async {
-    final base = await _baseDir();
-    await _updateIndex(base, (metas) {
-      final idx = metas.indexWhere((m) => m.id == id);
-      if (idx < 0) return;
-      metas[idx] = metas[idx].copyWith(syncEnabled: enabled);
-    });
-  }
-
   /// Fold / uncover a notebook as a favorite (only play the index).
   Future<void> setFavorite(String id, bool favorite) async {
     final base = await _baseDir();
@@ -651,7 +628,7 @@ class StorageService {
       () => writeAtomic(file, jsonEncode(notebook.toJson())),
     );
 
-    // Updating Index (concurrently) syncEnabled and its previous target).
+    // Updating Index (keeping the favorite flag it already had).
     await _updateIndex(base, (metas) {
       final prev = metas.where((m) => m.id == notebook.id).firstOrNull;
       metas.removeWhere((m) => m.id == notebook.id);
@@ -660,7 +637,6 @@ class StorageService {
         title: notebook.title,
         updatedAt: notebook.updatedAt,
         colorValue: notebook.colorValue,
-        syncEnabled: prev?.syncEnabled,
         favorite: prev?.favorite ?? false,
         coverStyle: notebook.coverStyle,
         coverImagePath: notebook.coverImagePath,
@@ -726,7 +702,6 @@ class StorageService {
         title: changed['title'] as String? ?? prev.title,
         updatedAt: touch ? DateTime.now() : prev.updatedAt,
         colorValue: (changed['color'] as num?)?.toInt(),
-        syncEnabled: prev.syncEnabled,
         favorite: prev.favorite,
         coverStyle: prev.coverStyle,
         coverImagePath: prev.coverImagePath,
@@ -895,9 +870,8 @@ class StorageService {
 
   /// Save a Note (update your file + updatedAt of the Notebook father).
   ///
-  /// with [touch] (local edition) the note goes to date "now" and without it his (restored copies
-  /// of Drive: otherwise they would appear more new than the original and gain the
-  /// last-write-wines).
+  /// with [touch] (local edition) the note goes to date "now" and without it his (restored copies:
+  /// otherwise they would appear more new than the original).
   Future<void> saveNote(String notebookId, Note note, {bool touch = true}) async {
     final base = await _baseDir();
     // Touch () Before write: The file should have been saved (last-write-awins and "Recent").
@@ -933,18 +907,6 @@ class StorageService {
       throw StateError('Notebook not found: $notebookId');
     }
     return note;
-  }
-
-  /// Save [note] as (retains its date) and adds it to [notebookId] To get Drive's notes back in his
-  /// notebook.
-  Future<void> attachNote(String notebookId, Note note) async {
-    await _saveNoteRaw(await _baseDir(), note);
-    await _editNotebook(notebookId, (json) {
-      final ids = _noteIdsOf(json);
-      if (ids.contains(note.id)) return false;
-      json['noteIds'] = [...ids, note.id];
-      return true;
-    }, touch: false);
   }
 
   /// Renews a note.
@@ -1255,7 +1217,7 @@ class StorageService {
     _notesFolder,
     _documentsFolder,
     'images',
-    'restored', // Images restored from .inklus archives or Drive.
+    'restored', // Images restored from .inklus archives.
     'pdf_imports',
     'templates',
     'trash',

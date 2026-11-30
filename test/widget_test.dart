@@ -453,19 +453,6 @@ void main() {
       expect(tags.length, 3); // Sin duplicados
     });
 
-    test('setSyncEnabled with a light and light light light', () async {
-      final nb = await storage.createNotebook(title: 'Sync');
-      await storage.setSyncEnabled(nb.id, false);
-      final metas = await storage.loadIndex();
-      final meta = metas.firstWhere((m) => m.id == nb.id);
-      expect(meta.isSyncEnabled, isFalse);
-
-      await storage.setSyncEnabled(nb.id, true);
-      final metas2 = await storage.loadIndex();
-      final meta2 = metas2.firstWhere((m) => m.id == nb.id);
-      expect(meta2.isSyncEnabled, isTrue);
-    });
-
     test('saveNote and updates the figure', () async {
       final nb = await storage.createNotebook(title: 'Test');
       final note = nb.notes.first;

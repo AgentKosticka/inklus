@@ -6,7 +6,6 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inklus/services/backup_crypto.dart';
 import 'package:inklus/services/import_service.dart';
 import 'package:inklus/services/inklus_format.dart';
 import 'package:inklus/services/storage_service.dart';
@@ -94,32 +93,5 @@ void main() {
       if (e is Error) bad.add('$c → ${e.runtimeType}');
     }
     expect(bad, isEmpty, reason: bad.join('\n'));
-  });
-
-  group('BackupCrypto', () {
-    test('Reject tampered and truncated encrypted backups',
-        () async {
-      final plain = Uint8List.fromList(utf8.encode('contenido secreto ñ 🔐' * 5));
-      final enc = await BackupCrypto.encrypt(plain, 'clave');
-      for (final i in [0, 15, 16, 27, 28, enc.length ~/ 2, enc.length - 17,
-          enc.length - 16, enc.length - 1]) {
-        final t = Uint8List.fromList(enc)..[i] ^= 0x01;
-        final e = await outcome(() => BackupCrypto.decrypt(t, 'clave'));
-        expect(e, isNotNull, reason: 'byte $i alterado se aceptó');
-      }
-      for (final n in [0, 10, 43, enc.length - 1]) {
-        final e = await outcome(
-            () => BackupCrypto.decrypt(enc.sublist(0, n), 'clave'));
-        expect(e, isNotNull, reason: 'truncado a $n se aceptó');
-      }
-    });
-
-    test('Use a fresh salt and nonce for each encryption',
-        () async {
-      final p = Uint8List.fromList([1, 2, 3]);
-      final a = await BackupCrypto.encrypt(p, 'k');
-      final b = await BackupCrypto.encrypt(p, 'k');
-      expect(a, isNot(b));
-    });
   });
 }

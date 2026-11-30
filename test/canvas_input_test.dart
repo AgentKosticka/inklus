@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inklus/constants.dart';
 import 'package:inklus/logic/canvas_controller.dart';
+import 'package:inklus/logic/ruler.dart';
 import 'package:inklus/logic/stroke_engine.dart';
 import 'package:inklus/models/flashcard.dart';
 import 'package:inklus/models/note.dart';
@@ -45,6 +46,10 @@ void main() {
     await tester.pump();
   }
 
+  /// Lets the "pen was just here" window of palm rejection run out.
+  Future<void> penAway(WidgetTester tester) =>
+      tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 450)));
+
   /// Cancel the autosaved pending (timer) saving for real.
   Future<void> finish(WidgetTester tester) =>
       tester.runAsync(c.flush);
@@ -61,16 +66,9 @@ void main() {
 
   testWidgets('drag previews a segment until release, then delete an endpoint and undo', (tester) async {
     await pumpCanvas(tester);
-    Future<void> choose(String name) async {
-      await tester.tap(find.byTooltip('Geometry tools'));
-      await tester.pumpAndSettle();
-      final item = find.text(name).last;
-      await tester.ensureVisible(item);
-      await tester.tap(item);
-      await tester.pumpAndSettle();
-    }
-
-    await choose('Segment');
+    c.setGeoKeepTool(true);
+    c.setGeoTool(GeoTool.segment);
+    await tester.pump();
     await tester.tap(find.byTooltip('Geometry style'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dashed'));
@@ -89,33 +87,284 @@ void main() {
     expect(saved.style.pattern,GeoPattern.dashed);
     expect(saved.style.color,0xFFB3261E);
     expect(c.page.geometry, hasLength(3));
-    await choose('Delete');
-    final eraser = await tester.startGesture(const Offset(120,160),kind: PointerDeviceKind.stylus);
-    await eraser.up();
+    expect(c.geoTool, GeoTool.segment, reason: 'a pinned tool stays');
+    c.setGeoTool(GeoTool.edit);
     await tester.pump();
+    final tapPoint = await tester.startGesture(const Offset(120,160),kind: PointerDeviceKind.stylus);
+    await tapPoint.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
     expect(c.page.geometry, hasLength(1));
     expect(c.page.geometry.single.label, 'B');
     c.undo();
     expect(c.page.geometry, hasLength(3));
     c.setTool(ToolType.pen);
     await tester.pump();
+    expect(c.geoTool, isNull);
     await drag(tester,const Offset(150,300),PointerDeviceKind.stylus);
     expect(c.page.strokes, hasLength(1));
     await finish(tester);
   });
 
+  testWidgets('a construction tool hands the page back to the pen after one object', (tester) async {
+    await pumpCanvas(tester);
+    c.setGeoTool(GeoTool.segment);
+    await tester.pump();
+    final pen = await tester.startGesture(const Offset(120,160),kind: PointerDeviceKind.stylus);
+    await pen.moveTo(const Offset(240,200));
+    await pen.up();
+    await tester.pump();
+    expect(c.page.geometry, hasLength(3));
+    expect(c.geoTool, isNull);
+    await drag(tester,const Offset(150,300),PointerDeviceKind.stylus);
+    expect(c.page.strokes, hasLength(1), reason: 'writing continues without closing anything');
+    expect(c.page.geometry, hasLength(3));
+    // The geometry bar stays for the next object: one tap arms a tool, the cross puts it away.
+    expect(c.geoBarOpen, isTrue);
+    await tester.tap(find.byTooltip('Circle'));
+    await tester.pump();
+    expect(c.geoTool, GeoTool.circle);
+    expect(find.byTooltip('Polygon sides: 4'), findsNothing);
+    await tester.tap(find.byTooltip('Regular polygon'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Polygon sides: 4'));
+    await tester.pump();
+    expect(c.geoSides, 4);
+    await tester.tap(find.byTooltip('Return to handwriting'));
+    await tester.pump();
+    expect(c.geoTool, isNull);
+    expect(c.geoBarOpen, isFalse);
+    expect(find.byTooltip('Circle'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('while writing, dragging a point moves it and tapping it opens rename and delete', (tester) async {
+    await pumpCanvas(tester);
+    c.setGeometry(const [
+      Construction(GeoKind.point, position: Offset(0, 0), label: 'A'),
+      Construction(GeoKind.point, position: Offset(120, 0), label: 'B'),
+      Construction(GeoKind.segment, a: 0, b: 1),
+    ]);
+    await tester.pump();
+    final a = c.worldToViewport(Offset.zero, c.viewportSize);
+    final b = c.worldToViewport(const Offset(120, 0), c.viewportSize);
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.stylus]) {
+      final before = c.page.geometry[0].position;
+      final g = await tester.startGesture(a, kind: kind);
+      await g.moveTo(a + const Offset(0, 30));
+      await g.moveTo(a + const Offset(0, 60));
+      await g.up();
+      await tester.pump();
+      expect(c.page.geometry[0].position.dy, greaterThan(before.dy + 20), reason: '$kind moves the point');
+      expect(c.page.strokes, isEmpty, reason: '$kind must not leave ink on a point');
+      c.undo();
+      expect(c.page.geometry[0].position, before, reason: 'one undo step per drag');
+      await tester.pump();
+    }
+    // A stroke that starts on the segment, away from its points, is ordinary ink.
+    await drag(tester, (a + b) / 2, PointerDeviceKind.stylus);
+    expect(c.page.strokes, hasLength(1));
+    expect(c.page.geometry[0].position, Offset.zero);
+
+    await penAway(tester);
+    final tapB = await tester.startGesture(b, kind: PointerDeviceKind.touch);
+    await tapB.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Delete'), findsOneWidget);
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Q');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry[1].label, 'Q');
+
+    final tapA = await tester.startGesture(a, kind: PointerDeviceKind.stylus);
+    await tapA.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry, hasLength(1), reason: 'the segment goes with its endpoint');
+    expect(c.page.strokes, hasLength(1));
+    await finish(tester);
+  });
+
+  testWidgets('a palm, a finger beside the pen and a pinch leave points where they are', (tester) async {
+    await pumpCanvas(tester);
+    c.setGeometry(const [Construction(GeoKind.point, label: 'A')]);
+    await tester.pump();
+    final a = c.worldToViewport(Offset.zero, c.viewportSize);
+
+    // A wide contact is a palm, wherever it lands.
+    await tester.sendEventToBinding(PointerDownEvent(pointer: 40, position: a, radiusMajor: 60));
+    await tester.sendEventToBinding(PointerMoveEvent(
+        pointer: 40, position: a + const Offset(0, 80), delta: const Offset(0, 80), radiusMajor: 60));
+    await tester.sendEventToBinding(PointerUpEvent(pointer: 40, position: a + const Offset(0, 80)));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry.single.position, Offset.zero);
+    expect(find.text('Delete'), findsNothing);
+
+    // The pen is writing elsewhere: the hand that brushes the point is not editing it.
+    final pen = await tester.startGesture(a + const Offset(200, 200), kind: PointerDeviceKind.stylus, pointer: 5);
+    final hand = await tester.startGesture(a, kind: PointerDeviceKind.touch, pointer: 6);
+    await hand.moveTo(a + const Offset(0, 80));
+    await hand.up();
+    await pen.up();
+    await tester.pumpAndSettle();
+    expect(c.page.geometry.single.position, Offset.zero);
+    expect(find.text('Delete'), findsNothing);
+    await penAway(tester);
+
+    // A pinch whose first finger happens to start on the point is navigation.
+    final first = await tester.startGesture(a, kind: PointerDeviceKind.touch, pointer: 10);
+    await first.moveTo(a + const Offset(0, 40));
+    await tester.pump();
+    expect(c.page.geometry.single.position, isNot(Offset.zero), reason: 'one finger drags the point');
+    final second = await tester.startGesture(a + const Offset(150, 0), kind: PointerDeviceKind.touch, pointer: 11);
+    await first.moveTo(a + const Offset(0, 80));
+    await second.moveTo(a + const Offset(200, 0));
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+    expect(c.page.geometry.single.position, Offset.zero, reason: 'the second finger cancels the drag');
+    expect(find.text('Delete'), findsNothing);
+    expect(c.canUndo, isTrue);
+    c.undo();
+    expect(c.page.geometry, isEmpty, reason: 'the cancelled drag left no undo step of its own');
+    await finish(tester);
+  });
+
+  testWidgets('lines can be named and a circle takes a radius in ruler centimetres', (tester) async {
+    await pumpCanvas(tester);
+    c.setGeometry(const [
+      Construction(GeoKind.point, position: Offset(0, 0), label: 'A'),
+      Construction(GeoKind.point, position: Offset(160, 0), label: 'B'),
+      Construction(GeoKind.segment, a: 0, b: 1),
+    ]);
+    c.setGeoTool(GeoTool.edit);
+    await tester.pump();
+    await tester.tapAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'p');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry[2].label, 'p');
+
+    c.setGeoTool(GeoTool.circle);
+    await tester.pump();
+    await tester.tapAt(c.worldToViewport(Offset.zero, c.viewportSize));
+    await tester.pump();
+    expect(c.page.geometry, hasLength(3), reason: 'the centre reuses point A');
+    await tester.tap(find.text('Radius'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '2,5');
+    await tester.pump();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    final circle = c.page.geometry.last;
+    expect(circle.kind, GeoKind.circle);
+    expect(circle.a, 0);
+    expect(circle.radius, closeTo(2.5 * kWorldUnitsPerCm, 1e-9));
+    final reloaded = Construction.fromJson(circle.toJson());
+    expect(reloaded.radius, circle.radius);
+    expect(resolveGeometry(c.page.geometry).last!.v.distance, closeTo(circle.radius, 1e-9));
+    expect(c.geoTool, isNull);
+    // The circle survives losing nothing but dies with its centre.
+    expect(deleteConstructions(c.page.geometry, {1}).last.kind, GeoKind.circle);
+    expect(deleteConstructions(c.page.geometry, {0}).any((n) => n.kind == GeoKind.circle), isFalse);
+    await finish(tester);
+  });
+
+  testWidgets('advanced tools build in steps, ask for numbers and can be pinned to the bar', (tester) async {
+    await pumpCanvas(tester);
+    c.setGeometry(const [
+      Construction(GeoKind.point, position: Offset(0, 0), label: 'A'),
+      Construction(GeoKind.point, position: Offset(120, 0), label: 'B'),
+    ]);
+    c.setGeoKeepTool(true);
+    Offset at(Offset world) => c.worldToViewport(world, c.viewportSize);
+
+    // Not in the bar until picked from "More tools"; pinning keeps it there.
+    c.setGeoTool(GeoTool.segment);
+    await tester.pump();
+    expect(find.byTooltip('Midpoint'), findsNothing);
+    await tester.tap(find.byTooltip('More tools'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Midpoint'));
+    await tester.tap(find.text('Midpoint'));
+    await tester.pumpAndSettle();
+    expect(c.geoTool, GeoTool.midpoint);
+    expect(find.text('Tap or place a point (1/2)'), findsOneWidget);
+    await tester.tapAt(at(Offset.zero));
+    await tester.pump();
+    expect(find.text('Tap or place a point (2/2)'), findsOneWidget);
+    await tester.tapAt(at(const Offset(120, 0)));
+    await tester.pump();
+    expect(c.page.geometry.last.kind, GeoKind.midpoint);
+    expect(resolveGeometry(c.page.geometry).last!.p, const Offset(60, 0));
+    expect(c.isGeoPinned(GeoTool.midpoint), isFalse);
+    c.toggleGeoPinned(GeoTool.midpoint);
+    c.setGeoTool(GeoTool.segment);
+    await tester.pump();
+    expect(find.byTooltip('Midpoint'), findsOneWidget);
+    c.toggleGeoPinned(GeoTool.line);
+    await tester.pump();
+    expect(find.byTooltip('Line'), findsNothing);
+
+    // A segment of a typed length, measured in the ruler's centimetres.
+    c.setGeoTool(GeoTool.segmentLength);
+    await tester.pump();
+    await tester.tapAt(at(Offset.zero));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '4');
+    await tester.pump();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry.last.kind, GeoKind.segment);
+    expect(c.page.geometry.last.measure, isTrue);
+    expect(resolveGeometry(c.page.geometry).last!.v.distance, closeTo(4 * kWorldUnitsPerCm, 1e-9));
+
+    // An angle of a typed size: a turned point and the measured angle.
+    c.setGeoTool(GeoTool.angleSize);
+    await tester.pump();
+    await tester.tapAt(at(const Offset(120, 0)));
+    await tester.pump();
+    await tester.tapAt(at(Offset.zero));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '60');
+    await tester.pump();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry.last.kind, GeoKind.angle);
+    expect(angleDegrees(resolveGeometry(c.page.geometry).last!), closeTo(60, 1e-9));
+
+    // A polygon closes on its first point and is made of plain segments.
+    final before = c.page.geometry.length;
+    c.setGeoTool(GeoTool.polygonPoints);
+    await tester.pump();
+    for (final p in const [Offset(200, 100), Offset(300, 100), Offset(250, 180), Offset(200, 100)]) {
+      await tester.tapAt(at(p));
+      await tester.pump();
+    }
+    final added = c.page.geometry.sublist(before);
+    expect(added.where((n) => n.kind == GeoKind.point), hasLength(3));
+    expect(added.where((n) => n.kind == GeoKind.segment), hasLength(3));
+    await finish(tester);
+  });
+
   testWidgets('two fingers pan and zoom between pen taps without losing the line anchor', (tester) async {
     await pumpCanvas(tester);
-    await tester.tap(find.byTooltip('Geometry tools'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Line').last);
-    await tester.pumpAndSettle();
+    c.setGeoTool(GeoTool.line);
+    await tester.pump();
     final pen = await tester.startGesture(const Offset(100,120),kind:PointerDeviceKind.stylus);
     await pen.up();
     await tester.pump();
     expect(c.fingerDrawingEnabled,isFalse);
     final point = c.page.geometry.single.position;
     final zoom = c.scale, origin = c.translate;
+    await penAway(tester);
     final a = await tester.startGesture(const Offset(150,180),pointer:10);
     final b = await tester.startGesture(const Offset(250,180),pointer:11);
     await a.moveTo(const Offset(140,200));
@@ -134,14 +383,24 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('a finger that may not draw scrolls the page under a construction tool', (tester) async {
+    await pumpCanvas(tester);
+    c.setFingerDrawing(false);
+    c.setGeoTool(GeoTool.point);
+    await tester.pump();
+    final origin = c.translate;
+    await drag(tester, const Offset(200, 200), PointerDeviceKind.touch);
+    expect(c.translate, isNot(origin));
+    expect(c.page.geometry, isEmpty);
+    expect(c.geoTool, GeoTool.point);
+    await finish(tester);
+  });
+
   testWidgets('geometry points snap to the same ruler edge as ink', (tester) async {
     await pumpCanvas(tester);
     c.toggleRuler();
+    c.setGeoTool(GeoTool.point);
     await tester.pump();
-    await tester.tap(find.byTooltip('Geometry tools'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Point').last);
-    await tester.pumpAndSettle();
     final ruler = c.rulerGeometry;
     final edge = ruler.fromLocal(Offset(0, -ruler.halfWidth));
     final near = edge + ruler.normal * (6 / c.scale);
@@ -153,20 +412,16 @@ void main() {
 
   testWidgets('a constructed circle follows a dragged point and shares the page with ink', (tester) async {
     await pumpCanvas(tester);
-    Future<void> choose(String tool) async {
-      await tester.tap(find.byTooltip('Geometry tools'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(tool).last);
-      await tester.pumpAndSettle();
-    }
-    await choose('Circle');
+    c.setGeoTool(GeoTool.circle);
+    await tester.pump();
     await tester.tapAt(const Offset(190,180));
     await tester.pump();
     await tester.tapAt(const Offset(250,180));
     await tester.pump();
     expect(c.page.geometry.length,3);
     final original = c.page.geometry[1].position;
-    await choose('Move point');
+    c.setGeoTool(GeoTool.edit);
+    await tester.pump();
     await tester.dragFrom(const Offset(250,180),const Offset(60,30));
     await tester.pump();
     expect(c.page.geometry[1].position, isNot(original));
@@ -482,20 +737,16 @@ void main() {
     });
   });
 
-  testWidgets('The floating pencil shows the cursor and disappears as it supports', (tester) async {
+  testWidgets('a hovering pencil arms palm rejection without drawing a cursor', (tester) async {
     await pumpCanvas(tester);
-    final painter = tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((w) => w.painter)
-        .whereType<HoverCursorPainter>()
-        .single;
-    expect(painter.hover.value, isNull);
     final pen = await tester.createGesture(kind: PointerDeviceKind.stylus, pointer: 9);
     await pen.addPointer(location: const Offset(50, 50));
     await pen.moveTo(const Offset(80, 80));
-    expect(painter.hover.value?.pos, const Offset(80, 80));
+    await tester.pump();
+    // The hovering pencil keeps a resting palm from drawing.
+    await drag(tester, const Offset(200, 200), PointerDeviceKind.touch, pointer: 3);
+    expect(c.page.strokes, isEmpty);
     await pen.down(const Offset(80, 80));
-    expect(painter.hover.value, isNull);
     await pen.up();
     await finish(tester);
   });

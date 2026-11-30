@@ -34,13 +34,6 @@ Generate the stress notebook with `flutter test tool/stress/stress_note_test.dar
 - [ ] Export and reimport a full backup in Settings. Check the notebooks.
 - [ ] Export a page to PNG and PDF, then a notebook to high-quality PDF. Check the photos.
 
-## Google Drive
-
-- [ ] Connect the test account. A registered signing fingerprint should allow sign-in without `DEVELOPER_ERROR`.
-- [ ] Write and leave the editor. Check the green cloud upload indicator.
-- [ ] Inspect local and Drive version history and restore a revision.
-- [ ] Restore the notes from Drive on a second device.
-
 ## Theme and accessibility
 
 - [ ] Check readability in dark mode across the library, notes, settings, trash, statistics, and sheets.

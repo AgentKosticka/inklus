@@ -1,11 +1,55 @@
 {
+  "geoPinTool": "Keep in the geometry bar",
+  "geoPinHint": "Press and hold a tool to pin it to the geometry bar or unpin it.",
+  "geoRotate": "Rotate around point",
+  "geoDilate": "Dilate from point",
+  "geoTranslate": "Translate by vector",
+  "geoCompass": "Compass",
+  "geoArc": "Circular arc",
+  "geoArc3": "Arc through three points",
+  "geoVector": "Vector",
+  "geoPolygonFree": "Polygon",
+  "geoPolyline": "Polyline",
+  "geoFactor": "Factor",
+  "geoChainClose": "Tap the next point; tap the first point to close",
+  "geoChainEnd": "Tap the next point; tap the last point again to finish",
+  "geoPickMirror": "Select the mirror: a point, a line or a circle",
+  "geoAdvanced": "More tools",
+  "geoMidpoint": "Midpoint",
+  "geoPerpendicular": "Perpendicular line",
+  "geoBisector": "Perpendicular bisector",
+  "geoAngleBisector": "Angle bisector",
+  "geoTangent": "Tangents",
+  "geoRay": "Ray",
+  "geoSegmentLength": "Segment with given length",
+  "geoCircle3": "Circle through three points",
+  "geoSemicircle": "Semicircle",
+  "geoAngle": "Angle",
+  "geoAngleSize": "Angle with given size",
+  "geoMeasure": "Show length or radius",
+  "geoReflect": "Reflect",
+  "geoLength": "Length",
+  "geoPickPoint": "Tap or place a point",
+  "geoPickCircle": "Select a circle",
+  "geoPickMeasure": "Tap a segment or a circle",
+  "geoNoTangent": "The point is inside the circle, so it has no tangent.",
+  "selToGeometry": "To geometry",
+  "selToInk": "To ink",
+  "sketchNoShape": "No figure found in the selection.",
+  "sketchGuessTitle": "Not enough measurements",
+  "sketchGuessBody": "The measurements written on the triangle do not fix its shape. Take the missing ones from your sketch?",
+  "sketchGuess": "Use my sketch",
+  "sketchImpossible": "No triangle has these measurements.",
+  "geoEdit": "Select and edit",
+  "geoEditHint": "Drag a point to move it, tap an object for options",
+  "geoRadius": "Radius",
+  "geoKeepTool": "Keep tool active",
+  "geoKeepToolHint": "When off, the pen returns after each object",
   "geoStyle": "Geometry style",
   "geoSolid": "Solid",
   "geoDotted": "Dotted",
   "geoDashed": "Dashed",
   "geoSegment": "Segment",
-  "geoTapDelete": "Tap an object to delete it",
-  "geoLasso": "Lasso",
   "geoKeepNames": "Keep point names",
   "geoNewNames": "Assign new point names",
   "@@locale": "en",
@@ -13,11 +57,9 @@
   "commonOk": "OK",
   "commonRestore": "Restore",
   "commonShare": "Share",
-  "commonGotIt": "Got it",
   "commonError": "Error: {error}",
   "settingsTitle": "Settings",
   "settingsSubtitle": "Inklus {version} · your notes are stored on this device",
-  "settingsSectionDrive": "Google Drive",
   "settingsSectionAppearance": "Appearance",
   "settingsSectionFiles": "Backups and files",
   "settingsSectionTools": "Tools",
@@ -56,39 +98,8 @@
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
   "settingsThemeSystem": "System",
-  "driveConnected": "Connected",
-  "driveCloudCopy": "Cloud backup",
-  "driveGoogleAccount": "Google account",
-  "driveOptionalPitch": "Optional: keep a copy of your notes in your Google Drive",
-  "driveConnect": "Connect",
-  "driveUploadNow": "Upload now",
-  "driveUploadNowSubtitle": "Uploads the notes of notebooks with sync enabled",
-  "driveRestore": "Restore from Drive",
-  "driveRestoreSubtitle": "Brings the newest versions and recovers notes missing on this device",
-  "driveNoteVersions": "Versions of a note",
-  "driveNoteVersionsSubtitle": "In the editor: ⋮ → Version history",
-  "driveSwitchAccount": "Switch account",
-  "driveSignOut": "Sign out",
-  "driveAccount": "Account",
-  "driveConnectedAs": "Connected as {email}",
-  "driveNotConfigured": "Google is not configured",
-  "driveSignOutQuestion": "Sign out?",
-  "driveSignOutBody": "Backups will stop being uploaded to Google Drive. Copies already in Drive are kept.",
-  "driveSignedOut": "Signed out",
-  "driveUploaded": "{count, plural, =0{No notebooks have sync enabled} =1{1 note uploaded to Drive} other{{count} notes uploaded to Drive}}",
-  "driveRestoreBody": "Notes on this device are only replaced if the Drive copy is newer. Notes missing here go back to their notebook (or to a new \"Recovered from Drive\" one).",
   "backupSaveTitle": "Save Inklus backup",
   "backupSaved": "Backup saved",
-  "driveSignInIncomplete": "Sign-in did not complete",
-  "driveDetails": "Details",
-  "driveSignInHelpTitle": "Could not sign in",
-  "driveSignInHelpBody": "If you just closed the account picker, nothing is wrong. If you chose an account and it did not connect, the app's signing key (SHA-1) is almost always not registered in Google Cloud for com.inklus.inklus.\n\nTechnical detail:\n{details}",
-  "driveNotebooksTitle": "Notebooks that sync",
-  "driveNotebooksSubtitle": "Each notebook is saved in Drive → Inklus → its own folder. Choose which ones.",
-  "driveNotebooksEmpty": "No notebooks yet.",
-  "driveSyncMenu": "Sync with Drive",
-  "driveSyncEnabled": "Sync enabled",
-  "driveSyncDisabled": "Sync disabled",
   "textEditHint": "Type here…",
   "textEditMove": "Move box",
   "textEditWidth": "Box width",
@@ -117,53 +128,7 @@
       }
     }
   },
-  "marketWhereTemplate": "in the page's Template menu",
-  "marketWherePalette": "in each pen's colors",
-  "marketWhereStickers": "in More tools → Insert sticker",
-  "marketHeroTitle": "Discover and customize",
-  "marketHeroSubtitle": "Community templates, palettes and stickers. Free and openly licensed.",
-  "marketSearch": "Search packs",
-  "marketTitle": "Marketplace",
-  "marketOfflineCache": "Offline: showing the last downloaded catalog",
-  "marketOfflineBundled": "Offline: showing packs bundled with the app",
-  "marketAll": "All",
-  "marketTemplates": "Templates",
-  "marketPalettes": "Palettes",
-  "marketStickers": "Stickers",
-  "marketPalette": "Palette",
-  "marketNoResults": "No matching packs",
-  "marketRemove": "Remove",
-  "marketInstall": "Install",
-  "marketUninstalled": "“{name}” uninstalled",
-  "@marketUninstalled": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "marketInstalled": "“{name}” installed: {where}",
-  "@marketInstalled": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "where": {
-        "type": "String"
-      }
-    }
-  },
-  "marketInstallFailed": "Could not install “{name}”: {error}",
-  "@marketInstallFailed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "error": {
-        "type": "String"
-      }
-    }
-  },
+  "tplTemplates": "Templates",
   "createTplBlank": "Blank",
   "createTplRuled": "Ruled",
   "createTplGrid": "Grid",
@@ -251,25 +216,8 @@
   "libDuplicate": "Duplicate",
   "libCoverAndColor": "Cover and color",
   "libTags": "Tags",
-  "libSyncOff": "Stop syncing with Drive",
   "libMoveToTrash": "Move to trash",
   "libNotebookOptions": "Notebook options",
-  "libSyncWillSync": "“{title}” will sync with Drive",
-  "@libSyncWillSync": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "libSyncStopped": "“{title}” no longer syncs",
-  "@libSyncStopped": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "libDeleteBody": "\"{title}\" will be moved to the trash. You can restore it from there.",
   "@libDeleteBody": {
     "placeholders": {
@@ -316,7 +264,7 @@
       }
     }
   },
-  "libEmptyHint": "Create a new notebook or import an existing one\\nto get started.",
+  "libEmptyHint": "Create a new notebook or import an existing one to get started.",
   "noteRenameTitle": "Rename note",
   "noteDeleteTitle": "Delete note",
   "noteNew": "New note",
@@ -333,7 +281,6 @@
   "tplInfiniteHint": "Infinite ones grow as you write",
   "tplNormalSheet": "Regular sheet",
   "tplOwn": "Your own template",
-  "tplFromMarket": "From the marketplace",
   "tplMine": "My templates",
   "tplSaveCurrent": "Save current",
   "tplCustomize": "Customize",
@@ -700,42 +647,18 @@
   "ocrNoText": "No text recognized on this page",
   "ocrResultTitle": "Recognized text",
   "ocrCopied": "Text copied to the clipboard",
-  "edGoogleAccount": "Google account",
-  "edSyncedCloud": "Synced with the cloud",
-  "edRestoreCloud": "Restore from the cloud",
-  "edRestoreCloudHint": "Latest version (last-write-wins)",
-  "edDriveVersions": "View versions in Drive",
-  "edUploadInklus": "Upload .inklus file",
-  "edSyncOnForNotebook": "Sync: on for this notebook",
-  "edSyncOffForNotebook": "Sync: off for this notebook",
-  "edSyncDisabledMsg": "Sync turned off for this notebook",
-  "edSyncEnabledMsg": "Sync turned on for this notebook",
-  "edNoteSynced": "Note synced with Google Drive",
-  "edPasswordHint": "Password (leave empty if not encrypted)",
-  "edNoCloudCopy": "There is no copy of this note in Google Drive yet",
-  "edNoteRestored": "Note restored from Google Drive",
-  "edIsFullBackup": "That file is a full backup, not a .inklus notebook",
-  "edNoPassword": "No password",
   "edNotebookTitle": "Notebook title",
   "pdfUnsupported": "Importing PDFs is only available on Android/iOS for now",
   "pdfReadFailed": "Could not read the PDF",
   "verRestoreTitle": "Restore version",
   "verRestored": "Version restored",
-  "verEncrypted": "Encrypted copy",
-  "verPasswordHint": "Copy password",
-  "verDecrypt": "Decrypt",
   "inkUnsupported": "Handwriting recognition is only available on Android and iOS",
   "edDeleteImage": "Delete image",
   "edExitPresent": "Exit presentation",
   "edLaserOff": "Turn off laser",
   "edGoToPage": "Go to page",
   "edGo": "Go",
-  "edNoStickers": "You have no stickers installed yet.",
-  "edOpenMarket": "Open the marketplace",
-  "edSyncing": "Syncing…",
-  "edSyncToDrive": "Sync with Google Drive",
-  "edSynced": "Synced",
-  "edSyncError": "Sync error",
+  "edNoStickers": "You have no stickers.",
   "menuPagePng": "Page as image (PNG)",
   "menuPagePdf": "Page as PDF",
   "menuNotePdf": "Whole note (PDF)",
@@ -758,8 +681,8 @@
   "menuOcrUnsupported": "OCR (Android/iOS only)",
   "menuVersions": "Version history",
   "menuReminder": "Create reminder",
-  "menuNightOff": "Turn off night mode",
-  "menuNightOn": "Writing night mode",
+  "menuNightOff": "Light page",
+  "menuNightOn": "Dark page",
   "menuPresent": "Presentation mode",
   "menuHapticsOn": "Writing vibration: on",
   "menuHapticsOff": "Writing vibration: off",
@@ -850,38 +773,6 @@
       }
     }
   },
-  "edSignInIncomplete": "Sign-in did not complete. Detail: {detail}",
-  "@edSignInIncomplete": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "uploadFailed": "Upload error: {error}",
-  "@uploadFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "restoreFailed": "Restore error: {error}",
-  "@restoreFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "edFileUploaded": "File \"{name}\" uploaded to Google Drive",
-  "@edFileUploaded": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "pdfImported": "PDF imported: {count, plural, =1{1 page} other{{count} pages}} to annotate",
   "@pdfImported": {
     "placeholders": {
@@ -898,7 +789,7 @@
       }
     }
   },
-  "verRestoreBody": "The note will go back to how it was on {date}.\\n\\nThe current state is saved first as a local version, so you can undo the restore from this same history.",
+  "verRestoreBody": "The note will go back to how it was on {date}.\n\nThe current state is saved first as a local version, so you can undo the restore from this same history.",
   "@verRestoreBody": {
     "placeholders": {
       "date": {
@@ -1019,8 +910,6 @@
   "verSubtitle": "When restoring, the current state is saved first",
   "verOnDevice": "On this device",
   "verNoLocal": "There are no local copies of this note yet.",
-  "verOnDrive": "On Google Drive",
-  "verNotUploaded": "This note has not been uploaded to Drive yet.",
   "smartThisWeek": "This week",
   "smartNoTags": "No tags",
   "smartOther": "Other",
@@ -1036,7 +925,7 @@
   "onb1Body": "Rest your hand without worry: Inklus recognizes the pen and ignores your palm. The pen's eraser end or side button erases.",
   "onb2Body": "With the pen, one finger scrolls the page and two fingers zoom. You can go back to drawing with your finger from the toolbar.",
   "onb3Body": "Tap a tool to use it and tap it again to see its options: thickness, color, partial eraser, shapes…",
-  "onb4Body": "Everything is saved on this device, with no accounts or ads. If you want, you can back up to your Google Drive.",
+  "onb4Body": "Everything is saved on this device, with no accounts or ads. You can export a full backup whenever you want.",
   "remEmptyBody": "Create reminders linked to your notebooks so you never forget anything.",
   "statsEmptyBody": "Start writing in your notebooks and your statistics will appear here.",
   "remOverdue": " · overdue",
@@ -1077,14 +966,6 @@
   "searchTitleMatch": "Title",
   "pgDuplicate": "Duplicate page",
   "pgDelete": "Delete page",
-  "verDriveFailed": "Could not query Drive: {error}",
-  "@verDriveFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "colorSemantics": "Color #{hex}",
   "@colorSemantics": {
     "placeholders": {
@@ -1096,29 +977,9 @@
   "errNotInklus": "The file is not an .inklus notebook or an Inklus backup.",
   "errNotInklusFile": "Not a valid .inklus notebook",
   "errNotInklusV2": "Not a valid .inklus v2 notebook",
-  "errCatalogTooLarge": "Catalog is too large",
-  "errCatalogVersion": "Unsupported catalog version: {version}",
-  "@errCatalogVersion": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
   "errOcrUnsupported": "OCR is only available on Android and iOS.",
-  "errNotSignedIn": "Sign in with Google first.",
-  "errEncrypted": "The copy is encrypted: a password is required",
-  "driveConfigBody": "Google configuration error (clientConfigurationError).\\n\\nLikely cause: this app's signing SHA-1 is not registered in Google Cloud Console for the package com.inklus.inklus.\\n\\nFix:\\n1. Go to Google Cloud Console → APIs & Services → Credentials\\n2. Create or edit the Android OAuth client ID with package com.inklus.inklus and your signing SHA-1\\n3. Enable Google Sign-In on the consent screen\\n\\nOriginal error: {details}",
-  "@driveConfigBody": {
-    "placeholders": {
-      "details": {
-        "type": "String"
-      }
-    }
-  },
   "noticeStylus": "Pen detected: your finger now scrolls the page (turn it on in the toolbar if you want to draw with your finger)",
   "noticePageDeleted": "Page deleted",
-  "noticeFileUploaded": "File uploaded to Google Drive",
   "importBackupRestored": "Backup restored: {count, plural, =1{1 notebook} other{{count} notebooks}}",
   "@importBackupRestored": {
     "placeholders": {
@@ -1146,43 +1007,12 @@
       }
     }
   },
-  "driveRestoreNone": "There are no Inklus copies in your Google Drive",
-  "driveRestoreUpToDate": "Everything is up to date: nothing to restore",
-  "driveRestoreUpdated": "{count, plural, =1{1 note updated} other{{count} notes updated}}",
-  "@driveRestoreUpdated": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "driveRestoreAdded": "{count, plural, =1{1 recovered} other{{count} recovered}}",
-  "@driveRestoreAdded": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "driveRecovered": "Recovered from Drive",
-  "packClassicName": "Classic notebooks",
-  "packClassicDesc": "Wide and narrow ruling, 5 mm grid, dots and staff.",
-  "packTechName": "Technical paper",
-  "packTechDesc": "Fine graph-paper grid and column planner, in soft tones.",
-  "packStudyName": "Study palette",
-  "packStudyDesc": "Blue and black ink, correction red, green and orange for emphasis.",
-  "packPastelName": "Pastel palette",
-  "packPastelDesc": "Soft tones for pretty notes and diagrams.",
-  "packEarthName": "Earth palette",
-  "packEarthDesc": "Ochres, olive and terracotta, with good contrast on paper.",
   "coverSimple": "Gradient",
   "coverClassic": "Classic",
   "coverAurora": "Aurora",
   "coverWaves": "Waves",
   "geoTools": "Geometry tools",
-  "geoInk": "Handwriting",
   "geoPoint": "Point",
-  "geoMove": "Move point",
   "geoLine": "Line",
   "geoCircle": "Circle",
   "geoPolygon": "Regular polygon",
@@ -1190,14 +1020,12 @@
   "geoIntersection": "Intersection",
   "geoRename": "Rename",
   "geoPlacePoint": "Place a point",
-  "geoTapRename": "Tap an object to rename it",
-  "geoDrag": "Drag a free point",
   "geoSelectLine": "Select a line",
   "geoThrough": "Place the through point",
   "geoSelectCurve": "Tap a crossing or select two objects",
   "geoCrossing": "Select the second line, segment or circle",
   "geoCenter": "Place the center",
-  "geoCircumference": "Place a point on the circle",
+  "geoCircumference": "Place a point on the circle or set a radius",
   "geoVertexOne": "Place the first vertex",
   "geoVertexTwo": "Place the second vertex",
   "geoName": "Rename object",
@@ -1336,8 +1164,5 @@
   "@settingsSubtitle": {"placeholders": {"version": {"type": "String"}}},
   "@settingsErrorLogCount": {"placeholders": {"count": {"type": "int"}}},
   "@settingsErrorLogSubject": {"placeholders": {"version": {"type": "String"}}},
-  "@settingsOpenFailed": {"placeholders": {"url": {"type": "String"}}},
-  "@driveConnectedAs": {"placeholders": {"email": {"type": "String"}}},
-  "@driveUploaded": {"placeholders": {"count": {"type": "int"}}},
-  "@driveSignInHelpBody": {"placeholders": {"details": {"type": "String"}}}
+  "@settingsOpenFailed": {"placeholders": {"url": {"type": "String"}}}
 }

@@ -142,7 +142,7 @@ mixin _CanvasSelection on _CanvasCore {
       final f = figures[i];
       final node = page.geometry[i];
       if ((f != null && f.point && pointInPolygon(f.p, lassoPolygon)) ||
-          (_selectedGeometry.contains(node.a) && _selectedGeometry.contains(node.b))) {
+          (node.parents.isNotEmpty && node.parents.every(_selectedGeometry.contains))) {
         _selectedGeometry.add(i);
       }
     }
@@ -246,6 +246,68 @@ mixin _CanvasSelection on _CanvasCore {
   /// Eliminates select strokes with a strap (to undo possible). Eliminates all selection of the
   /// strap (strokes, images and text) in a single unbeatable action. The blocked layers are not
   /// touched.
+  /// Replaces hand-drawn strokes by the construction read from them, as one undo step.
+  /// [added] uses indices relative to itself.
+  void replaceStrokesWithGeometry(List<Stroke> consumed, List<Construction> added) {
+    if (added.isEmpty) return;
+    final removable = Set<Stroke>.identity()
+      ..addAll(consumed.where((s) => !_isLayerLocked(s.layerIndex)));
+    final geometryBefore = page.geometry;
+    final start = geometryBefore.length;
+    int shift(int i) => i < 0 ? -1 : start + i;
+    page.geometry = [
+      ...geometryBefore,
+      for (final n in added) n.edit(a: shift(n.a), b: shift(n.b), c: shift(n.c)),
+    ];
+    final before = List<Stroke>.of(page.strokes);
+    page.strokes.removeWhere(removable.contains);
+    final diff = CanvasAction.strokeDiff(before, page.strokes);
+    _undoStack.push(CanvasAction(
+      strokesRemoved: diff.strokesRemoved,
+      strokesRemovedAt: diff.strokesRemovedAt,
+      geometryBefore: geometryBefore,
+      geometryAfter: page.geometry,
+    ));
+    clearLassoSelection();
+    _notifyBottomBarContext();
+    _touch();
+  }
+
+  /// Turns the selected construction back into ink: every line, circle and arc becomes a pen
+  /// stroke in its own colour and the objects are removed. Names are not kept.
+  void convertSelectedGeometryToInk() {
+    if (!hasSelectedGeometry) return;
+    final geometryBefore = page.geometry;
+    final outlines = <(int, List<Offset>)>[];
+    for (final i in _selectedGeometry.toList()..sort()) {
+      for (final outline in geometryOutlines(geometryBefore, {i})) {
+        outlines.add((geometryBefore[i].style.color, outline));
+      }
+    }
+    final strokes = [
+      for (final (color, outline) in outlines)
+        Stroke(
+          id: newId('st'),
+          points: [for (final p in outline) StrokePoint.fromOffset(p, 0.5)],
+          tool: ToolType.pen,
+          colorValue: color,
+          size: 2.4,
+          layerIndex: _activeLayerIndex,
+        ),
+    ];
+    page.geometry = deleteConstructions(geometryBefore, _selectedGeometry);
+    _selectedGeometry = {};
+    page.strokes.addAll(strokes);
+    _undoStack.push(CanvasAction(
+      strokesAdded: strokes,
+      geometryBefore: geometryBefore,
+      geometryAfter: page.geometry,
+    ));
+    clearLassoSelection();
+    _notifyBottomBarContext();
+    _touch();
+  }
+
   void deleteSelectedStrokes() {
     if (!hasLassoSelection) return;
     final removable = Set<Stroke>.identity()
@@ -331,10 +393,11 @@ mixin _CanvasSelection on _CanvasCore {
       final start = pasted.length;
       final used = {for (final n in [...geometryBefore, ..._clipboardGeometry]) n.label};
       for (final n in _clipboardGeometry) {
-        final label = _renameClipboardPoints && (n.kind == GeoKind.point || n.kind == GeoKind.intersection) && n.label.isNotEmpty ? nextPointName(used) : n.label;
+        final label = _renameClipboardPoints && n.isPoint && n.label.isNotEmpty ? nextPointName(used) : n.label;
         used.add(label);
         _selectedGeometry.add(pasted.length);
         pasted.add(n.edit(a: n.a < 0 ? -1 : start + n.a, b: n.b < 0 ? -1 : start + n.b,
+            c: n.c < 0 ? -1 : start + n.c,
             position: n.position + offset, label: label));
       }
       page.geometry = pasted;
@@ -598,6 +661,10 @@ mixin _CanvasSelection on _CanvasCore {
     for (final i in _selectedGeometry) {
       final n = source[i];
       if (n.kind == GeoKind.point) page.geometry[i] = n.edit(position: map(n.position));
+      // A circle with a typed radius has no second point to carry its size through a resize.
+      if (n.hasFixedRadius) {
+        page.geometry[i] = n.edit(radius: n.radius * (map(const Offset(1, 0)) - map(Offset.zero)).distance);
+      }
     }
   }
 

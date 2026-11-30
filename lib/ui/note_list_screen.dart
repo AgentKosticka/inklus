@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'theme/dark_page.dart';
 import 'theme/inklus_colors.dart';
 import 'widgets/page_scaffold.dart';
 import 'theme/tokens.dart';
@@ -319,10 +320,12 @@ class _NoteListScreenState extends State<NoteListScreen> {
                           future: _thumbFor(note),
                           builder: (context, snapshot) {
                             if (snapshot.hasData) {
-                              return Image.memory(
-                                snapshot.data!,
-                                fit: BoxFit.cover,
-                                gaplessPlayback: true,
+                              return DarkPageFilter(
+                                child: Image.memory(
+                                  snapshot.data!,
+                                  fit: BoxFit.cover,
+                                  gaplessPlayback: true,
+                                ),
                               );
                             }
                             if (snapshot.hasError) {

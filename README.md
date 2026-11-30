@@ -8,13 +8,13 @@
 
 🌐 **English** · [Español](README.es.md)
 
-Handwriting app for **stylus** tablets, in the spirit of GoodNotes or Samsung Notes, built with **Flutter**. Real pressure sensitivity, palm rejection, notebooks with templates, lasso, handwriting recognition, PDF import and optional Google Drive backup.
+Handwriting app for **stylus** tablets, in the spirit of GoodNotes or Samsung Notes, built with **Flutter**. Real pressure sensitivity, palm rejection, notebooks with templates, lasso, handwriting recognition and PDF import.
 
 **Free, ad-free, no accounts and no analytics.** Everything lives on your device.
 
 **Main platform:** Android (tablets) · **Secondary:** Linux desktop.
 
-> 📚 [`CHANGELOG.md`](CHANGELOG.md) · [Privacy](docs/privacy.md) · [On-device testing](docs/testing.md) · [Marketplace](marketplace/README.md)
+> 📚 [`CHANGELOG.md`](CHANGELOG.md) · [Privacy](docs/privacy.md) · [On-device testing](docs/testing.md)
 
 ---
 
@@ -41,7 +41,7 @@ Inklus is distributed as an APK on [**GitHub Releases**](https://github.com/Agen
 
 From the same release page: **`Inklus-x86_64.AppImage`** (`chmod +x` and run), the **`.deb`** (`sudo apt install ./inklus_*.deb`) or the `.tar.gz`. `.inklus` files open with a double click. Desktop input: mouse wheel scrolls, **Ctrl+wheel** zooms, trackpad pinch, middle button pans, **right click erases**, plus keyboard shortcuts (Ctrl+Z/Y/C/X/V/A/S/F, F11 presentation, `[` `]` pen size).
 
-> Before switching devices, export a backup: **Settings → Export full backup** (or enable Google Drive backup).
+> Before switching devices, export a backup: **Settings → Export full backup**.
 
 ---
 
@@ -88,14 +88,8 @@ From the same release page: **`Inklus-x86_64.AppImage`** (`chmod +x` and run), t
 - **Export** a page or a whole notebook to **PNG, PDF, SVG or PPTX** (off-screen rendering, independent of zoom).
 - **Native `.inklus` format**: a single file per notebook with the document and its images: shareable and re-importable.
 - **Instant save** of every change and local **version history**.
-- **Full backup** as `.zip`, with **optional AES-256-GCM encryption** (key derived with PBKDF2).
-- **Marketplace** of free packs (templates, palettes, stickers) with sha256 verification.
-
-### ☁️ Google Drive (optional)
-The app is **offline-first**: it works 100% without an account or network. If you sign in with Google:
-- Each notebook is mirrored to an **Inklus** folder in your Drive as `.inklus`, always in the same file.
-- It uses the **`drive.file`** scope: the app only sees files it created itself.
-- **Restore from Drive** brings back the latest version of each note, and the version history also shows revisions saved on Drive.
+- **Full backup** as `.zip`, restorable on another device.
+- **Offline-first**: it works 100% without an account or network.
 
 ---
 
@@ -105,10 +99,9 @@ There are no Inklus servers, analytics or ads. Errors are logged **on the device
 
 ### Secrets (for contributors and publishers)
 
-- **Never in the repo:** keystore (`*.jks`), `android/key.properties`, `client_secret*.json`, `google-services.json`, `.env`. All are in `.gitignore` and CI (`secret-scan`, gitleaks) rejects anything that slips through.
+- **Never in the repo:** keystore (`*.jks`), `android/key.properties`, `.env`. All are in `.gitignore` and CI (`secret-scan`, gitleaks) rejects anything that slips through.
 - **Release signing:** CI reads `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` from *GitHub → Settings → Secrets*. Keep the keystore **outside** the repository with an encrypted backup: losing it prevents updating already-installed APKs.
-- **Public (not secret):** the OAuth client ID and the signing SHA-1 fingerprints; they identify the app, they don't grant access. A `client_secret` *is* secret: the app doesn't need it, don't download it.
-- **If something leaks:** rotate it in Google Cloud (Credentials), regenerate the GitHub secret, and rewrite history only if the value is still valid.
+- **If something leaks:** rotate it, regenerate the GitHub secret, and rewrite history only if the value is still valid.
 
 ---
 
@@ -148,12 +141,9 @@ lib/
 │   ├── export_service.dart        # PNG / PDF / SVG (+ pptx_builder.dart)
 │   ├── import_service.dart        # .inklus and backups
 │   ├── pdf_import_service.dart    # PDF → annotatable pages
-│   ├── drive_sync_service.dart    # Google Drive backup
-│   ├── backup_crypto.dart         # AES-256-GCM + PBKDF2
 │   ├── ocr_service.dart           # Handwriting recognition (ML Kit)
 │   ├── search_service.dart · version_history_service.dart
-│   ├── reminder_service.dart · writing_stats_service.dart
-│   └── marketplace/               # Pack catalog
+│   └── reminder_service.dart · writing_stats_service.dart
 ├── ui/
 │   ├── canvas/                    # Canvas, overlays and painter (shared with export)
 │   ├── editor/                    # Toolbar, popovers, pages panel, history
@@ -194,27 +184,15 @@ The icon source is `assets/icon/*.svg` (→ `dart run flutter_launcher_icons`). 
 python3 tool/docs_assets/generate.py   # → docs/assets/ (icon.svg, icon-animated.svg, icon.png, anim/*.svg)
 ```
 
-### Google Drive in your own build
-
-If you build a fork you need your own Google Cloud project (no Firebase or `google-services.json` required):
-
-1. In [console.cloud.google.com](https://console.cloud.google.com), create a project and enable the **Google Drive API**.
-2. Configure the **OAuth consent screen** with the scope `https://www.googleapis.com/auth/drive.file`.
-3. Under **Credentials**, create an **Android** OAuth client (package + your keystore's SHA-1 fingerprint) and a **Web** client; put the web client ID in `android/app/src/main/res/values/strings.xml` (`default_web_client_id`).
-   ```bash
-   keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android -keypass android
-   ```
-   Without the SHA-1 fingerprint registered, Google Sign-In returns error `10`.
-
 ---
 
 ## 🛠️ Stack
 
-Flutter · Dart · Material 3 · `perfect_freehand` · `pdf` / `printing` · `archive` · `google_sign_in` + `googleapis` · `cryptography` · Google ML Kit (text and digital ink) · `share_plus` · `file_picker` · `shared_preferences` · `intl`
+Flutter · Dart · Material 3 · `perfect_freehand` · `pdf` / `printing` · `archive` · Google ML Kit (text and digital ink) · `share_plus` · `file_picker` · `shared_preferences` · `intl`
 
 ## 🤝 Contributing
 
-Contributions are welcome: code, translations, templates for the marketplace, bug reports.
+Contributions are welcome: code, translations, bug reports.
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, workflow, DCO sign-off · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) · [`SECURITY.md`](SECURITY.md) · [`GOVERNANCE.md`](GOVERNANCE.md)
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) · [`docs/TRANSLATING.md`](docs/TRANSLATING.md) · [`docs/RELEASING.md`](docs/RELEASING.md) · [`ROADMAP.md`](ROADMAP.md)

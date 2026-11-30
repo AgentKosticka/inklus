@@ -12,7 +12,6 @@ import 'package:inklus/models/stroke.dart';
 import 'package:inklus/models/template.dart';
 import 'package:inklus/models/note.dart';
 import 'package:inklus/models/notebook.dart';
-import 'package:inklus/services/backup_crypto.dart';
 import 'package:inklus/services/inklus_format.dart';
 
 void main() {
@@ -181,9 +180,8 @@ void main() {
     });
   });
 
-  test('an encrypted copy does not open as .inklus: FormatException', () async {
-    final bytes = await InklusFormat.exportNoteBytes(Note.newBlank(title: 'x'));
-    final encrypted = await BackupCrypto.encrypt(bytes, 'secreta');
+  test('opaque bytes (e.g. an encrypted copy) do not open as .inklus: FormatException', () async {
+    final encrypted = Uint8List.fromList(List.generate(512, (i) => (i * 131 + 7) % 256));
     await expectLater(
       InklusFormat.importNoteBytes(encrypted, extractTo: extractDir),
       throwsA(isA<FormatException>()),

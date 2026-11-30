@@ -23,15 +23,13 @@ dart run flutter_launcher_icons
 | `lib/logic/canvas_controller.dart` | Editor state and gestures, per-page undo, page navigation, selection, layers, and saving. |
 | `lib/logic/` | Stroke rendering, shape detection, point snapping, palm rejection, ruler geometry, erasing, and pen presets. |
 | `lib/services/storage_service.dart` | Notebook and note files, serialized index updates, atomic writes, trash, and recovery. |
-| `lib/services/` | Import and export, encrypted backups, search, reminders, OCR, Google Drive, audio, and version history. |
-| `lib/services/marketplace/` | Bundled and remote catalogs, pack installation, and file integrity checks. |
+| `lib/services/` | Import and export, backups, search, reminders, OCR, audio, and version history. |
 | `lib/ui/canvas/` | Canvas input, painting, live overlays, and geometric construction tools. |
 | `lib/ui/editor/` | Toolbars, tool settings, selection controls, page navigation, and audio controls. |
 | `lib/ui/notebook_library.dart` | Library navigation, search, folders, favorites, grid and list views. |
 | `lib/ui/home_screen.dart` | Notebook editor and its toolbar, canvas, selection bar, and pages panel. |
 | `lib/l10n/` | Message catalogs and generated localization classes. |
 | `tool/screenshots/`, `tool/stress/` | UI captures and notebooks for performance testing. |
-| `marketplace/` | Pack sources, validator, and catalog build workflow. |
 
 See the [design system](DESIGN_SYSTEM.md), [translation guide](TRANSLATING.md), [release guide](RELEASING.md), and [roadmap](../ROADMAP.md).
 
@@ -92,39 +90,26 @@ Summary [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
 - Undo: `addTextItem` Do not push action. `commitEditingText()` (idempowerful) push A (add / replace / remove). with text tool, touch an existing box the edit (`textItemAt`).
 - Figures: the only straight and straight (`ShapeDetector.detect(lineOnly:)`, greater tolerance), every nearly horizontal / vertical line conforms to the axis (± 4 °, highlight ± 8 °).
 
-### 6. Marketplace and search
-- `MarketplaceService.validatePack` = rules of `marketplace/bin/build_catalog.dart` (keep them).
-- Install: download → check size and sham56 → `writeAtomic`If something goes wrong, the package will be deleted.
+### 6. Search
 - `SearchService.indexNote` as they open and leave a note and have been recognised (OCR, "Indexate
   write, "" Convert to text ") is saved with `setHandwriting` and remains at regresdexing.
 
-### 7. sync `drive_sync_service.dart` (Google Drive, offlinesfirst)
-- **Singleton ** `DriveSyncService.instance` (`ChangeNotifier`): the session is shared between library and editor and the pic) listen with `Listenable.merge([controller, service])`.
-- `signIn()`: `GoogleSignIn.instance.authenticate(scopeHint: [drive.file])`The ** access token does NOT come at `authentication`** (v7 only brings idToken): requested with `account.authorizationClient.authorizeScopes([drive.file])` (interactive) or `authorizationForScopes` (silent, can come back null).
-- Any call to `GoogleSignIn.instance` been `await _ensureInitialized()` (`initialize(serverClientId:)` once only and retiring if it fails).
-- `restoreSession()` (silent, One Tap) is called as they start up `NotebookLibraryScreen`.
-- `restoreLibrary(storage)` (Setup → "Rewind from Drive"): last-write-wins per note, those that do not exist at local level go to a new "Drive Recovery" notebook. `_BearerClient` 60 r timeout
-- Backup: `Inklus/<Cuaderno>/<Nota>.inklus` at Drive (folder per notebook and file per note, both identified by `appProperties` `notebookId`/`noteId`, and by name: rename only renombra, old copies `<id>.inklus` from the root are found and re-placed as they come up). `restoreLibrary` returns every note to his notebook as per his folder. `lastSignInIssue` keeps the details when Android reports "cancelled" (usually SHA-1 without registration) and the IU shows them. Upsert does not double in its own format `InklusFormat` (document + ** embodying images ** → backup is autocontained). Rewind: list folder, matter every `.inklus` (Expand images to `<appSupport>/inklus/restored/<id>/`) and select the most recent by `updatedAt`. `googleapis` 16 (`drive/v3.dart`): `files.create/update` with `uploadMedia: commons.Media`and with PET `alt=media` track `_BearerClient` (http).
-- Automatic Backup = silent (if the scope isn't authorized to be omitted, the place already protects); 'Up Now' uses `promptForConsent: true` (may show consent).
-- The IU's been found by `controller.onRemoteSync` (callback at each local storage place) `HomeScreen` It brings it together: max. an up every 20 s + as you leave) and `controller.replaceNote(note)` after we have restored.
+### 7. Leaving the editor and export
 - Retiring from the editor: `_goBack()`/`PopScope` Do `await controller.flush()` before `pop` (library reads up to date) `HomeScreen.dispose` Do `controller.dispose()`.
 - Exportation (an editor's menu): PNG / PDF page, ** PDF notebook ** (`renderNotebookPdf`) and ** .inklus ** (`InklusFormat.exportBytes` → `FilePicker.saveFile`).
 
 ## Secrets
 
-- Never read / print / write passwords from `android/key.properties`or `client_secret*.json`. For prints use `keytool -list` passing the password by replacing commands and filtering only `SHA1`.
-- The client ids OAuth and SHA-1 are public. `allowBackup=false` and `usesCleartextTraffic=false` The CI has a job. `secret-scan` (Gitleaks).
+- Never read / print / write passwords from `android/key.properties`. For prints use `keytool -list` passing the password by replacing commands and filtering only `SHA1`.
+- `allowBackup=false` and `usesCleartextTraffic=false` The CI has a job. `secret-scan` (Gitleaks).
 
 ## Version-specific behavior
 
 - **file_picker 13 **: Static API `FilePicker.pickFiles()` → `List<PlatformFile>` (multi- select by default) `allowMultiple`/`withData` ), `FilePicker.pickFile()` → `PlatformFile?`, `FilePicker.saveFile({fileName, bytes})` → `Uri?`♪ No ♪ `FilePicker.platform`.
 - **Flutter 3.50 / `material_ui`**: mattered `package:material_ui/material_ui.dart` (No `flutter/material.dart`). Delegates: **`kLocalizationsDelegates`** (`lib/l10n/l10n.dart`), never `AppLocalizations.localizationsDelegates` (gen-l10N generates those of `flutter_localizations`and they do not serve `material_ui`: the app was without text from Material). `l10n.yaml` Silves the notice in the code generated. AGP ≥ 9.1.1.
-- **google_sign_in 7 **: requires `GoogleSignIn.instance.initialize(serverClientId: <cliente web>)` ** once and after ** before any other call (if not: "serverClientId have to be provided "). `GoogleSignIn.instance.authenticate({scopeHint})` / `attemptLightweightAuthentication()` (One Tap). `authentication` Just get `idToken`and access token are requested with `authorizationClient.authorizeScopes/authorizationForScopes`. `default_web_client_id` is ** manually ** `android/app/src/main/res/values/strings.xml` (lt's no longer generated by Google-services and does not use Firebase).
-- **Googleapis 16 / `_discoveryapis_commons`**: `drive.DriveApi(client)` with `uploadMedia: commons.Media(Stream.value(bytes), len, contentType:)`; `files.update(File request, String fileId, ...)` (request goes first!) googleapis_auth does not export its `AuthenticatedClient` → use `_BearerClient` and its `http`.
 - **No Firebase **: The app does not initialise or depend on Firebase (it was deleted). If reintroduced, `main.dart` you have to call `Firebase.initializeApp()` before we play `FirebaseAuth.instance` (cause of crash at startup).
 - **perfect_freehand 2.5.2**: `getStroke(List<PointVector>, options:)` → `List<Offset>` (polygon). `StrokeOptions` has `size/thinning/smoothing/streamline/simulatePressure/start/end/isComplete` (without `roughness`). `stroke_engine.dart` care about `hide StrokePoint` (collision with our model).
 - **pdf 3.x**: `pw.Document`, `pw.Page(pageFormat: PdfPageFormat...)`, `pw.MemoryImage(pngBytes)`.
-- **Google Drive API ** should be enabled in the Google Cloud project (`inklus`) and scope `drive.file` on the OAuth consent screen and without that sign-in gives error `403 accessNotConfigured`.
 - `MaterialApp` Flutter export `Page` (navigation): where our `models/page.dart` with material, use `hide Page`.
 
 ## Data model (JSON)
@@ -142,6 +127,3 @@ Summary [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
 ## Design decisions (made and open an issue before propose to change them)
 
 - **All free, without premium. ** Inklus is open source and will have no pay functions. GoodNotes/ Samsung Notes / Notability are implemented here free of charge.
-- **Drive conflicts: last-write-win.** When two devices edit the same notebook, the document with `updatedAt` more recent wins. It's easier to get worse and avoid loss of unintended content. The user can watch all versions in Drive (menu) and restore them as they wish.
-- **Backup matching: AES-256-GCM + PBKDF2-HMAC-SHA256 (100k) ** with `cryptography` (replaced the original XOR). `[salt 16][nonce 12][ciphertext][tag 16]`, `BackupCrypto`The key is derived from the UTF-8 bytes of the password and the decipher reacts with `codeUnits` To open old backups.
-- **Selective Sync **: `NotebookMeta.syncEnabled` (null = true by default for compatibility). The automatic backup only uploads notebooks with enabled sync.

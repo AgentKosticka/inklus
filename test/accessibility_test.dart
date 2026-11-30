@@ -10,7 +10,6 @@ import 'package:inklus/ui/home_screen.dart';
 import 'package:inklus/logic/canvas_controller.dart';
 import 'package:inklus/services/image_service.dart';
 import 'package:inklus/services/storage_service.dart';
-import 'package:inklus/ui/marketplace_screen.dart';
 import 'package:inklus/ui/notebook_library.dart';
 import 'package:inklus/ui/settings_screen.dart';
 import 'package:inklus/ui/study_screen.dart';
@@ -55,7 +54,6 @@ void main() {
 
   testWidgets('crear cuaderno', (tester) => check(tester, const CreateNotebookScreen(notebookCount: 1)));
 
-  testWidgets('marketplace', (tester) => check(tester, const MarketplaceScreen()));
 
   testWidgets('biblioteca', (tester) async {
     await check(tester, const NotebookLibraryScreen());

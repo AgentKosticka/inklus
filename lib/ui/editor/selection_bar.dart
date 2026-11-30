@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../logic/canvas_controller.dart';
 import '../../logic/pen_presets.dart';
+import '../../logic/sketch_to_geometry.dart';
 import '../../models/stroke.dart';
 import '../../services/ocr_service.dart';
 import '../theme/inklus_colors.dart';
@@ -146,7 +147,18 @@ class SelectionBar extends StatelessWidget {
           label: context.l10n.selToText,
           onTap: () => _convertToText(context),
         ),
+      _Action(
+        icon: Icons.polyline_outlined,
+        label: context.l10n.selToGeometry,
+        onTap: () => _convertToGeometry(context),
+      ),
     ],
+    if (canvas.hasSelectedGeometry)
+      _Action(
+        icon: Icons.gesture,
+        label: context.l10n.selToInk,
+        onTap: canvas.convertSelectedGeometryToInk,
+      ),
     _Action(
       icon: Icons.style_outlined,
       label: canvas.hasPendingFlashcard ? context.l10n.cardSetBack : context.l10n.cardCreate,
@@ -218,6 +230,65 @@ class SelectionBar extends StatelessWidget {
     if (text == null) return;
     final n = int.tryParse(text.trim());
     canvas.linkSelectionTo(n == null ? null : n - 1);
+  }
+
+  /// Reads the names and measurements written on a sketch. Replaceable in tests, where no
+  /// recogniser exists.
+  static Future<List<String>> Function(List<Stroke> strokes) readLabel =
+      OcrService.recognizeInkCandidates;
+
+  /// A rough figure becomes a construction: its corners points, its lines segments, what is
+  /// written on it names, lengths and angles. A triangle with measurements is drawn to them; if
+  /// they do not settle its shape the user decides whether the sketch may fill the gap.
+  Future<void> _convertToGeometry(BuildContext context) async {
+    final l10n = context.l10n;
+    final shape = analyseSketch(canvas.selectedStrokes);
+    if (shape == null) {
+      onMessage(l10n.sketchNoShape);
+      return;
+    }
+    if (shape.labels.isNotEmpty) {
+      // The first reading may have to fetch the handwriting model: show that work is going on.
+      await runWithLoading(context, () async {
+        for (final label in shape.labels) {
+          label.candidates = await readLabel(label.strokes);
+        }
+      });
+    }
+    if (!context.mounted) return;
+    SketchOutcome build(bool guess) => buildSketchGeometry(
+      shape,
+      guess: guess,
+      usedNames: {for (final n in canvas.page.geometry) n.label},
+      style: canvas.geoStyle,
+    );
+    var outcome = build(false);
+    if (outcome.needsGuess) {
+      final guess = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: Text(l10n.sketchGuessTitle),
+          content: Text(l10n.sketchGuessBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(d, false),
+              child: Text(MaterialLocalizations.of(d).cancelButtonLabel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(d, true),
+              child: Text(l10n.sketchGuess),
+            ),
+          ],
+        ),
+      );
+      if (guess != true) return;
+      outcome = build(true);
+    }
+    if (outcome.problem != null || outcome.geometry.isEmpty) {
+      onMessage(outcome.problem != null ? l10n.sketchImpossible : l10n.sketchNoShape);
+      return;
+    }
+    canvas.replaceStrokesWithGeometry(outcome.consumed, outcome.geometry);
   }
 
   Future<void> _convertToText(BuildContext context) async {

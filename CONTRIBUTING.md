@@ -18,11 +18,11 @@ Flutter 3.50 / Dart 3.13. Before touching the canvas, read [`docs/ARCHITECTURE.m
 
 ## Ground rules
 
-- **Offline-first.** Nothing local may depend on the network or an account. Google Drive is an optional backup.
+- **Offline-first.** Nothing local may depend on the network or an account.
 - **UI follows the design system**: colors, spacing and text roles come from the theme, never literals. See [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
 - **All user-visible text goes through the ARB files** (`context.l10n.key`). See [`docs/TRANSLATING.md`](docs/TRANSLATING.md).
 - Write code comments in English. Add new UI messages to `app_en.arb` and provide a translation in each supported locale.
-- **Never commit secrets** (`android/key.properties`, `*.jks`, `client_secret*.json`). CI runs a secret scan.
+- **Never commit secrets** (`android/key.properties`, `*.jks`). CI runs a secret scan.
 - Add or update tests for logic changes. Bug fixes should include a regression test.
 
 ## Workflow

@@ -6,7 +6,7 @@
 
 - Each row is an independent ** task with its * why / how *: the * why ** justifies the value, the * how ** points to concrete code files and APIs (isn't an implementation order, it's the track).
 - Markers: **`✅`** = made and integrated and **`🔧`** = partial / studio and the rest are ** ordered by value ** within each phase.
-- **Gold rule: offlines--first. ** All should continue to run 100% without network or account; Google Drive is an optional * backup.
+- **Gold rule: offlines--first. ** All should continue to run 100% without network or account.
 - **Open source philosophy / free. ** No "premium" functions. The outside dependencies should be free.
 
 ---
@@ -18,7 +18,7 @@
 ### Interface and onboarding
 - **The following information can be found at the first start of the paper: `SharedPreferences`.
 - **Redesigned library **: empty state with call-to-action, menus) with theme / order / configuration, smart folders, labels.
-- **Configure screen **: Google Drive (connect / disconnect), clear / dark theme, local backup, access to statistics and reminders.
+- **Configure screen **: clear / dark theme, local backup, access to statistics and reminders.
 - **Toolbar (tool rail) **: floating design with rounded edges, visual separators, selection animations.
 - **Redesigned ** bottle bar: color pallet + slider size in two rows, toggle icons for shape / finger, loop actions.
 - **Template picker **: sections "Infinite Pig" and "Fixed Leaf," tiles with preview, format selector while creating Note.
@@ -44,7 +44,6 @@
 - **Toggle "Infinite Pig" **: check box at the picker suit for ruled / grid / dotes / planner (can be finite).
 - **Customization **: line color (9 colors), separation, leaf size (A4, Letter, B5, Half Ltr).
 - **Biblioteca de primides suibiles **: sugarar / carga en `inklus/templates/`.
-- **Stretch Markplace **: 12 baked + remote catalogue via GitHub (`fetchRemoteCatalog()`).
 
 ### Notebook and page management
 - **Hierarchy Loadage → Note **: `Notebook` contains `Note[]`, every note has `Page[]`.
@@ -65,18 +64,6 @@
 - **Full local backup ** (ZIP with `notebooks/` + `notes/` + images + paper + reminders / statistics). When imported ** fusiona ** with local, re-mapia image routes between devices and rejects unsafe (zip-slip) routes.
 - **Atomic Scriptures ** (temporary and `rename`) and a serialised index tail: an unexpected closure never leaves a JSON truncated; if `index.json` It's been corrupted, rebuilt from `notebooks/`.
 - **History of local versions ** (`VersionHistoryService`): gzip snapshots at `inklus/versions/<noteId>/` When opening / closing note (max. 20) and menu) → "Version History" to restore (currently currently currently saved).
-
-### Google Drive sync
-- **Offlines--first **: signIn with `drive.file`, quiet session (One Tap), quiet automatic backup.
-- **Individual Sync by Note **: Each Note will be synchronized as `.inklus` The automatic rise is grouped (max. 1 every 20 s + after leaving the editor).
-- **Visibility status **: icons by Notebook (synchronized / synchronized / error / disabled).
-- **AES-256-GCM ** (`BackupCrypto`): `cryptography` v2.9, PBKDF2 100k iteration at an isolate and UTF-8-derived key (supported with old backups and `codeUnits`).
-- **Conflicts **: version selection when there are multiple copies on Drive.
-- **History of Drive Reactions **: `DriveSyncService.downloadVersion` (without your own IU but with an * local * history).
-- **Selective sync **: flag `syncEnabled` by Notebook.
-- **Rewrite ** / sign up.
-- **Subir/bajar `.inklus` manual**.
-- **Notifications ** (snackbar as complete).
 
 ### Export and sharing
 - **NPG ** with previewing before saving.
@@ -117,7 +104,7 @@
 - **Ctrl+V**: pegar.
 
 ### Testing and CI
-- **~ 250 tests ** (models, storage, backup, encryption, migration, CRUD, formats, canvas logic, history).
+- **~ 250 tests ** (models, storage, backup, migration, CRUD, formats, canvas logic, history).
 - **CI (GitHub Acts) **: `flutter analyze` + `flutter test --coverage` + ABK debug + build Linux and in tags `v*` and ABS ** signed * (secrets) `ANDROID_KEYSTORE_*`) and published them at the release.
 - **Reg sign ** from `android/key.properties` (non-versioned) and without them, release uses the debug key.
 - **Tema oscuro** adaptado (scaffold, top bar, bottom bar, tool rail, biblioteca).
@@ -128,7 +115,7 @@
 
 ## Road to version 2.0
 
-> Retirement status (seg. 2026): solid technical base (atomic persistence, complete backup, canvas performance, palm rejection, rule, PDF multipage, export without cuts). GoodNotes/ Notability / Samsung Notes now is especially ** experience ** (IU, page flow, search, loop) and ** distribution ** (tent, legal, market place).
+> Retirement status (seg. 2026): solid technical base (atomic persistence, complete backup, canvas performance, palm rejection, rule, PDF multipage, export without cuts). GoodNotes/ Notability / Samsung Notes now is especially ** experience ** (IU, page flow, search, loop) and ** distribution ** (tent, legal).
 
 ### v1.4 — Handwriting improvements (`optimizacion`)
 - A complete palm Rejection + single-mode pencil + bread with a finger + button S-Pen and a bug that left the screen without responding to the touch after a selection with the pencil.
@@ -143,7 +130,7 @@
 - **U2 Editor **: unique upper bar with pens, tools, undo, pages, layers, and)) and options with ** anchored povers ** and with a side page panel, an indicator "″ 2 / 5 ›" and a compact zoom. The lateral rails, lower bar and the tidal strip were removed.
 - **U3 Favorite pens **: 3 pens + highlight with own color / thickness and recent (persistent) colors.
 - **U4 Menu) ** grouped into submenus (Export and share · Page · Note · See · Data).
-- **U5 Biblioteca **: logo itself, side navigation (All, Recent, Favors, Folders, Market), M3 search machine with content search, grid / list, favorites.
+- **U5 Biblioteca **: logo itself, side navigation (All, Recent, Favors, Folders), M3 search machine with content search, grid / list, favorites.
 - **F1 Log **: select strokes, images and text; move / remove together (unbeatable); recolor, thickness, double and ** convert to text ** (Android /iOS).
 - **F2 Loan **: partial, complete and only highlight.
 - **F3 F3 Fages **: markers (+ filter), go to N page, earlier / next, keyboard shortcuts.
@@ -152,18 +139,18 @@
 - **F6 Figures **: "Keep to straighten" (by default), triangle, actual ellipse, closed rectangle.
 - **F8 (partial) **: The magnifying glass follows the pencil and its increase relative to the zoom.
 - **F9 Laser ** (also in presentation mode).
-- **A dedicated market place **: display, checked installation, catalogue included without network and paddle template (`marketplace/`).
+- **A dedicated market place **: display, checked installation, catalogue included without network and paddle template. *(removed later)*
 
 ### v1.4.2 — Release stability
-- Reg-start (R8 rules) WorkManager), login with Google (`initialize(serverClientId)`), 60 s timeout on Drive.
-- **Rewind from Drive ** (last-write-wines by note + "Rejected from Drive").
+- Reg-start (R8 rules) WorkManager), login with Google, 60 s timeout on Drive (Drive backup removed later).
+- **Rewind from Drive ** (last-write-wines by note). *(removed later)*
 - **Unified importation by content ** (`ImportService`): `.inklus` v1 / v2, complete backup and `.inklus.zip` Relegated.
 - Fixed autosaving (with no configurable interval), new icon, Reported configuration to the design system.
 
 ### v1.8.0 — Text, external file handling, and localization
 - A text enriched by sections (bold / cursive / emphasized / alignment) with 8 pitted sources, identical with canvas, editor and export.
 - Open `.inklus` from Drive / Files / Share (Android). Full app at es / as per system language; consolidated errors (`AppError`).
-- Figure with an axis setting and redesign of production of notebooks, gates, Marketplace and spreadsheet.
+- Figure with an axis setting and redesign of production of notebooks, gates, Marketplace (removed later) and spreadsheet.
 
 ### v1.9.0 — Core improvements, interface, and five languages
 - **Secure data **: saved immediately as you get to background, notice and registration if the saved fails, `schemaVersion` by note, strict analysis (`strict-casts`, `unawaited_futures`…).
@@ -177,13 +164,13 @@
 - AppImage with icon, MIME `.inklus` and opening by argument (`linux/packaging/`) and the IQ builds with `build_appimage.sh`.
 - Cornell, week, month, homework, storyboard and militarized (`drawStructuredSheet`, `_drawMillimeter` in `world_painter.dart`).
 - Accessibility: canvas labels and miniatures. ** Still outstanding **: TalkBack actual with tablet and double view with paving (`_neighbor` returns only `dy`: should be widely referred to `(dx, dy)` and redefining / navigation by folds and making them with a tablet to validate the touch).
-- Distribution: variant `lite`, `.deb`, metadata AppStream and phaslane (ready). ** Earrings **: Flatpak / Flathub, IzzyOnDroid (require sending an application) and a variant without Google Sign-In / ML Main F-Droid Kit.
+- Distribution: variant `lite`, `.deb`, metadata AppStream and phaslane (ready). ** Earrings **: Flatpak / Flathub, IzzyOnDroid (require sending an application) and a variant without ML Kit for F-Droid.
 
 ### Historical milestones (reviewed September 27, 2026)
 > Priorities: ** 1) do not lose data, 2) fluidity with big notes, 3) consistent interface, 4) public distribution. ** Each phase is a published version.
 
 **Findings that motivate order **
-- `StorageService.saveNote` write the file and ** after ** call `note.touch()`: JSON's disc holds `updatedAt` from the previous storage (affects * last-write-wines * from Drive and "Recent").
+- `StorageService.saveNote` write the file and ** after ** call `note.touch()`: JSON's disc holds `updatedAt` from the previous storage (affects "Recent").
 - `createNote`/`renameNote`Do `loadNotebook` (read ** all ** notes) + `saveNotebook` (rewrite ** all *): rename a note rewrite the whole notebook.
 - The autoheld does `jsonEncode` from complete note to IU yarn (reading already uses `decodeJsonAsync`).
 - `CanvasPainter.shouldRepaint` Comparison `scale`/`translate`: When you move or zoom, you re-draw all the strokes at every frame.
@@ -211,7 +198,7 @@
 #### Phase 2 — v1.6 consistent design
 - The following information shall be available: `ui/widgets/page_scaffold.dart` + tokens (`InklusPage` applying the lateral margin `showConfirmDialog` for destructive confirmations). The only literary colors are where they are ** content ** (cover paddles / labels / templates, color selector, canvas).
 - The scale / broken / copies / stick / double images and text (`transformSelectedStrokes`, 3-type clipboard, `selectionHandles` as the only source of the handles).
-- ) ** p8 **: Drive's revisions to his history (`DriveSyncService.listRevisions/downloadRevision`, `ui/editor/version_history_sheet.dart`).
+- ) ** p8 **: Drive's revisions to his history (`ui/editor/version_history_sheet.dart`). *(removed later)*
 - Extra: Rewritten bin (`TrashEntry`, loose notes, purge 30 days).
 
 #### Phase 3 — v1.7 core improvements
@@ -221,33 +208,32 @@
 - The number of copies and copies of the information referred to in Article 3 (3) and (3) and with a number of copies and copies of information and information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information and information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information and information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information and information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about information about `notes/<id>.json` (metadata + `pageIds`) + `notes/<id>/pages/<pageId>.json`, Loan Loan and adapt those five points with back and forth tests.
 
 #### Phase 4 — v2.0 public release
-- ) ** R2 ** privacy policy (`docs/privacy.md`, linked to Setup). ** R3 ** (manual): at Google Cloud → consent screen → policy URL + * Publish app *.
+- ) ** R2 ** privacy policy (`docs/privacy.md`, linked to Setup).
 - ) ** R4 ** releases at GitHub: notes from the CHANGELOG, check tag = version, installation instructions to README and every release.
 - ♪ R5 ♪ `integration_test/app_test.dart` (also in CI with Xvfb) + manual script `docs/testing.md`.
 - Replaced with local bug registration`ErrorLog`) that users share by hand: consistent with "without analytics or third parties."
 - ) ** p3 ** continuous displacement between fixed sheets (+ undo per page).
 - ) ** p2 ** i18n (2026-10): all screens and warnings at `lib/l10n/app_{es,en,pt,fr,de}.arb`The app follows the system's language (other →).`AppError`/`userError`), results with `message(l10n)`. They are Spanish by design: contents saved in data (default titrates, page names / layers) and translated with `displayTitle`), remote catalogue of the market and technical diagnoses (`validatePack`, login).
-- **v2.0 ** = Fitted p2 + R3 made + script of `docs/testing.md` That's a better place to get his best job.
+- **v2.0 ** = Fitted p2 + script of `docs/testing.md` That's a better place to get his best job.
 
 #### Deferred work
 A synchronized audio p4, a zoom window, a native latency R7 plugin (only if the 1.5's are necessary), and an other R8 platforms.
 
-### October 2026 — Text, Drive, and interface updates
+### October 2026 — Text and interface updates
 - Dics text: select format (bold / cursive / emphasized / beamed / color / highlighted / source), 11 sources interlined, move and tighten box, get rid of right and set to play the bar move the page.
-- Figurines: straight highlight, axis setting. Drive: folder by notebook, select sync from Setup and notebook menu, login diagnosis. IU: new portades + "Your image" visible, redesigned marketplace.
-- To be checked by tablet: text editing with S-Pen / keyboard and Drive login (register SHA-1 debug and release to Google Cloud).
+- Figurines: straight highlight, axis setting. IU: new portades + "Your image" visible.
+- To be checked by tablet: text editing with S-Pen / keyboard.
 
 ### October 2026 — README artwork
 - Icon Animated (`docs/assets/icon-animated.svg`) and four animations) how it works (pressure, palm rejection, figure, loop) in es / en, generated by `tool/docs_assets/generate.py` and linked from both README.
 - The icon of the app ** already existed ** `assets/icon/` (Android adaptive) and conserves as that; there's no icon iOS/ Linux / desk (see below).
 
 ### Remaining work for 2.0
-> Distribution ** without Google Play **: GitHub Reactions (APK signed by the IC in tags `v*`) and optionally IzzyOnDroid (F-Droid main does not support ML Kit / Google Sign-In). GPL-3.0-or-later.License
+> Distribution ** without Google Play **: GitHub Reactions (APK signed by the IC in tags `v*`) and optionally IzzyOnDroid (F-Droid main does not support ML Kit). GPL-3.0-or-later.License
 
 | # | Tarea | Detalle |
 |---|---|---|
-| R3 | **OAuth en producción** (manual) | Google Cloud → pantalla de consentimiento: URL de `docs/privacy.md` + *Publish app* (si no: 100 usuarios de prueba y tokens de 7 días). |
-| T1 | **Prueba en tablet** | Superar `docs/testing.md`; verificar texto con S-Pen/teclado e inicio de sesión de Drive (SHA-1 debug y release registrados). |
+| T1 | **Prueba en tablet** | Superar `docs/testing.md`; verificar texto con S-Pen/teclado. |
 | 1.5 | **Medir rendimiento** | `flutter run --profile` con `build/inklus_stress.inklus`; decide R7 y "páginas en archivos". |
 | 0.4 | ✅ **Keystore de release** | Secretos `ANDROID_KEYSTORE_*` configurados en GitHub. |
 
@@ -255,7 +241,6 @@ A synchronized audio p4, a zoom window, a native latency R7 plugin (only if the 
 | A1 | **Accesibilidad** | TalkBack/`Semantics` en biblioteca y barra, escala de texto del sistema (hoy solo hay tooltips). |
 | L1 | **Latencia de tinta** («Ronda 2» del rework) | `getCoalescedEvents`, puntos predichos, curva de presión; solo si 1.5 la muestra alta. |
 | Q1 | **Tests de lienzo** | Borrador, lazo, deshacer y painters con goldens (pendiente de la Ronda 2). |
-| M1 | **Marketplace con contenido real** | Portadas, plantillas con imagen/PDF, planners y stickers; hoy solo plantillas paramétricas y paletas. |
 | I1 | **Revisión nativa pt/fr/de** y READMEs pt/fr/de | Las traducciones son correctas pero sin revisión de hablantes nativos. |
 
 Made from p1 p3, p7, p8, p1, R1, R2, R4 p6, R9: see versions 1.4 p1.8.
@@ -264,7 +249,6 @@ Made from p1 p3, p7, p8, p1, R1, R2, R4 p6, R9: see versions 1.4 p1.8.
 | Prioridad | Idea | Notas |
 |---|---|---|
 | Alta | **Vista doble en apaisado** | Continuación de P3 (`_neighbor`, desplazamiento continuo). |
-| Alta | **Marketplace con contenido real** (P6) | Portadas, plantillas con imagen/PDF, planners y stickers en el catálogo; hoy solo hay plantillas paramétricas y paletas. |
 | Alta | **Accesibilidad** | TalkBack/Semantics en biblioteca y barra, escala de texto del sistema. |
 | Alta | **Reconocimiento de escritura en escritorio** | ML Kit solo existe en Android/iOS; evaluar alternativa gratuita on-device. |
 | Media | **Latencia del lápiz** (R7) | Plugin nativo con *front-buffered rendering* + predicción, solo si 1.5 la muestra alta. |
@@ -272,30 +256,12 @@ Made from p1 p3, p7, p8, p1, R1, R2, R4 p6, R9: see versions 1.4 p1.8.
 | Media | **Varias notas abiertas / pestañas**, atajos ampliados, IzzyOnDroid | |
 | Baja | Audio sincronizado (P4), ventana de zoom (P5), iPadOS/Windows (R8) | Aparcado: coste alto. |
 
-### Inklus Marketplace
-
-**Current status: ** `TemplateMarketplaceService` It's ** dead code ** (no screen uses it). It just handles * parameters * of integrated templates (type, color, spacing), and does not file, without validation, and points to an external repo (`nicblo/inclus-templates`). The cache / parseus structure can be re-used but the format has to be re-used.
-
-**Proposal (cost 0 €, consistent with "all free"): **
-
-1. **Repository of its own ** `inklus-marketplace` (in your account or organisation of GitHub). Each package is a folder `packs/<id>/` with `manifest.json` + files `preview.webp`.
-2. **Fingerprints and pallet pallet pallet with pallet and pallet pallet and pallet pallet pallet with pallet pallet and pallet pallet pallet and pallet pallet pallet and pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet pallet p@@
-3. **Catalogue generated by CI **: a GitHub Action valid each PR (JSON scheme, maximum sizes, image dimensions, permitted types), declared license CC0 / CC-BY, author) and published `catalog.json` v2 with ** sha256 ** from each file and `minAppVersion`.
-4. **Free CDN distribution **: `https://cdn.jsdelivr.net/gh/<usuario>/inklus-marketplace@<tag>/…` (global cache, with tag) or GitHub Reforms. The app checks the sha256 before installing.
-5. **On the app **: display * Market * (categories, search, preview, install / uninstall), installation at `inklus/marketplace/<packId>/`, offline use and installed packages appear in the templates selector, stick panel and cover.
-6. **To publish **: phase A by Pull Request (moderation with `CODEOWNERS`) and phase B, "Publish" button on an app that opens an * issue form * from GitHub or a free Cloudflare Worker that creates the PR and reactions or KV Workers.
-7. **Legal **: content standards, retirement process and required license by package.
-
-Suggested initial content: actual weekly / monthly agenda (with days and header, current "planner" template is only a grid), Cornell, spreadsheet / engineering, millimetric paper, key pentagram, storyboard, calendar, 31 day custom tracker, portades and 3-4 stick packages.
-
 ### Technical debt
 | Tarea | Descripción |
 |---|---|
 | ✅ **Dividir `CanvasController` (estado)** | Hecho en 1.7.0: `canvas_view.dart`, `canvas_selection.dart`, `canvas_layers.dart` (`part` + mixins). |
-| ✅ **Consolidar Drive legacy** | Hecho en 1.7.0: Drive y exportación solo trabajan con `Note`; `Document` queda para migración e importar `.inklus` v1. |
 | ✅ **`AppPaths` único** | Hecho en 1.7.0: `lib/services/app_paths.dart`. |
 | ✅ **Papelera de Notes sueltas** | Resuelto en 1.6.0 (`TrashEntry`, vuelve a su cuaderno). |
-| ✅ **Timeouts de Drive** | Resuelto en 1.4.2: `_BearerClient` corta a los 60 s (todas las llamadas pasan por él). |
 | ✅ **Pan sin límites** | Resuelto en 1.5.0 (Fase 1.4). |
 | **Trazo activo incremental** | Medido en 1.5.0: no compensa (ver Fase 1.2). |
 
@@ -320,7 +286,7 @@ Suggested initial content: actual weekly / monthly agenda (with days and header,
 - UI language and comments: ** Spanish **.
 - Track coordinates: ** world ** (independent from zoom) and the view applies `scale`+`translate`.
 - Any mutation of the document goes through `CanvasController` (only source of truth, `ChangeNotifier`).
-- Automatic local saving with 600 mt debebut and Drive individually copies each Note in format `.inklus`.
+- Automatic local saving with 600 mt debebut.
 - The app is ** offlines--first **: never break local flow by a network / account dependence.
 - It's all ** free and open source **: do not create premium functions and pay units.
 - Icones: `dart run flutter_launcher_icons` (source at `assets/icon/`). Reread: `flutter build apk --release --split-per-abi`.
@@ -329,4 +295,3 @@ Suggested initial content: actual weekly / monthly agenda (with days and header,
 - **ToolType** has 10 values: `pen`, `pencil`, `highlighter`, `calligraphy`, `brush`, `eraser`, `select`, `lasso`, `bucket`, `text`.
 - **Stroke.shapeType** remains as detected (`line`, `arrow`, `rectangle`, `circle`).
 - **Data Hierarchy **: `Notebook` → `Note` → `Page` → `Stroke/ImageItem/TextItem`.
-- **Sync **: Each Note is individually synchronized as `<noteId>.inklus` Drive.

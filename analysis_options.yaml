@@ -21,8 +21,6 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
-    # Repo sectiva (market place template) with his own pubspec.
-    - marketplace/**
 
 linter:
   # The lint rules applied to this project can be customized in the

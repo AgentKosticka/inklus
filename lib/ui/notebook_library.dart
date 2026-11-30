@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import '../constants.dart';
-import '../models/note.dart';
 import '../models/page.dart' as models;
 
 import 'dart:io';
@@ -8,7 +7,6 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../services/drive_sync_service.dart';
 import '../services/import_service.dart';
 import '../services/storage_service.dart';
 import '../utils/date_utils.dart' as date_util;
@@ -31,7 +29,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'theme/inklus_colors.dart';
 import 'theme/tokens.dart';
 import 'widgets/inklus_logo.dart';
-import 'marketplace_screen.dart';
 import '../l10n/l10n.dart';
 import '../services/app_errors.dart';
 import '../services/update_service.dart';
@@ -97,33 +94,6 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     await _reload();
   }
 
-  Future<void> _toggleSync(NotebookMeta meta) async {
-    final enable = !meta.isSyncEnabled;
-    await _storage.setSyncEnabled(meta.id, enable);
-    await _reload();
-    if (!mounted) return;
-    showSnack(
-      context,
-      enable
-          ? context.l10n.libSyncWillSync(meta.title)
-          : context.l10n.libSyncStopped(meta.title),
-    );
-    if (!enable || !DriveSyncService.instance.isSignedIn) return;
-    // First (silent) rise of the newly activated notebook.
-    final nb = await _storage.loadNotebook(meta.id);
-    for (final note in nb?.notes ?? const <Note>[]) {
-      try {
-        await DriveSyncService.instance.backupNote(
-          note,
-          notebookId: meta.id,
-          notebookTitle: meta.title,
-        );
-      } catch (_) {
-        break;
-      }
-    }
-  }
-
   /// New version notice (at most once a day).
   Future<void> _checkUpdates() async {
     final info = await UpdateService.check();
@@ -147,10 +117,8 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     super.initState();
     _reload();
     _loadViewPref();
-    // Reinstates Google's (silent) session.
-    DriveSyncService.instance.restoreSession();
     _checkUpdates();
-    // .inklus Files open from outside (Drive, Files), Android. Desk: Files passed as argument
+    // .inklus Files open from outside (Files), Android. Desk: Files passed as argument
     // (double click /).
     for (final f in launchFiles) {
       _importIncoming(f);
@@ -664,11 +632,6 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
           _activeFolder != null,
           _showSmartFolders,
         ),
-        tile(Icons.storefront_outlined, context.l10n.marketTitle, false, () {
-          Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const MarketplaceScreen()));
-        }),
         const Divider(indent: Spacing.xl, endIndent: Spacing.xl),
         tile(
           Icons.file_download_outlined,
@@ -834,7 +797,6 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
       onSetColor: () => _setNotebookColor(meta),
       onEditTags: () => _editTags(meta),
       onToggleFavorite: () => _toggleFavorite(meta),
-      onToggleSync: () => _toggleSync(meta),
     );
     if (_listView) {
       return [
@@ -936,7 +898,6 @@ class _NotebookCard extends StatelessWidget {
     required this.onSetColor,
     required this.onEditTags,
     required this.onToggleFavorite,
-    required this.onToggleSync,
   });
 
   final NotebookMeta meta;
@@ -948,7 +909,6 @@ class _NotebookCard extends StatelessWidget {
   final VoidCallback onSetColor;
   final VoidCallback onEditTags;
   final VoidCallback onToggleFavorite;
-  final VoidCallback onToggleSync;
 
   Widget _menu(BuildContext context) => MenuAnchor(
     menuChildren: [
@@ -978,19 +938,6 @@ class _NotebookCard extends StatelessWidget {
         leadingIcon: const Icon(Icons.label_outline),
         onPressed: onEditTags,
         child: Text(context.l10n.libTags),
-      ),
-      MenuItemButton(
-        leadingIcon: Icon(
-          meta.isSyncEnabled
-              ? Icons.cloud_done_outlined
-              : Icons.cloud_off_outlined,
-        ),
-        onPressed: onToggleSync,
-        child: Text(
-          meta.isSyncEnabled
-              ? context.l10n.libSyncOff
-              : context.l10n.driveSyncMenu,
-        ),
       ),
       const Divider(),
       MenuItemButton(
@@ -1050,7 +997,6 @@ class _NotebookCard extends StatelessWidget {
             children: [
               if (meta.favorite)
                 Icon(Icons.star, color: context.inklus.warning),
-              _SyncIcon(notebookId: meta.id, syncEnabled: meta.isSyncEnabled),
               _menu(context),
             ],
           ),
@@ -1106,7 +1052,6 @@ class _NotebookCard extends StatelessWidget {
                     style: context.text.titleSmall,
                   ),
                 ),
-                _SyncIcon(notebookId: meta.id, syncEnabled: meta.isSyncEnabled),
                 SizedBox(
                   width: Sizes.minTouch,
                   height: Sizes.minTouch,
@@ -1131,52 +1076,6 @@ class _NotebookCard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Icon showing the status of synchronization of a notebook. Self-subscribes to DriveSyncService to
-/// get up to date only after changing the status of this notebook, without rebuilding the whole
-/// grid.
-class _SyncIcon extends StatelessWidget {
-  final String notebookId;
-  final bool syncEnabled;
-  const _SyncIcon({required this.notebookId, required this.syncEnabled});
-
-  @override
-  Widget build(BuildContext context) {
-    if (!syncEnabled) {
-      return Icon(Icons.cloud_off, size: 16, color: context.colors.outline);
-    }
-    return ListenableBuilder(
-      listenable: DriveSyncService.instance,
-      builder: (context, _) {
-        final status = DriveSyncService.instance.statusFor(notebookId);
-        return _buildIcon(context, status);
-      },
-    );
-  }
-
-  Widget _buildIcon(BuildContext context, SyncStatus status) {
-    switch (status) {
-      case SyncStatus.synced:
-        return Icon(Icons.cloud_done, size: 16, color: context.colors.primary);
-      case SyncStatus.syncing:
-        return const SizedBox(
-          width: 14,
-          height: 14,
-          child: CircularProgressIndicator(strokeWidth: 1.5),
-        );
-      case SyncStatus.error:
-        return Icon(Icons.sync_problem, size: 16, color: context.inklus.danger);
-      case SyncStatus.disabled:
-        return Icon(Icons.cloud_off, size: 16, color: context.colors.outline);
-      case SyncStatus.pending:
-        return Icon(
-          Icons.cloud_upload_outlined,
-          size: 16,
-          color: context.colors.onSurfaceVariant,
-        );
-    }
   }
 }
 

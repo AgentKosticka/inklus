@@ -6,6 +6,7 @@ import 'l10n/l10n.dart';
 import 'services/low_power_mode.dart';
 import 'theme_controller.dart';
 import 'ui/theme/app_theme.dart';
+import 'ui/theme/dark_page.dart';
 import 'ui/notebook_library.dart';
 import 'ui/onboarding_screen.dart';
 
@@ -31,6 +32,7 @@ class _InklusAppState extends State<InklusApp> {
     super.initState();
     _checkOnboarding();
     ThemeModeController.load();
+    DarkPage.load();
     LowPowerMode.load();
   }
 

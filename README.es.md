@@ -8,13 +8,13 @@
 
 🌐 [English](README.md) · **Español**
 
-App de escritura a mano para tablets con **stylus**, al estilo de GoodNotes o Samsung Notes, construida con **Flutter**. Presión real, rechazo de palma, cuadernos con plantillas, lazo, reconocimiento de escritura, importación de PDF y respaldo opcional en Google Drive.
+App de escritura a mano para tablets con **stylus**, al estilo de GoodNotes o Samsung Notes, construida con **Flutter**. Presión real, rechazo de palma, cuadernos con plantillas, lazo, reconocimiento de escritura e importación de PDF.
 
 **Gratis, sin anuncios, sin cuentas y sin analítica.** Todo vive en tu dispositivo.
 
 **Plataforma principal:** Android (tablets) · **Secundaria:** Linux desktop.
 
-> 📚 [`CHANGELOG.md`](CHANGELOG.md) · [Privacidad](docs/privacy.md) · [Pruebas en dispositivo](docs/testing.md) · [Marketplace](marketplace/README.md)
+> 📚 [`CHANGELOG.md`](CHANGELOG.md) · [Privacidad](docs/privacy.md) · [Pruebas en dispositivo](docs/testing.md)
 
 ---
 
@@ -41,7 +41,7 @@ Inklus se distribuye como APK en [**GitHub Releases**](https://github.com/AgentK
 
 En la misma página de la release: **`Inklus-x86_64.AppImage`** (`chmod +x` y ejecutar), el **`.deb`** (`sudo apt install ./inklus_*.deb`) o el `.tar.gz`. Los `.inklus` se abren con doble clic. Entrada en escritorio: la rueda desplaza, **Ctrl+rueda** hace zoom, pellizco en el trackpad, botón central desplaza, **clic derecho borra**, y atajos de teclado (Ctrl+Z/Y/C/X/V/A/S/F, F11 presentación, `[` `]` grosor).
 
-> Antes de cambiar de dispositivo, exporta un respaldo: **Configuración → Exportar respaldo completo** (o activa la copia en Google Drive).
+> Antes de cambiar de dispositivo, exporta un respaldo: **Configuración → Exportar respaldo completo**.
 
 ---
 
@@ -88,14 +88,8 @@ En la misma página de la release: **`Inklus-x86_64.AppImage`** (`chmod +x` y ej
 - **Exportar** página o cuaderno completo a **PNG, PDF, SVG o PPTX** (render fuera de pantalla, independiente del zoom).
 - **Formato propio `.inklus`**: un único archivo por cuaderno con el documento y sus imágenes: compartible y reimportable.
 - **Guardado instantáneo** de cada cambio e **historial de versiones** local.
-- **Respaldo completo** en `.zip`, con **cifrado opcional AES-256-GCM** (clave derivada con PBKDF2).
-- **Marketplace** de paquetes gratuitos (plantillas, paletas, stickers) con verificación sha256.
-
-### ☁️ Google Drive (opcional)
-La app es **offline-first**: funciona al 100 % sin cuenta ni red. Si inicias sesión con Google:
-- Cada cuaderno se replica a una carpeta **Inklus** de tu Drive como `.inklus`, siempre en el mismo archivo.
-- Usa el permiso **`drive.file`**: la app solo ve los archivos que ella misma crea.
-- **Restaurar desde Drive** trae la versión más reciente de cada nota, y el historial de versiones muestra también las revisiones guardadas en Drive.
+- **Respaldo completo** en `.zip`, restaurable en otro dispositivo.
+- **Offline-first**: funciona al 100 % sin cuenta ni red.
 
 ---
 
@@ -105,10 +99,9 @@ No hay servidores de Inklus, analítica ni anuncios. Los errores se registran **
 
 ### Secretos (para quien contribuya o publique)
 
-- **Nunca al repo:** keystore (`*.jks`), `android/key.properties`, `client_secret*.json`, `google-services.json`, `.env`. Todo está en `.gitignore` y la CI (`secret-scan`, gitleaks) rechaza lo que se cuele.
+- **Nunca al repo:** keystore (`*.jks`), `android/key.properties`, `.env`. Todo está en `.gitignore` y la CI (`secret-scan`, gitleaks) rechaza lo que se cuele.
 - **Firma de releases:** la CI lee `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD` de *GitHub → Settings → Secrets*. El keystore se guarda **fuera** del repositorio y con copia de seguridad cifrada: perderlo impide actualizar los APK ya instalados.
-- **Es público (no es secreto):** el ID de cliente OAuth y las huellas SHA-1 de firma; identifican la app, no dan acceso. Un `client_secret` sí es secreto: la app no lo necesita, no lo descargues.
-- **Si se filtra algo:** rotar en Google Cloud (Credenciales), regenerar el secreto de GitHub y reescribir el historial solo si el valor sigue vigente.
+- **Si se filtra algo:** rotarlo, regenerar el secreto de GitHub y reescribir el historial solo si el valor sigue vigente.
 
 ---
 
@@ -148,12 +141,9 @@ lib/
 │   ├── export_service.dart        # PNG / PDF / SVG (+ pptx_builder.dart)
 │   ├── import_service.dart        # .inklus y respaldos
 │   ├── pdf_import_service.dart    # PDF → páginas anotables
-│   ├── drive_sync_service.dart    # Respaldo en Google Drive
-│   ├── backup_crypto.dart         # AES-256-GCM + PBKDF2
 │   ├── ocr_service.dart           # Reconocimiento de escritura (ML Kit)
 │   ├── search_service.dart · version_history_service.dart
-│   ├── reminder_service.dart · writing_stats_service.dart
-│   └── marketplace/               # Catálogo de paquetes
+│   └── reminder_service.dart · writing_stats_service.dart
 ├── ui/
 │   ├── canvas/                    # Lienzo, overlays y pintor (compartido con la exportación)
 │   ├── editor/                    # Barra, popovers, panel de páginas, historial
@@ -194,27 +184,15 @@ La fuente del icono es `assets/icon/*.svg` (→ `dart run flutter_launcher_icons
 python3 tool/docs_assets/generate.py   # → docs/assets/ (icon.svg, icon-animated.svg, icon.png, anim/*.svg)
 ```
 
-### Google Drive en tu propia compilación
-
-Si compilas un fork, necesitas tu propio proyecto de Google Cloud (no hace falta Firebase ni `google-services.json`):
-
-1. En [console.cloud.google.com](https://console.cloud.google.com), crea un proyecto y habilita **Google Drive API**.
-2. Configura la **pantalla de consentimiento OAuth** con el scope `https://www.googleapis.com/auth/drive.file`.
-3. En **Credenciales**, crea un cliente OAuth **Android** (paquete + huella SHA-1 de tu keystore) y un cliente **Web**; pon el ID del cliente web en `android/app/src/main/res/values/strings.xml` (`default_web_client_id`).
-   ```bash
-   keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android -keypass android
-   ```
-   Sin la huella SHA-1 registrada, Google Sign-In devuelve el error `10`.
-
 ---
 
 ## 🛠️ Stack
 
-Flutter · Dart · Material 3 · `perfect_freehand` · `pdf` / `printing` · `archive` · `google_sign_in` + `googleapis` · `cryptography` · Google ML Kit (texto y tinta digital) · `share_plus` · `file_picker` · `shared_preferences` · `intl`
+Flutter · Dart · Material 3 · `perfect_freehand` · `pdf` / `printing` · `archive` · Google ML Kit (texto y tinta digital) · `share_plus` · `file_picker` · `shared_preferences` · `intl`
 
 ## 🤝 Contribuir
 
-Se agradecen contribuciones: código, traducciones, plantillas para el marketplace, reportes de bugs.
+Se agradecen contribuciones: código, traducciones, reportes de bugs.
 
 - [`CONTRIBUTING.es.md`](CONTRIBUTING.md) — primeros pasos, flujo de trabajo, firma DCO · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) · [`SECURITY.md`](SECURITY.md) · [`GOVERNANCE.md`](GOVERNANCE.md)
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) · [`docs/TRANSLATING.md`](docs/TRANSLATING.md) · [`docs/RELEASING.md`](docs/RELEASING.md) · [`ROADMAP.md`](ROADMAP.md)
