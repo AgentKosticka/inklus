@@ -12,6 +12,7 @@ import '../models/document.dart';
 import '../models/id.dart';
 import '../models/flashcard.dart';
 import '../models/note.dart';
+import '../models/construction.dart';
 import '../models/image_item.dart';
 import '../models/page.dart';
 import '../models/stroke.dart';
@@ -1225,6 +1226,16 @@ class CanvasController extends _CanvasCore
   // Deshacer / rehacer
   // ------------------------------------------------------------------
 
+  void setGeometry(List<Construction> next, {List<Construction>? before, bool preview = false}) {
+    if (!preview) _undoStack.push(CanvasAction(geometryBefore: before ?? page.geometry, geometryAfter: next));
+    page.geometry = next;
+    if (preview) {
+      _touchLive();
+    } else {
+      _touch();
+    }
+  }
+
   void undo() {
     final action = _undoStack.undo();
     if (action == null) return;
@@ -1241,6 +1252,8 @@ class CanvasController extends _CanvasCore
 
   void _applyAction(CanvasAction action, {required bool undo}) {
     final p = page;
+    final geometry = undo ? action.geometryBefore : action.geometryAfter;
+    if (geometry != null) p.geometry = geometry;
     applyOrderedSwap<Stroke>(
       p.strokes,
       remove: undo ? action.strokesAdded : action.strokesRemoved,
@@ -1360,11 +1373,14 @@ class CanvasController extends _CanvasCore
   /// dos dedos) como cualquier otra acción.
   void clearPage() {
     final action = CanvasAction(
+      geometryBefore: page.geometry,
+      geometryAfter: const [],
       strokesRemoved: List.of(page.strokes),
       strokesRemovedAt: [for (var i = 0; i < page.strokes.length; i++) i],
       imagesRemoved: List.of(page.images),
       textItemsRemoved: List.of(page.textItems),
     );
+    page.geometry = [];
     page.strokes.clear();
     page.images.clear();
     page.textItems.clear();
@@ -1386,6 +1402,7 @@ class CanvasController extends _CanvasCore
       strokes: List<Stroke>.of(src.strokes),
       images: List<ImageItem>.of(src.images),
       textItems: List<TextItem>.of(src.textItems),
+      geometry: List.of(src.geometry),
       layers: [for (final l in src.layers) l.copyWith()],
       template: src.template,
     );
@@ -1412,7 +1429,7 @@ class CanvasController extends _CanvasCore
         ),
     ];
     final current = page;
-    final currentEmpty = current.strokes.isEmpty &&
+    final currentEmpty = current.geometry.isEmpty && current.strokes.isEmpty &&
         current.images.isEmpty &&
         current.textItems.isEmpty;
     if (currentEmpty) {

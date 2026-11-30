@@ -2124,6 +2124,81 @@ class AppLocalizationsEs extends AppLocalizations {
   String get coverWaves => 'Olas';
 
   @override
+  String get geoTools => 'Herramientas geométricas';
+
+  @override
+  String get geoInk => 'Escritura';
+
+  @override
+  String get geoPoint => 'Punto';
+
+  @override
+  String get geoMove => 'Mover punto';
+
+  @override
+  String get geoLine => 'Recta';
+
+  @override
+  String get geoCircle => 'Círculo';
+
+  @override
+  String get geoPolygon => 'Polígono regular';
+
+  @override
+  String get geoParallel => 'Paralela';
+
+  @override
+  String get geoIntersection => 'Intersección';
+
+  @override
+  String get geoRename => 'Renombrar';
+
+  @override
+  String get geoPlacePoint => 'Coloca un punto';
+
+  @override
+  String get geoTapRename => 'Toca el punto que quieres nombrar';
+
+  @override
+  String get geoDrag => 'Arrastra un punto libre';
+
+  @override
+  String get geoSelectLine => 'Selecciona una recta';
+
+  @override
+  String get geoThrough => 'Coloca el punto de paso';
+
+  @override
+  String get geoSelectCurve => 'Selecciona una recta o un círculo';
+
+  @override
+  String get geoCrossing => 'Toca la otra curva cerca del cruce';
+
+  @override
+  String get geoCenter => 'Coloca el centro';
+
+  @override
+  String get geoCircumference => 'Coloca un punto en la circunferencia';
+
+  @override
+  String get geoVertexOne => 'Coloca el primer vértice';
+
+  @override
+  String get geoVertexTwo => 'Coloca el segundo vértice';
+
+  @override
+  String get geoName => 'Nombrar punto';
+
+  @override
+  String get geoUndefined => 'No hay una intersección definida aquí.';
+
+  @override
+  String get geoSides => 'Lados del polígono';
+
+  @override
+  String get geoDone => 'Volver a escribir';
+
+  @override
   String get geometryNotation => 'Notación geométrica';
 
   @override

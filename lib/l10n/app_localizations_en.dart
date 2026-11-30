@@ -2123,6 +2123,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coverWaves => 'Waves';
 
   @override
+  String get geoTools => 'Geometry tools';
+
+  @override
+  String get geoInk => 'Handwriting';
+
+  @override
+  String get geoPoint => 'Point';
+
+  @override
+  String get geoMove => 'Move point';
+
+  @override
+  String get geoLine => 'Line';
+
+  @override
+  String get geoCircle => 'Circle';
+
+  @override
+  String get geoPolygon => 'Regular polygon';
+
+  @override
+  String get geoParallel => 'Parallel';
+
+  @override
+  String get geoIntersection => 'Intersection';
+
+  @override
+  String get geoRename => 'Rename';
+
+  @override
+  String get geoPlacePoint => 'Place a point';
+
+  @override
+  String get geoTapRename => 'Tap a point to name it';
+
+  @override
+  String get geoDrag => 'Drag a free point';
+
+  @override
+  String get geoSelectLine => 'Select a line';
+
+  @override
+  String get geoThrough => 'Place the through point';
+
+  @override
+  String get geoSelectCurve => 'Select a line or circle';
+
+  @override
+  String get geoCrossing => 'Tap the other curve near the crossing';
+
+  @override
+  String get geoCenter => 'Place the center';
+
+  @override
+  String get geoCircumference => 'Place a point on the circle';
+
+  @override
+  String get geoVertexOne => 'Place the first vertex';
+
+  @override
+  String get geoVertexTwo => 'Place the second vertex';
+
+  @override
+  String get geoName => 'Name point';
+
+  @override
+  String get geoUndefined => 'These objects have no unique crossing here.';
+
+  @override
+  String get geoSides => 'Polygon sides';
+
+  @override
+  String get geoDone => 'Return to handwriting';
+
+  @override
   String get geometryNotation => 'Geometry notation';
 
   @override

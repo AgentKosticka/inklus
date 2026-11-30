@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import '../models/construction.dart';
 import '../models/image_item.dart';
 import '../models/stroke.dart';
 import '../models/text_item.dart';
@@ -27,7 +28,10 @@ class CanvasAction {
   /// Índices de [strokesAdded] en la lista DESPUÉS de la acción.
   final List<int>? strokesAddedAt;
 
+  final List<Construction>? geometryBefore, geometryAfter;
+
   const CanvasAction({
+    this.geometryBefore, this.geometryAfter,
     this.strokesAdded = const [],
     this.strokesRemoved = const [],
     this.imagesAdded = const [],
@@ -69,7 +73,7 @@ class CanvasAction {
   }
 
   bool get isEmpty =>
-      strokesAdded.isEmpty &&
+      geometryBefore == null && strokesAdded.isEmpty &&
       strokesRemoved.isEmpty &&
       imagesAdded.isEmpty &&
       imagesRemoved.isEmpty &&

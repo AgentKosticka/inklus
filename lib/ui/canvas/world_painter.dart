@@ -8,6 +8,7 @@ import '../../constants.dart';
 import '../../logic/stroke_engine.dart';
 import '../../models/image_item.dart';
 import '../../models/page.dart';
+import '../../models/construction.dart';
 import '../../models/stroke.dart';
 import '../../models/template.dart';
 import '../../models/text_item.dart';
@@ -197,6 +198,11 @@ void paintWorld(
       );
       canvas.restore();
     }
+  }
+
+  if (page.geometry.isNotEmpty) {
+    layers.close();
+    _paintGeometry(canvas, page.geometry, visibleWorldRect);
   }
 
   // Reproducción del audio: lo escrito después del instante actual va en
@@ -769,8 +775,58 @@ Rect contentBounds(Page page, {double padding = kExportContentPadding}) {
     bounds = hasContent ? bounds.expandToInclude(r) : r;
     hasContent = true;
   }
+  final figures = resolveGeometry(page.geometry);
+  for (var i=0; i<figures.length; i++) {
+    final f = figures[i];
+    if (f == null) continue;
+    final radius = switch(f.kind) {
+      GeoKind.circle => f.v.distance,
+      GeoKind.polygon => f.v.distance / sin(pi/page.geometry[i].sides),
+      _ => 24.0,
+    };
+    final r = Rect.fromCircle(center:f.p,radius:radius);
+    bounds = hasContent ? bounds.expandToInclude(r) : r;
+    hasContent = true;
+  }
   if (!hasContent) {
     return const Rect.fromLTWH(-400, -300, 800, 600);
   }
   return bounds.inflate(padding);
+}
+
+void _paintGeometry(Canvas canvas, List<Construction> nodes, Rect bounds) {
+  if (nodes.isEmpty) return;
+  final figures = resolveGeometry(nodes);
+  final pen = Paint()..color = kAccentColor..strokeWidth = 2..style = PaintingStyle.stroke;
+  for (var i = 0; i < figures.length; i++) {
+    final f = figures[i];
+    if (f == null || f.point) continue;
+    if (f.line) {
+      final extent = (bounds.center-f.p).distance + bounds.size.longestSide * 2;
+      final d = f.v / f.v.distance * extent;
+      canvas.drawLine(f.p-d, f.p+d, pen);
+    } else if (f.kind == GeoKind.circle) {
+      canvas.drawCircle(f.p, f.v.distance, pen);
+    } else {
+      final sides = nodes[i].sides;
+      final path = Path()..moveTo(f.p.dx,f.p.dy);
+      var vertex = f.p;
+      for (var k=0; k<sides-1; k++) {
+        vertex += Offset.fromDirection(f.v.direction + 2*pi*k/sides, f.v.distance);
+        path.lineTo(vertex.dx,vertex.dy);
+      }
+      canvas.drawPath(path..close(),pen);
+    }
+  }
+  pen.style = PaintingStyle.fill;
+  for (var i=0; i<figures.length; i++) {
+    final f = figures[i];
+    if (f == null || !f.point) continue;
+    canvas.drawCircle(f.p,4,pen);
+    final label = TextPainter(text: TextSpan(text: nodes[i].label,
+      style: const TextStyle(color: kAccentColor, fontSize: 16)),
+      textDirection: ui.TextDirection.ltr)..layout();
+    label.paint(canvas, f.p + const Offset(6,-21));
+    label.dispose();
+  }
 }

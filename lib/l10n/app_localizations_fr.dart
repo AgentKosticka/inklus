@@ -2146,6 +2146,81 @@ class AppLocalizationsFr extends AppLocalizations {
   String get coverWaves => 'Vagues';
 
   @override
+  String get geoTools => 'Outils de géométrie';
+
+  @override
+  String get geoInk => 'Écriture';
+
+  @override
+  String get geoPoint => 'Point';
+
+  @override
+  String get geoMove => 'Déplacer un point';
+
+  @override
+  String get geoLine => 'Droite';
+
+  @override
+  String get geoCircle => 'Cercle';
+
+  @override
+  String get geoPolygon => 'Polygone régulier';
+
+  @override
+  String get geoParallel => 'Parallèle';
+
+  @override
+  String get geoIntersection => 'Intersection';
+
+  @override
+  String get geoRename => 'Renommer';
+
+  @override
+  String get geoPlacePoint => 'Placer un point';
+
+  @override
+  String get geoTapRename => 'Toucher le point à nommer';
+
+  @override
+  String get geoDrag => 'Déplacer un point libre';
+
+  @override
+  String get geoSelectLine => 'Choisir une droite';
+
+  @override
+  String get geoThrough => 'Placer le point de passage';
+
+  @override
+  String get geoSelectCurve => 'Choisir une droite ou un cercle';
+
+  @override
+  String get geoCrossing => 'Toucher la seconde courbe près du croisement';
+
+  @override
+  String get geoCenter => 'Placer le centre';
+
+  @override
+  String get geoCircumference => 'Placer un point sur le cercle';
+
+  @override
+  String get geoVertexOne => 'Placer le premier sommet';
+
+  @override
+  String get geoVertexTwo => 'Placer le deuxième sommet';
+
+  @override
+  String get geoName => 'Nommer le point';
+
+  @override
+  String get geoUndefined => 'Aucune intersection définie ici.';
+
+  @override
+  String get geoSides => 'Côtés du polygone';
+
+  @override
+  String get geoDone => 'Revenir à l’écriture';
+
+  @override
   String get geometryNotation => 'Notation géométrique';
 
   @override

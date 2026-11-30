@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'dart:ui';
 import 'id.dart';
+import 'construction.dart';
 import 'image_item.dart';
 import 'stroke.dart';
 import 'template.dart';
@@ -77,6 +78,7 @@ class Page {
   final List<Stroke> strokes;
   final List<ImageItem> images;
   final List<TextItem> textItems;
+  List<Construction> geometry;
   PageTemplate template;
 
   /// Lista de capas de esta página. Siempre hay al menos una.
@@ -96,9 +98,11 @@ class Page {
     required this.template,
     List<Layer>? layers,
     List<TextItem>? textItems,
+    List<Construction>? geometry,
     this.bookmarked = false,
     List<PageLink>? links,
-  })  : layers = layers ?? [Layer(name: 'Capa 1')],
+  })  : geometry = geometry ?? [],
+        layers = layers ?? [Layer(name: 'Capa 1')],
         textItems = textItems ?? [],
         links = links ?? [];
 
@@ -154,6 +158,7 @@ class Page {
         template: template ?? this.template,
         layers: layers ?? this.layers,
         textItems: textItems ?? this.textItems,
+        geometry: List.of(geometry),
         bookmarked: bookmarked,
         links: List.of(links),
       );
@@ -175,6 +180,7 @@ class Page {
         textItems: (json['textItems'] as List? ?? [])
             .map((t) => TextItem.fromJson(t as Map<String, dynamic>))
             .toList(),
+        geometry: [for (final g in json['geometry'] as List? ?? []) Construction.fromJson(g as Map<String, dynamic>)],
         bookmarked: json['bookmarked'] as bool? ?? false,
         links: [
           for (final l in json['links'] as List? ?? const [])
@@ -185,6 +191,7 @@ class Page {
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
+        if (geometry.isNotEmpty) 'geometry': geometry.map((g) => g.toJson()).toList(),
         'strokes': strokes.map((s) => s.toJson()).toList(),
         'images': images.map((i) => i.toJson()).toList(),
         'template': template.toJson(),

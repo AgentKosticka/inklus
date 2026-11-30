@@ -3699,6 +3699,160 @@ abstract class AppLocalizations {
   /// **'Olas'**
   String get coverWaves;
 
+  /// No description provided for @geoTools.
+  ///
+  /// In es, this message translates to:
+  /// **'Herramientas geométricas'**
+  String get geoTools;
+
+  /// No description provided for @geoInk.
+  ///
+  /// In es, this message translates to:
+  /// **'Escritura'**
+  String get geoInk;
+
+  /// No description provided for @geoPoint.
+  ///
+  /// In es, this message translates to:
+  /// **'Punto'**
+  String get geoPoint;
+
+  /// No description provided for @geoMove.
+  ///
+  /// In es, this message translates to:
+  /// **'Mover punto'**
+  String get geoMove;
+
+  /// No description provided for @geoLine.
+  ///
+  /// In es, this message translates to:
+  /// **'Recta'**
+  String get geoLine;
+
+  /// No description provided for @geoCircle.
+  ///
+  /// In es, this message translates to:
+  /// **'Círculo'**
+  String get geoCircle;
+
+  /// No description provided for @geoPolygon.
+  ///
+  /// In es, this message translates to:
+  /// **'Polígono regular'**
+  String get geoPolygon;
+
+  /// No description provided for @geoParallel.
+  ///
+  /// In es, this message translates to:
+  /// **'Paralela'**
+  String get geoParallel;
+
+  /// No description provided for @geoIntersection.
+  ///
+  /// In es, this message translates to:
+  /// **'Intersección'**
+  String get geoIntersection;
+
+  /// No description provided for @geoRename.
+  ///
+  /// In es, this message translates to:
+  /// **'Renombrar'**
+  String get geoRename;
+
+  /// No description provided for @geoPlacePoint.
+  ///
+  /// In es, this message translates to:
+  /// **'Coloca un punto'**
+  String get geoPlacePoint;
+
+  /// No description provided for @geoTapRename.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca el punto que quieres nombrar'**
+  String get geoTapRename;
+
+  /// No description provided for @geoDrag.
+  ///
+  /// In es, this message translates to:
+  /// **'Arrastra un punto libre'**
+  String get geoDrag;
+
+  /// No description provided for @geoSelectLine.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona una recta'**
+  String get geoSelectLine;
+
+  /// No description provided for @geoThrough.
+  ///
+  /// In es, this message translates to:
+  /// **'Coloca el punto de paso'**
+  String get geoThrough;
+
+  /// No description provided for @geoSelectCurve.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona una recta o un círculo'**
+  String get geoSelectCurve;
+
+  /// No description provided for @geoCrossing.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca la otra curva cerca del cruce'**
+  String get geoCrossing;
+
+  /// No description provided for @geoCenter.
+  ///
+  /// In es, this message translates to:
+  /// **'Coloca el centro'**
+  String get geoCenter;
+
+  /// No description provided for @geoCircumference.
+  ///
+  /// In es, this message translates to:
+  /// **'Coloca un punto en la circunferencia'**
+  String get geoCircumference;
+
+  /// No description provided for @geoVertexOne.
+  ///
+  /// In es, this message translates to:
+  /// **'Coloca el primer vértice'**
+  String get geoVertexOne;
+
+  /// No description provided for @geoVertexTwo.
+  ///
+  /// In es, this message translates to:
+  /// **'Coloca el segundo vértice'**
+  String get geoVertexTwo;
+
+  /// No description provided for @geoName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombrar punto'**
+  String get geoName;
+
+  /// No description provided for @geoUndefined.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay una intersección definida aquí.'**
+  String get geoUndefined;
+
+  /// No description provided for @geoSides.
+  ///
+  /// In es, this message translates to:
+  /// **'Lados del polígono'**
+  String get geoSides;
+
+  /// No description provided for @geoDone.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver a escribir'**
+  String get geoDone;
+
+  /// No description provided for @geometryNotation.
+  ///
+  /// In es, this message translates to:
+  /// **'Notación geométrica'**
   String get geometryNotation;
 
   /// No description provided for @coverGeometric.

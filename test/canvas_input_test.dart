@@ -58,6 +58,51 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('geometry points snap to the same ruler edge as ink', (tester) async {
+    await pumpCanvas(tester);
+    c.toggleRuler();
+    await tester.pump();
+    await tester.tap(find.byTooltip('Geometry tools'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Point').last);
+    await tester.pumpAndSettle();
+    final ruler = c.rulerGeometry;
+    final edge = ruler.fromLocal(Offset(0, -ruler.halfWidth));
+    final near = edge + ruler.normal * (6 / c.scale);
+    await tester.tapAt(c.worldToViewport(near, c.viewportSize));
+    await tester.pump();
+    expect((c.page.geometry.single.position - edge).distance, lessThan(1e-7));
+    await finish(tester);
+  });
+
+  testWidgets('a constructed circle follows a dragged point and shares the page with ink', (tester) async {
+    await pumpCanvas(tester);
+    Future<void> choose(String tool) async {
+      await tester.tap(find.byTooltip('Geometry tools'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tool).last);
+      await tester.pumpAndSettle();
+    }
+    await choose('Circle');
+    await tester.tapAt(const Offset(190,180));
+    await tester.pump();
+    await tester.tapAt(const Offset(250,180));
+    await tester.pump();
+    expect(c.page.geometry.length,3);
+    final original = c.page.geometry[1].position;
+    await choose('Move point');
+    await tester.dragFrom(const Offset(250,180),const Offset(60,30));
+    await tester.pump();
+    expect(c.page.geometry[1].position, isNot(original));
+    c.undo();
+    expect(c.page.geometry[1].position,original);
+    await tester.tap(find.byTooltip('Return to handwriting'));
+    await tester.pump();
+    await drag(tester,const Offset(180,300),PointerDeviceKind.stylus);
+    expect(c.page.strokes,hasLength(1));
+    await finish(tester);
+  });
+
   testWidgets('el lápiz dibuja y activa el modo solo lápiz', (tester) async {
     await pumpCanvas(tester);
     await drag(tester, const Offset(100, 100), PointerDeviceKind.stylus);

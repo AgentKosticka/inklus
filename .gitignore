@@ -172,3 +172,4 @@ graphify-out/
 appimagetool
 AppDir/
 *.AppImage
+.codegraph/

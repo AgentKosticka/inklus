@@ -21,6 +21,7 @@ import '../editor/editor_shortcuts.dart';
 import '../widgets/text_edit_overlay.dart';
 import 'canvas_overlays.dart';
 import 'world_painter.dart';
+import 'construction_tools.dart';
 
 // Paints reutilizados para la capa activa (evitan allocations por frame).
 final Paint _eraserCursorFillPaint = Paint()
@@ -770,6 +771,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                   painter: HoverCursorPainter(_hover, widget.controller),
                 ),
               ),
+              ListenableBuilder(listenable: widget.controller, builder: (_, _) => ConstructionTools(
+                key: ValueKey(widget.controller.page.id), controller: widget.controller)),
               ClipRect(child: TextEditOverlay(controller: widget.controller)),
             ],
           ),      // Stack

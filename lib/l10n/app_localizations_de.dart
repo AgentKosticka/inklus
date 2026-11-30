@@ -2136,6 +2136,81 @@ class AppLocalizationsDe extends AppLocalizations {
   String get coverWaves => 'Wellen';
 
   @override
+  String get geoTools => 'Geometriewerkzeuge';
+
+  @override
+  String get geoInk => 'Handschrift';
+
+  @override
+  String get geoPoint => 'Punkt';
+
+  @override
+  String get geoMove => 'Punkt bewegen';
+
+  @override
+  String get geoLine => 'Gerade';
+
+  @override
+  String get geoCircle => 'Kreis';
+
+  @override
+  String get geoPolygon => 'Regelmäßiges Vieleck';
+
+  @override
+  String get geoParallel => 'Parallele';
+
+  @override
+  String get geoIntersection => 'Schnittpunkt';
+
+  @override
+  String get geoRename => 'Umbenennen';
+
+  @override
+  String get geoPlacePoint => 'Punkt setzen';
+
+  @override
+  String get geoTapRename => 'Punkt zum Benennen antippen';
+
+  @override
+  String get geoDrag => 'Freien Punkt ziehen';
+
+  @override
+  String get geoSelectLine => 'Gerade wählen';
+
+  @override
+  String get geoThrough => 'Durchgangspunkt setzen';
+
+  @override
+  String get geoSelectCurve => 'Gerade oder Kreis wählen';
+
+  @override
+  String get geoCrossing => 'Zweite Kurve nahe dem Schnittpunkt antippen';
+
+  @override
+  String get geoCenter => 'Mittelpunkt setzen';
+
+  @override
+  String get geoCircumference => 'Punkt auf dem Kreis setzen';
+
+  @override
+  String get geoVertexOne => 'Ersten Eckpunkt setzen';
+
+  @override
+  String get geoVertexTwo => 'Zweiten Eckpunkt setzen';
+
+  @override
+  String get geoName => 'Punkt benennen';
+
+  @override
+  String get geoUndefined => 'Hier gibt es keinen eindeutigen Schnittpunkt.';
+
+  @override
+  String get geoSides => 'Seitenzahl';
+
+  @override
+  String get geoDone => 'Zur Handschrift';
+
+  @override
   String get geometryNotation => 'Geometrische Notation';
 
   @override
