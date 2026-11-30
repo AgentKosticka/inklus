@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.0.1] — 2026-11-30
+## [2.0.2] — 2026-11-30
 
 - Construct points, lines, circles, regular polygons, parallels, and named intersections alongside handwriting. Drag a defining point to update its dependent constructions.
 - Snap construction points to the ruler and protractor. Insert geometric notation in editable text boxes.

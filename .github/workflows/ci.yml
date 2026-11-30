@@ -94,7 +94,7 @@ jobs:
 
       - name: Build APK (debug)
         if: env.RELEASE_BUILD != 'true'
-        run: flutter build apk --debug --no-pub
+        run: flutter build apk --debug
 
       - name: Prepare Android signing keystore
         if: env.RELEASE_BUILD == 'true'
@@ -121,14 +121,14 @@ jobs:
         if: env.RELEASE_BUILD == 'true'
         run: |
           # Save the Lite APK before the next build overwrites app-release.apk.
-          flutter build apk --release --no-pub --target-platform android-arm64 --dart-define=INKLUS_LITE=true
+          flutter build apk --release --target-platform android-arm64 --dart-define=INKLUS_LITE=true
           mkdir -p dist && mv build/app/outputs/flutter-apk/app-release.apk dist/inklus-lite-arm64-v8a.apk
-          flutter build apk --release --no-pub --split-per-abi
+          flutter build apk --release --split-per-abi
           cp build/app/outputs/flutter-apk/app-{armeabi-v7a,arm64-v8a,x86_64}-release.apk dist/
           # Include both ARM ABIs for devices with a 32-bit Android userspace.
-          flutter build apk --release --no-pub --target-platform android-arm,android-arm64
+          flutter build apk --release --target-platform android-arm,android-arm64
           cp build/app/outputs/flutter-apk/app-release.apk dist/
-          flutter build appbundle --release --no-pub
+          flutter build appbundle --release
           cp build/app/outputs/bundle/release/app-release.aab dist/
 
       - name: Remove Android signing files
