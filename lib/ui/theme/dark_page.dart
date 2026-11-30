@@ -1,18 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Dark page: lightness is inverted while hues are kept (blue ink stays blue). The range is
-/// compressed a little so the paper becomes a soft charcoal instead of pure black and black ink an
-/// off-white, which is easier on the eyes at night.
+/// Dark page: every colour keeps its hue and vividness and has its lightness turned round, so
+/// black ink is drawn white, white paper black, and a pure red stays that red.
 ///
 /// It only changes how a page is shown. Stored colours, exports and shared files stay as written.
+///
+/// The exact form runs as a fragment shader (`assets/shaders/dark_page.frag`) and is its own
+/// inverse; [darkInk] is the same arithmetic for a single colour. Where shader filters are not
+/// available (the Skia backend), [kDarkPageFilter], a colour matrix that does nearly the same,
+/// stands in.
 const ColorFilter kDarkPageFilter = ColorFilter.matrix(<double>[
   0.488, -1.216, -0.122, 0, 247, //
   -0.362, -0.366, -0.122, 0, 247, //
   -0.362, -1.216, 0.728, 0, 247, //
   0, 0, 0, 1, 0, //
 ]);
+
+/// [color] with its lightness turned round and its hue and vividness kept: all three channels
+/// move by the same amount, 255 - (highest + lowest). Applying it twice returns the original, and
+/// no colour falls outside what a screen can show.
+Color darkInk(Color color) {
+  final r = (color.r * 255).round(), g = (color.g * 255).round(), b = (color.b * 255).round();
+  final hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+  final lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+  final shift = 255 - hi - lo;
+  return Color.fromARGB((color.a * 255).round(), r + shift, g + shift, b + shift);
+}
 
 const _m = [
   [0.488, -1.216, -0.122],
@@ -21,21 +38,20 @@ const _m = [
 ];
 const _offset = 247.0;
 
-/// The colour a dark page shows for ink stored as [stored] (what [kDarkPageFilter] does).
+/// The colour a dark page shows for ink stored as [stored].
 Color darkPageShows(Color stored) {
+  if (DarkPage.exact) return darkInk(stored);
   final c = [stored.r * 255, stored.g * 255, stored.b * 255];
   int channel(List<double> row) =>
       (row[0] * c[0] + row[1] * c[1] + row[2] * c[2] + _offset).round().clamp(0, 255);
   return Color.fromARGB((stored.a * 255).round(), channel(_m[0]), channel(_m[1]), channel(_m[2]));
 }
 
-/// The ink colour to store so that a dark page shows [shown], or the nearest colour it can show:
-/// the page compresses lightness (its paper is never pure black, its lightest ink never pure
-/// white), so the most vivid colours have no exact ink.
+/// The ink to store so that a dark page shows [shown]. With the exact filter every colour has
+/// one; with the matrix fallback the most vivid colours get the nearest the page can show.
 Color darkPageStores(Color shown) {
+  if (DarkPage.exact) return darkInk(shown);
   final want = [shown.r * 255, shown.g * 255, shown.b * 255];
-  // The filter is three linear equations, so there is one exact ink: use it when it is a real
-  // colour.
   double det(List<List<double>> a) =>
       a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) -
       a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) +
@@ -53,8 +69,6 @@ Color darkPageStores(Color shown) {
   for (var k = 0; k < 3; k++) {
     ink[k] = ink[k].clamp(0.0, 255.0);
   }
-  // Otherwise: the nearest the page can show, by least squares within the range of real inks
-  // (projected gradient descent from the clamped exact answer).
   for (var step = 0; !real && step < 600; step++) {
     final miss = [
       for (var r = 0; r < 3; r++)
@@ -82,7 +96,20 @@ abstract final class DarkPage {
   /// The user's explicit choice, or null to follow the theme.
   static final ValueNotifier<bool?> choice = ValueNotifier(null);
 
+  /// The exact dark-page shader, once loaded and only where the renderer can use it as a filter.
+  static ui.FragmentProgram? program;
+  static final ValueNotifier<bool> ready = ValueNotifier(false);
+  static bool get exact => program != null;
+
   static Future<void> load() async {
+    try {
+      if (ui.ImageFilter.isShaderFilterSupported) {
+        program = await ui.FragmentProgram.fromAsset('assets/shaders/dark_page.frag');
+        ready.value = true;
+      }
+    } catch (e) {
+      debugPrint('DarkPage: exact filter unavailable, using the colour matrix: $e');
+    }
     try {
       choice.value = (await SharedPreferences.getInstance()).getBool(_pref);
     } catch (_) {}
@@ -107,7 +134,7 @@ abstract final class DarkPage {
   }
 }
 
-/// Shows [child] (a page thumbnail) the way the editor shows the page itself.
+/// Shows [child] (a page thumbnail, a colour swatch) the way the editor shows the page itself.
 class DarkPageFilter extends StatelessWidget {
   const DarkPageFilter({super.key, required this.child});
 
@@ -117,8 +144,50 @@ class DarkPageFilter extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<bool?>(
     valueListenable: DarkPage.choice,
     child: child,
-    builder: (context, _, child) => DarkPage.of(context)
-        ? ColorFiltered(colorFilter: kDarkPageFilter, child: child)
-        : child!,
+    builder: (context, _, child) => DarkPageLayer(dark: DarkPage.of(context), child: child!),
   );
+}
+
+/// Draws [child] as a dark page does when [dark] is set: through the exact shader where the
+/// renderer supports it, otherwise through the colour matrix.
+class DarkPageLayer extends StatefulWidget {
+  const DarkPageLayer({super.key, required this.dark, required this.child});
+
+  final bool dark;
+  final Widget child;
+
+  @override
+  State<DarkPageLayer> createState() => _DarkPageLayerState();
+}
+
+class _DarkPageLayerState extends State<DarkPageLayer> {
+  ui.FragmentShader? _shader;
+
+  @override
+  void initState() {
+    super.initState();
+    DarkPage.ready.addListener(_changed);
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    DarkPage.ready.removeListener(_changed);
+    _shader?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.dark) return widget.child;
+    if (DarkPage.exact) {
+      // Each layer has its own shader object: the engine binds the layer's size and texture to it.
+      final shader = _shader ??= DarkPage.program!.fragmentShader();
+      return ImageFiltered(imageFilter: ui.ImageFilter.shader(shader), child: widget.child);
+    }
+    return ColorFiltered(colorFilter: kDarkPageFilter, child: widget.child);
+  }
 }

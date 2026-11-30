@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inklus/l10n/l10n.dart';
 import 'package:inklus/ui/theme/dark_page.dart';
+import 'package:inklus/ui/widgets/custom_color_dialog.dart';
 import 'package:inklus/ui/widgets/color_wheel_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,39 +44,71 @@ void main() {
     expect(picked!.hue, closeTo(270, 1.5));
   });
 
-  test('a colour picked for a dark page is stored as the ink that the page shows that way', () {
-    double off(Color a, Color b) =>
-        [(a.r - b.r).abs(), (a.g - b.g).abs(), (a.b - b.b).abs()].reduce((x, y) => x > y ? x : y) * 255;
-    // Whatever the page can show comes back exactly: every look is reproduced by the ink found.
-    for (final ink in const [
-      Color(0xFF1A1A1A),
-      Color(0xFFB3261E),
-      Color(0xFF1C7ED6),
-      Color(0xFF37B24D),
-      Color(0xFFF5A623),
-      Color(0xFF7048E8),
-      Color(0xFFFFFFFF),
-      Color(0xFF000000),
-    ]) {
-      // Compared by look: where the page clips a channel, two inks can look the same.
-      final look = darkPageShows(ink);
-      expect(off(darkPageShows(darkPageStores(look)), look), lessThan(3), reason: '$ink');
+  test('the dark page turns lightness round exactly: no colour is clamped, and twice is back', () {
+    // Sampled across the whole cube, including its corners.
+    for (var r = 0; r <= 255; r += 51) {
+      for (var g = 0; g <= 255; g += 51) {
+        for (var b = 0; b <= 255; b += 51) {
+          final ink = Color.fromARGB(255, r, g, b);
+          final shown = darkInk(ink);
+          expect(darkInk(shown), ink, reason: '$ink');
+          // Hue and vividness survive: the gaps between the channels are unchanged.
+          expect((shown.r - shown.g) * 255, closeTo((r - g).toDouble(), 1e-6));
+          expect((shown.g - shown.b) * 255, closeTo((g - b).toDouble(), 1e-6));
+        }
+      }
     }
-    // Ordinary colours picked on the wheel appear as picked, or very nearly.
-    for (final wanted in const [
-      Color(0xFFE57373),
-      Color(0xFF81C784),
-      Color(0xFF64B5F6),
-      Color(0xFFE0E0E0),
-      Color(0xFFBA68C8),
-      Color(0xFF9E9E9E),
-    ]) {
-      expect(off(darkPageShows(darkPageStores(wanted)), wanted), lessThan(12), reason: '$wanted');
+    expect(darkInk(const Color(0xFF000000)), const Color(0xFFFFFFFF));
+    expect(darkInk(const Color(0xFFFFFFFF)), const Color(0xFF000000));
+    // Pure, vivid colours are shown as they are.
+    for (final vivid in const [Color(0xFFFF0000), Color(0xFF0000FF), Color(0xFFFFB300), Color(0xFF00FF80)]) {
+      final shown = darkInk(vivid);
+      final hi = [shown.r, shown.g, shown.b].reduce((a, b) => a > b ? a : b);
+      final lo = [shown.r, shown.g, shown.b].reduce((a, b) => a < b ? a : b);
+      expect((hi + lo) * 255, closeTo(255, 1e-6), reason: 'mid lightness stays mid lightness');
     }
-    // A colour too vivid for the page gets the nearest it can show, never something unrelated.
-    const vivid = Color(0xFFFFB300);
-    final nearest = darkPageShows(darkPageStores(vivid));
-    expect(nearest.r, greaterThan(nearest.b), reason: 'still a warm colour');
-    expect(off(nearest, vivid), lessThan(110));
+    expect(darkInk(const Color(0xFFFF0000)), const Color(0xFFFF0000));
+    expect(darkInk(const Color(0xFF1A1A1A)), const Color(0xFFE5E5E5));
+  });
+
+  testWidgets('a typed hex code is returned digit for digit, without pressing Enter', (tester) async {
+    Color? result;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('en'),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: FilledButton(
+              onPressed: () async => result = await pickCustomColor(context, const Color(0xFF336699)),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    for (final (text, expected) in const [
+      ('#12AB34', Color(0xFF12AB34)),
+      ('fe0102', Color(0xFFFE0102)),
+      ('#010203', Color(0xFF010203)),
+      ('#FFB300', Color(0xFFFFB300)),
+    ]) {
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Use'));
+      await tester.pumpAndSettle();
+      expect(result, expected, reason: text);
+    }
+    // Half-typed text changes nothing; the colour the dialog opened with is returned.
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '#12A');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Use'));
+    await tester.pumpAndSettle();
+    expect(result, const Color(0xFF336699));
   });
 }

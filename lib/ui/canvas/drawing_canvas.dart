@@ -787,9 +787,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
 
   /// Reverse light by keeping tone (inverting + tone rotation 180 °): dark → white paper, light →
   /// black ink, red → red.
-  Widget _nightFilter(Widget child) => widget.nightMode
-      ? ColorFiltered(colorFilter: kDarkPageFilter, child: child)
-      : child;
+  Widget _nightFilter(Widget child) => DarkPageLayer(dark: widget.nightMode, child: child);
 
   /// Decodifies (once) the images of the page and template to be padded. At the end, it reprints.
   void _ensureImagesDecoded() {

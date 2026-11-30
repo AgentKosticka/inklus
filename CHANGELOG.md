@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.3.1] — 2026-11-30
+
+**Fixed**
+- **Any colour, exactly.** A hex code typed into the colour dialog is applied as it is typed and returned digit for digit; before, it only counted after pressing Enter and could shift by a step. Eight-digit codes are accepted too.
+- **No more clamped colours on a dark page.** The dark page now turns the lightness of every colour round exactly, keeping its hue and vividness: black ink is white, white paper is black, and a pure red, blue or orange is shown as it is. Every colour you pick or type therefore appears on the page as chosen. Where the renderer cannot run the exact filter, the previous approximation is used.
+- The colour dialog no longer touches a disposed text field while it closes.
+
 ## [2.3.0] — 2026-11-30
 
 - A regular polygon now gets a named point at every corner. The extra corners follow the two defining points and can be used by other tools.

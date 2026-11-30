@@ -16,12 +16,9 @@ void _syncHex(TextEditingController hexCtrl, HSVColor hsv) {
 /// Fan a string hex to Color. Returns null if invalid.
 Color? _parseHex(String hex) {
   final clean = hex.replaceAll('#', '').trim();
-  if (clean.length != 6 && clean.length != 8) return null;
-  try {
-    return Color(int.parse('FF$clean', radix: 16));
-  } catch (_) {
-    return null;
-  }
+  if (!RegExp(r'^[0-9a-fA-F]{6}$|^[0-9a-fA-F]{8}$').hasMatch(clean)) return null;
+  // Six digits are RRGGBB; eight carry their own alpha in front, which ink does not use.
+  return Color(int.parse('FF${clean.substring(clean.length - 6)}', radix: 16));
 }
 
 /// Custom Color Dialogue with Two Modes: - ** Wheel **: visual select with a (intuitive) color
@@ -50,6 +47,9 @@ Future<Color?> pickCustomColor(BuildContext context, Color stored) async {
 Future<Color?> _pickColor(BuildContext context, Color initial) async {
   final previousColor = initial;
   var hsv = HSVColor.fromColor(initial);
+  // A colour typed as a hex code is returned digit for digit: going through hue, saturation and
+  // brightness and back can change it by a step.
+  Color? typed;
   final hexController = TextEditingController(
     text: '#${initial.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
   );
@@ -102,7 +102,7 @@ Future<Color?> _pickColor(BuildContext context, Color initial) async {
                         height: 40,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: hsv.toColor(),
+                          color: typed ?? hsv.toColor(),
                           border: Border.all(color: context.colors.outline, width: 1.5),
                         ),
                       ),
@@ -122,11 +122,23 @@ Future<Color?> _pickColor(BuildContext context, Color initial) async {
                         ),
                         isDense: true,
                       ),
+                      // Applied as it is typed, so "Use" takes it without pressing Enter first.
+                      // The text itself is left alone while typing.
+                      onChanged: (v) {
+                        final parsed = _parseHex(v);
+                        if (parsed != null) {
+                          setState(() {
+                            hsv = HSVColor.fromColor(parsed);
+                            typed = parsed;
+                          });
+                        }
+                      },
                       onSubmitted: (v) {
                         final parsed = _parseHex(v);
                         if (parsed != null) {
                           setState(() {
                             hsv = HSVColor.fromColor(parsed);
+                            typed = parsed;
                           });
                         }
                       },
@@ -177,6 +189,7 @@ Future<Color?> _pickColor(BuildContext context, Color initial) async {
                   onHsvChanged: (next) {
                     setState(() {
                       hsv = next;
+                      typed = null;
                       _syncHex(hexController, hsv);
                     });
                   },
@@ -201,7 +214,8 @@ Future<Color?> _pickColor(BuildContext context, Color initial) async {
                       valueLabel: '${hsv.hue.round()}°',
                       onChanged: (v) => setState(() {
                         hsv = hsv.withHue(v);
-                        _syncHex(hexController, hsv);
+                        typed = null;
+                      _syncHex(hexController, hsv);
                       }),
                     ),
                     const SizedBox(height: Spacing.xs),
@@ -219,7 +233,8 @@ Future<Color?> _pickColor(BuildContext context, Color initial) async {
                       valueLabel: '${(hsv.saturation * 100).round()}%',
                       onChanged: (v) => setState(() {
                         hsv = hsv.withSaturation(v);
-                        _syncHex(hexController, hsv);
+                        typed = null;
+                      _syncHex(hexController, hsv);
                       }),
                     ),
                     const SizedBox(height: Spacing.xs),
@@ -237,7 +252,8 @@ Future<Color?> _pickColor(BuildContext context, Color initial) async {
                       valueLabel: '${(hsv.value * 100).round()}%',
                       onChanged: (v) => setState(() {
                         hsv = hsv.withValue(v);
-                        _syncHex(hexController, hsv);
+                        typed = null;
+                      _syncHex(hexController, hsv);
                       }),
                     ),
                   ],
@@ -251,7 +267,7 @@ Future<Color?> _pickColor(BuildContext context, Color initial) async {
             child: Text(context.l10n.commonCancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, hsv.toColor()),
+            onPressed: () => Navigator.pop(context, typed ?? hsv.toColor()),
             child: Text(context.l10n.colorUse),
           ),
         ],
@@ -259,7 +275,7 @@ Future<Color?> _pickColor(BuildContext context, Color initial) async {
     ),
   );
 
-  hexController.dispose();
+  // Not disposed here: the dialog is still animating out and its text field still uses it.
   return result;
 }
 
