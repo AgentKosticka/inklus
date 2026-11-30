@@ -2136,6 +2136,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get coverWaves => 'Wellen';
 
   @override
+  String get geometryNotation => 'Geometrische Notation';
+
+  @override
   String get coverGeometric => 'Geometrisch';
 
   @override

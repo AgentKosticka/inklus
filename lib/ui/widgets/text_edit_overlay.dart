@@ -66,7 +66,7 @@ class RichTextController extends TextEditingController {
   }
 }
 
-enum _Panel { none, font, color, highlight, spacing }
+enum _Panel { none, font, color, highlight, spacing, geometry }
 
 /// Edición en el lienzo de una caja de texto, tipo Docs/Word.
 ///
@@ -372,6 +372,8 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              _barButton(Icons.architecture, context.l10n.geometryNotation,
+                  _panel == _Panel.geometry, () => _togglePanel(_Panel.geometry)),
               // Fuente
               TextButton(
                 onPressed: () => _togglePanel(_Panel.font),
@@ -459,6 +461,19 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
 
   void _togglePanel(_Panel p) => setState(() => _panel = _panel == p ? _Panel.none : p);
 
+  void _insertSymbol(TextItem item, String symbol) {
+    final selection = _tc.selection;
+    final start = selection.isValid ? selection.start : _tc.text.length;
+    final end = selection.isValid ? selection.end : start;
+    _tc.value = TextEditingValue(
+      text: _tc.text.replaceRange(start, end, symbol),
+      selection: TextSelection.collapsed(offset: start + symbol.length),
+    );
+    _push(item);
+    setState(() => _panel = _Panel.none);
+    _focus.requestFocus();
+  }
+
   void _setSize(TextItem item, double size) {
     _push(item.copyWith(fontSize: size.clamp(8.0, 200.0)));
     _focus.requestFocus();
@@ -512,6 +527,17 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
   Widget _buildPanel(TextItem item) {
     final scheme = context.colors;
     final child = switch (_panel) {
+      _Panel.geometry => SingleChildScrollView(
+          child: Wrap(
+            children: [
+              for (final symbol in const ['∠', '△', '°', '⊥', '∥', '≅', '∼', '≠', '≈', '≡', '∈', '∩', 'π', 'α', 'β', 'γ', 'θ'])
+                TextButton(
+                  onPressed: () => _insertSymbol(item, symbol),
+                  child: Text(symbol, style: const TextStyle(fontSize: 20)),
+                ),
+            ],
+          ),
+        ),
       _Panel.font => _fontList(item),
       _Panel.color => _swatches(
           colors: kDefaultPalette,

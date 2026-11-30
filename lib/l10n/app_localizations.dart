@@ -3699,6 +3699,8 @@ abstract class AppLocalizations {
   /// **'Olas'**
   String get coverWaves;
 
+  String get geometryNotation;
+
   /// No description provided for @coverGeometric.
   ///
   /// In es, this message translates to:

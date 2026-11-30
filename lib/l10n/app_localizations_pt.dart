@@ -2126,6 +2126,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get coverWaves => 'Ondas';
 
   @override
+  String get geometryNotation => 'Notação geométrica';
+
+  @override
   String get coverGeometric => 'Geométrica';
 
   @override
