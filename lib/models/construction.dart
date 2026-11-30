@@ -93,7 +93,6 @@ enum GeoTool {
   semicircle,
   angle,
   angleSize,
-  measure,
   reflect,
   rotate,
   dilate,

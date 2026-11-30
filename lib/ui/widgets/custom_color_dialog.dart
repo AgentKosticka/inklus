@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:material_ui/material_ui.dart';
+import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../../logic/canvas_controller.dart';
 import 'color_wheel_picker.dart';
@@ -36,7 +37,17 @@ Future<void> showCustomColorDialog(
 }
 
 /// The same dialog for any colour: returns the choice, or null when cancelled.
-Future<Color?> pickCustomColor(BuildContext context, Color initial) async {
+Future<Color?> pickCustomColor(BuildContext context, Color stored) async {
+  // On a dark page ink is drawn with its lightness turned round. The picker works with what the
+  // page will show, so the colour chosen here is the colour that appears; it is translated back
+  // to the ink that produces it.
+  final darkPage = DarkPage.of(context);
+  final picked = await _pickColor(context, darkPage ? darkPageShows(stored) : stored);
+  if (picked == null) return null;
+  return darkPage ? darkPageStores(picked) : picked;
+}
+
+Future<Color?> _pickColor(BuildContext context, Color initial) async {
   final previousColor = initial;
   var hsv = HSVColor.fromColor(initial);
   final hexController = TextEditingController(
@@ -160,9 +171,12 @@ Future<Color?> pickCustomColor(BuildContext context, Color initial) async {
                 ColorWheelPicker(
                   initialColor: hsv,
                   size: 260,
-                  onColorChanged: (c) {
+                  onColorChanged: (_) {},
+                  // Hue, saturation and brightness as chosen: going through a plain colour
+                  // would lose the hue at grey and black and snap the wheel back to red.
+                  onHsvChanged: (next) {
                     setState(() {
-                      hsv = HSVColor.fromColor(c);
+                      hsv = next;
                       _syncHex(hexController, hsv);
                     });
                   },

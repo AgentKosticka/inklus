@@ -12,6 +12,38 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get geoShowLength => 'Afficher la longueur';
+
+  @override
+  String get geoHideLength => 'Masquer la longueur';
+
+  @override
+  String get geoShowRadius => 'Afficher le rayon';
+
+  @override
+  String get geoHideRadius => 'Masquer le rayon';
+
+  @override
+  String get sketchFillTitle => 'Compléter le triangle';
+
+  @override
+  String get sketchFillHint =>
+      'Touchez un côté ou un sommet pour indiquer sa longueur ou son angle.';
+
+  @override
+  String get sketchFillClear => 'Laissez vide pour retirer la valeur.';
+
+  @override
+  String get sketchFillMore =>
+      'Ces mesures ne fixent pas encore la forme. Ajoutez-en, ou utilisez le croquis pour le reste.';
+
+  @override
+  String get sketchFillReady => 'Ces mesures fixent le triangle.';
+
+  @override
+  String get sketchFillBuild => 'Construire';
+
+  @override
   String get geoColorCustom => 'Couleur personnalisée';
 
   @override
@@ -116,9 +148,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoAngleSize => 'Angle de mesure donnée';
 
   @override
-  String get geoMeasure => 'Afficher la longueur ou le rayon';
-
-  @override
   String get geoReflect => 'Symétrie';
 
   @override
@@ -129,9 +158,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get geoPickCircle => 'Sélectionnez un cercle';
-
-  @override
-  String get geoPickMeasure => 'Touchez un segment ou un cercle';
 
   @override
   String get geoNoTangent =>
@@ -145,13 +171,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sketchNoShape => 'Aucune figure trouvée dans la sélection.';
-
-  @override
-  String get sketchGuessTitle => 'Mesures insuffisantes';
-
-  @override
-  String get sketchGuessBody =>
-      'Les mesures écrites sur le triangle ne fixent pas sa forme. Reprendre celles qui manquent de votre croquis ?';
 
   @override
   String get sketchGuess => 'Utiliser mon croquis';

@@ -8,8 +8,8 @@ import '../../models/stroke.dart';
 import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
-import '../widgets/custom_color_dialog.dart';
 import '../widgets/stroke_options_sheet.dart';
+import 'palette_grid.dart';
 import 'tool_visuals.dart';
 import '../../services/legacy_packs.dart';
 import '../../l10n/l10n.dart';
@@ -205,32 +205,14 @@ class ColorGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final recent = presets.recentColors
-        .where((c) => !kDefaultPalette.contains(c))
-        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: Spacing.xs,
-          runSpacing: Spacing.xs,
-          children: [
-            for (final c in kDefaultPalette)
-              ColorSwatchButton(
-                color: c,
-                selected: onPick == null && canvas.color == c,
-                onTap: () => _pick(c),
-              ),
-            _CustomColorButton(onTap: () async {
-              await showCustomColorDialog(context, canvas);
-              presets.addRecentColor(canvas.color);
-              if (onPick != null) {
-                onPick!(canvas.color);
-              } else {
-                presets.syncFrom(canvas);
-              }
-            }),
-          ],
+        // The one palette, shared with geometry: pin, change and custom colours live there.
+        PaletteGrid(
+          canvas: canvas,
+          selected: onPick == null ? canvas.color.toARGB32() : null,
+          onPick: _pick,
         ),
         // Palettes installed by an earlier version of the app.
         FutureBuilder<List<({String name, List<Color> colors})>>(
@@ -257,22 +239,6 @@ class ColorGrid extends StatelessWidget {
             ],
           ),
         ),
-        if (recent.isNotEmpty) ...[
-          const SizedBox(height: Spacing.sm),
-          Text(context.l10n.libNavRecent, style: context.text.labelSmall),
-          const SizedBox(height: Spacing.xs),
-          Wrap(
-            spacing: Spacing.xs,
-            children: [
-              for (final c in recent)
-                ColorSwatchButton(
-                  color: c,
-                  selected: onPick == null && canvas.color == c,
-                  onTap: () => _pick(c),
-                ),
-            ],
-          ),
-        ],
       ],
     );
   }
@@ -338,40 +304,6 @@ class ColorSwatchButton extends StatelessWidget {
   }
 }
 
-class _CustomColorButton extends StatelessWidget {
-  const _CustomColorButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-        message: context.l10n.colorCustomTitle,
-        child: InkResponse(
-          onTap: onTap,
-          radius: Sizes.minTouch / 2,
-          child: SizedBox.square(
-            dimension: 40,
-            child: Center(
-              child: Container(
-                width: Sizes.swatch,
-                height: Sizes.swatch,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: context.colors.outlineVariant),
-                  gradient: const SweepGradient(colors: [
-                    Colors.red, Colors.yellow, Colors.green, Colors.cyan,
-                    Colors.blue, Colors.purple, Colors.red,
-                  ]),
-                ),
-                child: const Icon(Icons.add, size: 18, color: Colors.white),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-/// Glossor: 3 fast sizes with fine slider with real preview.
 class SizePicker extends StatelessWidget {
   const SizePicker({super.key, required this.canvas, this.onChanged});
 

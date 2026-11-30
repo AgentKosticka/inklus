@@ -16,7 +16,6 @@ import 'tool_glyphs.dart';
 import 'tool_visuals.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/dialogs.dart';
-import '../widgets/notebook_covers.dart';
 
 /// Unique top bar of the editor (replaced with the lateral rail and lower bar): leave all the rest
 /// of the screen to the canvas.
@@ -31,7 +30,6 @@ class EditorToolbar extends StatelessWidget {
     required this.canvas,
     required this.presets,
     required this.onBack,
-    required this.onEditTitle,
     required this.onInsertImage,
     required this.onTemplates,
     this.onInsertSticker,
@@ -45,7 +43,6 @@ class EditorToolbar extends StatelessWidget {
   final CanvasController canvas;
   final PenPresetsController presets;
   final VoidCallback onBack;
-  final VoidCallback onEditTitle;
   final VoidCallback onInsertImage;
   final VoidCallback onTemplates;
 
@@ -61,8 +58,6 @@ class EditorToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final compact = width < Breakpoints.expanded;
     // Float and rounded bar onto the desk (and not a fringes attached to the edge): let the blade
     // be breathed and read as a separate tool. A very large system text: the bar clings (high set
     // at 48 dp) and the canvas and other screens follow the complete scale.
@@ -100,11 +95,8 @@ class EditorToolbar extends StatelessWidget {
                   icon: const Icon(Icons.arrow_back),
                   onPressed: onBack,
                 ),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: compact ? 140 : 260),
-                  child: _TitleButton(canvas: canvas, onTap: onEditTitle),
-                ),
-                const _Divider(),
+                // No note name here: the bar is for tools. Only paged notes show where you are.
+                _PageIndicator(canvas: canvas),
                 Expanded(
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -228,7 +220,8 @@ class EditorToolbar extends StatelessWidget {
   }
 
   /// Geometry: the first touch opens the geometry bar with the last construction tool, the second
-  /// opens the toolbox, like every other tool with options.
+  /// opens the toolbox, like every other tool with options. While the bar is only standing by
+  /// (the pen is back in hand), the button closes it.
   Widget _geometryButton(BuildContext context) {
     final selected = canvas.geoBarOpen;
     return Builder(
@@ -244,6 +237,9 @@ class EditorToolbar extends StatelessWidget {
               width: 388,
               builder: (_) => GeometryPopover(canvas: canvas),
             );
+          } else if (selected) {
+            // The bar is up but the pen has the page: the button puts the bar away.
+            canvas.closeGeometry();
           } else {
             canvas.setGeoTool(canvas.lastGeoTool);
           }
@@ -366,48 +362,35 @@ class _MoreToolsButton extends StatelessWidget {
   }
 }
 
-class _TitleButton extends StatelessWidget {
-  const _TitleButton({required this.canvas, required this.onTap});
+/// "Page 2 of 5" for notes made of sheets. An endless page has no page number to show.
+class _PageIndicator extends StatelessWidget {
+  const _PageIndicator({required this.canvas});
 
   final CanvasController canvas;
-  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: Radii.smAll,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.sm,
-        vertical: Spacing.xs,
-      ),
-      child: ControllerSelector<CanvasController, (String, int, int)>(
+  Widget build(BuildContext context) =>
+      ControllerSelector<CanvasController, (bool, int, int)>(
         listenable: canvas,
-        selector: (c) => (c.note.title, c.pageIndex, c.pageCount),
-        // scaleDown: with large text, title and page remains at 48 dp.
-        builder: (context, state) => FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              displayTitle(context.l10n, state.$1),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.titleMedium,
-            ),
-            Text(
-              context.l10n.tbPageOf(state.$2 + 1, state.$3),
-              style: context.text.bodySmall,
-            ),
-          ],
-        ),
-        ),
-      ),
-    ),
-  );
+        selector: (c) => (c.page.template.isFinite, c.pageIndex, c.pageCount),
+        builder: (context, state) => !state.$1
+            ? const _Divider()
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
+                    child: Text(
+                      context.l10n.tbPageOf(state.$2 + 1, state.$3),
+                      style: context.text.labelLarge?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const _Divider(),
+                ],
+              ),
+      );
 }
 
 class _UndoRedo extends StatelessWidget {

@@ -11,11 +11,16 @@ String _trim(double value, int digits) =>
 /// Length in the ruler's centimetres, as short as it can be written ("3", "2.5", "4.25").
 String formatCm(double world) => '${_trim(world / kWorldUnitsPerCm, 2)} cm';
 
+/// An angle figure of 90° (to within a twentieth of a degree).
+bool isRightAngle(GeoFigure figure) =>
+    figure.kind == GeoKind.angle && (angleDegrees(figure) - 90).abs() < 0.05;
+
 /// What is written next to an object: its name, its size when it is measured, or both.
 String geometryLabelText(Construction node, GeoFigure figure) {
   String? size;
   if (node.kind == GeoKind.angle) {
-    size = '${_trim(angleDegrees(figure), 1)}°';
+    // A right angle is shown by its mark (a dot in the arc), not by a number.
+    size = isRightAngle(figure) ? null : '${_trim(angleDegrees(figure), 1)}°';
   } else if (node.measure) {
     if (figure.kind == GeoKind.circle) {
       size = 'r = ${formatCm(figure.v.distance)}';

@@ -2,6 +2,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inklus/logic/geometry_labels.dart';
 import 'package:inklus/logic/ruler.dart';
 import 'package:inklus/logic/sketch_to_geometry.dart';
 import 'package:inklus/models/construction.dart';
@@ -378,5 +379,127 @@ void main() {
       expect((scaled[(k + 1) % 4] - scaled[k]).distance,
           closeTo((kite[(k + 1) % 4] - kite[k]).distance * 2, 1e-9));
     }
+  });
+
+  test('a right-angle mark in a corner makes that corner 90 degrees, in either notation', () {
+    // A loose right triangle: the corner at A is drawn at about 80 degrees.
+    const a = Offset(100, 400), b = Offset(420, 410), c = Offset(150, 120);
+    List<Stroke> sides() => [
+      _wobbly(a + const Offset(3, 0), b),
+      _wobbly(b, c + const Offset(2, 3)),
+      _wobbly(c, a + const Offset(-2, -3)),
+    ];
+    final up = (c - a) / (c - a).distance, along = (b - a) / (b - a).distance;
+
+    // 1. A small square: one bent stroke from one side to the other.
+    final square = _stroke([
+      for (var i = 0; i <= 6; i++) a + up * 34 + along * (34.0 * i / 6),
+      for (var i = 1; i <= 6; i++) a + along * 34 + up * (34.0 * (6 - i) / 6),
+    ]);
+    // 2. A quarter circle with a dot.
+    final arc = _stroke([
+      for (var i = 0; i <= 10; i++)
+        a + Offset.fromDirection(along.direction + (up.direction - along.direction) * i / 10, 40),
+    ]);
+    final dot = _mark(a + (up + along) * 14, size: 2.5);
+
+    for (final mark in [
+      [square],
+      [arc, dot],
+    ]) {
+      final shape = analyseSketch([...sides(), ...mark, _mark((a + b) / 2 + const Offset(0, 24))])!;
+      final marked = shape.labels.where((l) => l.rightAngleAt != null).toList();
+      expect(marked, hasLength(1), reason: '${mark.length} stroke mark');
+      shape.labels.firstWhere((l) => l.rightAngleAt == null).candidates = ['6'];
+      final outcome = buildSketchGeometry(shape, guess: true);
+      expect(outcome.consumed, containsAll(mark), reason: 'the mark is replaced by the real one');
+      final figures = resolveGeometry(outcome.geometry);
+      final angles = [
+        for (var i = 0; i < figures.length; i++)
+          if (outcome.geometry[i].kind == GeoKind.angle) angleDegrees(figures[i]!),
+      ];
+      expect(angles.single, closeTo(90, 1e-6));
+      final measured = [
+        for (var i = 0; i < figures.length; i++)
+          if (outcome.geometry[i].measure) _cm(figures[i]!.v.distance),
+      ];
+      expect(measured.single, closeTo(6, 1e-6));
+    }
+
+    // An arc without a dot only says "an angle here": it is not a right-angle mark.
+    final plain = analyseSketch([...sides(), arc])!;
+    expect(plain.labels.every((l) => l.rightAngleAt == null), isTrue);
+  });
+
+  test('a marked corner squares up a loosely drawn quadrilateral', () {
+    // Too skewed to be taken for a rectangle on its own.
+    const corners = [Offset(100, 100), Offset(400, 100), Offset(520, 300), Offset(220, 300)];
+    final loose = analyseSketch([loop(corners)])!;
+    final before = pointsOf(buildSketchGeometry(loose, guess: false));
+    final u0 = before[1] - before[0], w0 = before[2] - before[1];
+    expect((u0.dx * w0.dx + u0.dy * w0.dy).abs(), greaterThan(1000), reason: 'left as drawn');
+
+    final along = (corners[1] - corners[0]) / (corners[1] - corners[0]).distance;
+    final down = (corners[3] - corners[0]) / (corners[3] - corners[0]).distance;
+    final mark = _stroke([
+      for (var i = 0; i <= 6; i++) corners[0] + down * 30 + along * (30.0 * i / 6),
+      for (var i = 1; i <= 6; i++) corners[0] + along * 30 + down * (30.0 * (6 - i) / 6),
+    ]);
+    final marked = analyseSketch([loop(corners), mark])!;
+    expect(marked.labels.single.rightAngleAt, isNotNull);
+    final outcome = buildSketchGeometry(marked, guess: false);
+    final p = pointsOf(outcome);
+    for (var k = 0; k < 4; k++) {
+      final u = p[(k + 1) % 4] - p[k], w = p[(k + 2) % 4] - p[(k + 1) % 4];
+      expect((u.dx * w.dx + u.dy * w.dy).abs(), lessThan(1e-6), reason: 'right angles');
+    }
+    expect(outcome.geometry.where((n) => n.kind == GeoKind.angle), hasLength(1));
+    expect(geometryLabelText(outcome.geometry.last, resolveGeometry(outcome.geometry).last!), '',
+        reason: 'a right angle shows its mark, not a number');
+  });
+
+  test('values given on the figure override what was read, and a misread one can be removed', () {
+    final shape = analyseSketch([
+      ..._triangle(),
+      _mark((_a + _b) / 2 + const Offset(0, 22)),
+      _mark((_b + _c) / 2 + const Offset(26, -8)),
+    ])!;
+    _label(shape, (_a + _b) / 2).candidates = ['6'];
+    _label(shape, (_b + _c) / 2).candidates = ['50']; // misread: no triangle has 6, 50 and a short third side
+    final first = buildSketchGeometry(shape, guess: false);
+    expect(first.needsGuess, isTrue);
+    expect(first.lengths.values.map(_cm).toList()..sort(), [closeTo(6, 1e-9), closeTo(50, 1e-9)]);
+    final wrong = first.lengths.entries.firstWhere((e) => _cm(e.value) > 40).key;
+    final other = [0, 1, 2].firstWhere((e) => !first.lengths.containsKey(e));
+
+    // Correct the misread side and give the third: now three sides fix the triangle.
+    final fixed = buildSketchGeometry(
+      shape,
+      guess: false,
+      givenLengths: {wrong: 5 * kWorldUnitsPerCm, other: 4 * kWorldUnitsPerCm},
+    );
+    expect(fixed.needsGuess, isFalse);
+    final sides = [
+      for (final (i, f) in resolveGeometry(fixed.geometry).indexed)
+        if (fixed.geometry[i].kind == GeoKind.segment) _cm(f!.v.distance),
+    ]..sort();
+    expect(sides[0], closeTo(4, 1e-6));
+    expect(sides[1], closeTo(5, 1e-6));
+    expect(sides[2], closeTo(6, 1e-6));
+
+    // Taking the misread value away leaves one side: the sketch is simply resized.
+    final cleared = buildSketchGeometry(shape, guess: false, givenLengths: {wrong: null});
+    expect(cleared.needsGuess, isFalse);
+    expect(cleared.lengths.keys, isNot(contains(wrong)));
+
+    // An angle given on a corner counts like a written one.
+    final withAngle = buildSketchGeometry(
+      shape,
+      guess: false,
+      givenLengths: {wrong: 5 * kWorldUnitsPerCm},
+      givenAngles: {for (var v = 0; v < 3; v++) v: v == 0 ? pi / 2 : null},
+    );
+    expect(withAngle.problem == null && !withAngle.needsGuess || withAngle.problem != null, isTrue);
+    expect(withAngle.angles[0], closeTo(pi / 2, 1e-9));
   });
 }

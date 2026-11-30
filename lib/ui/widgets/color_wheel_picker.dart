@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'dart:math';
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 
 // = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
@@ -32,6 +30,10 @@ class ColorWheelPicker extends StatefulWidget {
   /// Callback referred to in each color change (during trawling).
   final ValueChanged<Color> onColorChanged;
 
+  /// The same change as hue, saturation and brightness. A colour alone forgets its hue once it
+  /// is grey or black, which would make the wheel jump back to red; this does not.
+  final ValueChanged<HSVColor>? onHsvChanged;
+
   /// Callback called after his release (end of gesture).
   final ValueChanged<Color>? onColorChangeEnd;
 
@@ -45,6 +47,7 @@ class ColorWheelPicker extends StatefulWidget {
     super.key,
     required this.initialColor,
     required this.onColorChanged,
+    this.onHsvChanged,
     this.onColorChangeEnd,
     this.size = 280,
     this.ringWidthRatio = 0.18,
@@ -87,11 +90,13 @@ class _ColorWheelPickerState extends State<ColorWheelPicker> {
     final angle = atan2(d.dy, d.dx);
     final dist = d.distance;
 
-    // Is she inside the ring?
-    if (dist >= _innerRadius - 4 && dist <= _outerRadius + 4) {
+    // On the ring, or already turning it: the finger may wander off the band while dragging.
+    if (_draggingRing || (dist >= _innerRadius - 6 && dist <= _outerRadius + 6)) {
       _draggingRing = true;
-      final hue = ((angle * 180 / pi) % 360 + 360) % 360;
-      _hsv = _hsv.withHue(hue);
+      // The ring is drawn with red at the top, so the angle is measured from there too.
+      final hue = ((angle * 180 / pi + 90) % 360 + 360) % 360;
+      setState(() => _hsv = _hsv.withHue(hue));
+      widget.onHsvChanged?.call(_hsv);
       widget.onColorChanged(_hsv.toColor());
     }
   }
@@ -105,7 +110,8 @@ class _ColorWheelPickerState extends State<ColorWheelPicker> {
     final val = (1.0 - dy).clamp(0.0, 1.0);
 
     _draggingSB = true;
-    _hsv = _hsv.withSaturation(sat).withValue(val);
+    setState(() => _hsv = _hsv.withSaturation(sat).withValue(val));
+    widget.onHsvChanged?.call(_hsv);
     widget.onColorChanged(_hsv.toColor());
   }
 
@@ -122,6 +128,21 @@ class _ColorWheelPickerState extends State<ColorWheelPicker> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      onTapDown: (d) {
+        final local = d.localPosition;
+        if (_isInSB(local)) {
+          _updateFromSB(local);
+        } else if (_isInRing(local)) {
+          _updateFromAngle(local);
+        }
+      },
+      onTapUp: (_) {
+        if (_draggingSB || _draggingRing) {
+          widget.onColorChangeEnd?.call(_hsv.toColor());
+        }
+        _draggingRing = false;
+        _draggingSB = false;
+      },
       onPanStart: (d) {
         final local = d.localPosition;
         if (_isInSB(local)) {
@@ -173,10 +194,6 @@ class _ColorWheelPainter extends CustomPainter {
   final double innerRadius;
   final double sbSize;
 
-  /// Bitmap caked from SB square. It regains only after changing the hue.
-  static ui.Image? _cachedSBImage;
-  static double _cachedHue = -1;
-
   _ColorWheelPainter({
     required this.hue,
     required this.saturation,
@@ -205,50 +222,44 @@ class _ColorWheelPainter extends CustomPainter {
     _drawSBIndicator(canvas, center);
   }
 
-  /// Draw the rainbow ring (Hue 0 ″ 360 °).
+  /// The hue ring: one stroke with a sweep gradient (red at the top, turning clockwise).
   void _drawHueRing(Canvas canvas, Offset center) {
-    const steps = 360;
-    final paint = Paint()..style = PaintingStyle.stroke..strokeWidth = ringWidth + 1;
-
-    for (var i = 0; i < steps; i++) {
-      final startAngle = (i / steps) * 2 * pi - pi / 2;
-      final sweepAngle = (1 / steps) * 2 * pi + 0.02; // ligeramente mayor para evitar gaps
-      final color = HSVColor.fromAHSV(1, (i / steps) * 360, 1, 1).toColor();
-
-      paint.color = color;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: outerRadius),
-        startAngle,
-        sweepAngle,
-        false,
-        paint,
-      );
-    }
+    final radius = outerRadius - ringWidth / 2;
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ringWidth
+        ..shader = SweepGradient(
+          colors: [
+            for (var h = 0; h <= 360; h += 30) HSVColor.fromAHSV(1, h % 360, 1, 1).toColor(),
+          ],
+          transform: const GradientRotation(-pi / 2),
+        ).createShader(Rect.fromCircle(center: center, radius: outerRadius)),
+    );
   }
 
-  /// Draw the Saturation square × Glow into the ring.
-  ///
-  /// Implementation: using a [Image] from a small (256 × 256) bitmap that's generated once and
-  /// cached to avoid rebuilding pixel to pixel at every frame.
+  /// The saturation x brightness square: white to the pure hue from left to right, then darkened
+  /// to black from top to bottom. Two gradients, nothing rebuilt per frame.
   void _drawSBRect(Canvas canvas, Offset center) {
-    final rect = Rect.fromCenter(
-      center: center,
-      width: sbSize,
-      height: sbSize,
+    final rect = Rect.fromCenter(center: center, width: sbSize, height: sbSize);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [Colors.white, HSVColor.fromAHSV(1, hue, 1, 1).toColor()],
+        ).createShader(rect),
     );
-
-    // Generate the bitmap of the SB square
-    final image = _createSBImage();
-    if (image != null) {
-      canvas.drawImageRect(
-        image,
-        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-        rect,
-        Paint()..filterQuality = FilterQuality.medium,
-      );
-    }
-
-    // Subtle border
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00000000), Color(0xFF000000)],
+        ).createShader(rect),
+    );
     canvas.drawRect(
       rect,
       Paint()
@@ -256,38 +267,6 @@ class _ColorWheelPainter extends CustomPainter {
         ..strokeWidth = 1
         ..color = Colors.black26,
     );
-  }
-
-  /// Create (or re-use) a 256 × 256 bitmap of the square Saturation × Glow. It cashes statically
-  /// and only regains after changing the hue.
-  ui.Image? _createSBImage() {
-    // Reuse cache if the hue did not change significantly.
-    if (_cachedSBImage != null && (_cachedHue - hue).abs() < 0.5) {
-      return _cachedSBImage;
-    }
-
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    const size = 256;
-
-    for (var x = 0; x < size; x++) {
-      for (var y = 0; y < size; y++) {
-        final sat = x / (size - 1);
-        final val = 1.0 - (y / (size - 1));
-        final color = HSVColor.fromAHSV(1, hue, sat, val).toColor();
-        final paint = Paint()..color = color;
-        canvas.drawRect(
-          Rect.fromLTWH(x.toDouble(), y.toDouble(), 1.1, 1.1),
-          paint,
-        );
-      }
-    }
-
-    final picture = recorder.endRecording();
-    _cachedSBImage?.dispose();
-    _cachedSBImage = picture.toImageSync(size, size);
-    _cachedHue = hue;
-    return _cachedSBImage;
   }
 
   /// Draw the circular tightness indicator onto the ring.

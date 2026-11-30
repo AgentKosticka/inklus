@@ -12,6 +12,38 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get geoShowLength => 'Länge anzeigen';
+
+  @override
+  String get geoHideLength => 'Länge ausblenden';
+
+  @override
+  String get geoShowRadius => 'Radius anzeigen';
+
+  @override
+  String get geoHideRadius => 'Radius ausblenden';
+
+  @override
+  String get sketchFillTitle => 'Dreieck vervollständigen';
+
+  @override
+  String get sketchFillHint =>
+      'Seite oder Ecke antippen, um Länge oder Winkel anzugeben.';
+
+  @override
+  String get sketchFillClear => 'Leer lassen, um den Wert zu entfernen.';
+
+  @override
+  String get sketchFillMore =>
+      'Diese Maße legen die Form noch nicht fest. Weitere angeben oder die Skizze für den Rest verwenden.';
+
+  @override
+  String get sketchFillReady => 'Diese Maße legen das Dreieck fest.';
+
+  @override
+  String get sketchFillBuild => 'Erstellen';
+
+  @override
   String get geoColorCustom => 'Eigene Farbe';
 
   @override
@@ -115,9 +147,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get geoAngleSize => 'Winkel mit fester Größe';
 
   @override
-  String get geoMeasure => 'Länge oder Radius anzeigen';
-
-  @override
   String get geoReflect => 'Spiegeln';
 
   @override
@@ -128,9 +157,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get geoPickCircle => 'Kreis wählen';
-
-  @override
-  String get geoPickMeasure => 'Strecke oder Kreis antippen';
 
   @override
   String get geoNoTangent =>
@@ -144,13 +170,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sketchNoShape => 'In der Auswahl wurde keine Figur gefunden.';
-
-  @override
-  String get sketchGuessTitle => 'Zu wenige Maße';
-
-  @override
-  String get sketchGuessBody =>
-      'Die Maße am Dreieck legen seine Form nicht fest. Fehlende Maße aus der Skizze übernehmen?';
 
   @override
   String get sketchGuess => 'Skizze verwenden';

@@ -828,6 +828,12 @@ void _paintGeometry(Canvas canvas, List<Construction> nodes, Rect bounds) {
           Paint()..color = Color(nodes[i].style.color).withValues(alpha: 0.14));
       }
       path.addArc(rect,f.v.direction,f.sweep);
+      if (isRightAngle(f)) {
+        // The right-angle mark: a dot inside the quarter circle.
+        canvas.drawCircle(
+          f.p + Offset.fromDirection(f.v.direction + f.sweep / 2, f.v.distance * 0.5),
+          2.2, Paint()..color = Color(nodes[i].style.color));
+      }
     } else {
       path.addPolygon(f.polygonVertices(nodes[i].sides).toList(),true);
     }

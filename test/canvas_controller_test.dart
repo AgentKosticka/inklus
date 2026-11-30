@@ -213,28 +213,28 @@ void main() {
 
   test('the geometry palette learns the colours in use and keeps what is pinned or edited', () {
     const custom = 0xFF00AA77;
-    final start = c.geoPalette;
+    final start = c.palette;
     final first = start.first, second = start[1];
     expect(start, isNot(contains(custom)));
     void addPoint(int color) => c.setGeometry([
       ...c.page.geometry,
       Construction(GeoKind.point, style: GeoStyle(color: color), position: Offset(c.page.geometry.length * 10.0, 0)),
     ]);
-    c.toggleGeoColorPinned(first);
+    c.togglePaletteColorPinned(first);
     c.setGeoStyle(GeoStyle(color: second));
     addPoint(custom);
-    expect(c.geoPalette, start, reason: 'one use is not a habit');
+    expect(c.palette, start, reason: 'one use is not a habit');
     addPoint(custom);
-    expect(c.geoPalette, contains(custom));
-    expect(c.geoPalette, hasLength(start.length));
-    expect(c.geoPalette, contains(first), reason: 'a pinned colour stays');
-    expect(c.geoPalette, contains(second), reason: 'the colour in hand stays');
+    expect(c.palette, contains(custom));
+    expect(c.palette, hasLength(start.length));
+    expect(c.palette, contains(first), reason: 'a pinned colour stays');
+    expect(c.palette, contains(second), reason: 'the colour in hand stays');
     // Editing a swatch replaces exactly that colour and keeps its pin.
-    c.replaceGeoColor(first, 0xFF101010);
-    expect(c.geoPalette.first, 0xFF101010);
-    expect(c.isGeoColorPinned(0xFF101010), isTrue);
-    expect(c.isGeoColorPinned(first), isFalse);
-    c.replaceGeoColor(second, 0xFF202020);
+    c.replacePaletteColor(first, 0xFF101010);
+    expect(c.palette.first, 0xFF101010);
+    expect(c.isPaletteColorPinned(0xFF101010), isTrue);
+    expect(c.isPaletteColorPinned(first), isFalse);
+    c.replacePaletteColor(second, 0xFF202020);
     expect(c.geoStyle.color, 0xFF202020, reason: 'the colour in hand follows its swatch');
   });
 
@@ -252,9 +252,9 @@ void main() {
     c.setGeoSides(7);
     c.setGeoKeepTool(true);
     c.setGeoTool(GeoTool.circle);
-    c.toggleGeoColorPinned(c.geoPalette[2]);
-    c.replaceGeoColor(c.geoPalette[3], 0xFF0A0B0C);
-    final palette = c.geoPalette;
+    c.togglePaletteColorPinned(c.palette[2]);
+    c.replacePaletteColor(c.palette[3], 0xFF0A0B0C);
+    final palette = c.palette;
     await Future<void>.delayed(const Duration(milliseconds: 60));
     final next = CanvasController(StorageService(baseDir: tmp));
     await Future<void>.delayed(const Duration(milliseconds: 60));
@@ -267,9 +267,9 @@ void main() {
     expect(next.geoSides, 7);
     expect(next.geoKeepTool, isTrue);
     expect(next.lastGeoTool, GeoTool.circle);
-    expect(next.geoPalette, palette);
-    expect(next.geoPalette, contains(0xFF0A0B0C));
-    expect(next.isGeoColorPinned(palette[2]), isTrue);
+    expect(next.palette, palette);
+    expect(next.palette, contains(0xFF0A0B0C));
+    expect(next.isPaletteColorPinned(palette[2]), isTrue);
     expect(next.geoTool, isNull, reason: 'a notebook opens ready to write');
     next.dispose();
     SharedPreferences.setMockInitialValues({});

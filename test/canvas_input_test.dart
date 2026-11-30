@@ -287,6 +287,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.page.geometry[2].label, 'p');
 
+    // Its length is shown and hidden from the same menu.
+    expect(GeoTool.values.map((t) => t.name), isNot(contains('measure')));
+    await tester.tapAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
+    await tester.pumpAndSettle();
+    expect(find.text('Show radius'), findsNothing);
+    await tester.tap(find.text('Show length'));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry[2].measure, isTrue);
+    await tester.tapAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hide length'));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry[2].measure, isFalse);
+    // A point has nothing to measure.
+    await tester.tapAt(c.worldToViewport(Offset.zero, c.viewportSize));
+    await tester.pumpAndSettle();
+    expect(find.text('Show length'), findsNothing);
+    await tester.tapAt(const Offset(4, 300));
+    await tester.pumpAndSettle();
+
     c.setGeoTool(GeoTool.circle);
     await tester.pump();
     await tester.tapAt(c.worldToViewport(Offset.zero, c.viewportSize));
@@ -384,6 +404,42 @@ void main() {
     final added = c.page.geometry.sublist(before);
     expect(added.where((n) => n.kind == GeoKind.point), hasLength(3));
     expect(added.where((n) => n.kind == GeoKind.segment), hasLength(3));
+    await finish(tester);
+  });
+
+  testWidgets('a regular polygon gets a named point at every corner, and they follow its side', (tester) async {
+    await pumpCanvas(tester);
+    c.setGeoSides(5);
+    c.setGeoTool(GeoTool.polygon);
+    await tester.pump();
+    await tester.tapAt(const Offset(300, 300));
+    await tester.pump();
+    await tester.tapAt(const Offset(380, 300));
+    await tester.pump();
+    final nodes = c.page.geometry;
+    final polygon = nodes.indexWhere((n) => n.kind == GeoKind.polygon);
+    expect(nodes.where((n) => n.isPoint), hasLength(5));
+    expect(nodes.where((n) => n.isPoint).map((n) => n.label), ['A', 'B', 'C', 'D', 'E']);
+    List<Offset> corners(List<Construction> all) {
+      final f = resolveGeometry(all);
+      return f[polygon]!.polygonVertices(5).toList();
+    }
+
+    List<Offset> points(List<Construction> all) {
+      final f = resolveGeometry(all);
+      return [for (var i = 0; i < all.length; i++) if (all[i].isPoint) f[i]!.p];
+    }
+
+    for (final (corner, point) in List.generate(5, (k) => (corners(nodes)[k], points(nodes)[k]))) {
+      expect((corner - point).distance, lessThan(1e-6));
+    }
+    // Stretch the defining side: every corner point stays on its corner.
+    final moved = [...nodes]..[1] = nodes[1].edit(position: nodes[1].position + const Offset(60, 45));
+    for (final (corner, point) in List.generate(5, (k) => (corners(moved)[k], points(moved)[k]))) {
+      expect((corner - point).distance, lessThan(1e-6));
+    }
+    c.undo();
+    expect(c.page.geometry.where((n) => n.kind == GeoKind.polygon), isEmpty, reason: 'one step');
     await finish(tester);
   });
 

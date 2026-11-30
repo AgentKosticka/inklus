@@ -105,6 +105,66 @@ abstract class AppLocalizations {
     Locale('pt'),
   ];
 
+  /// No description provided for @geoShowLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Show length'**
+  String get geoShowLength;
+
+  /// No description provided for @geoHideLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide length'**
+  String get geoHideLength;
+
+  /// No description provided for @geoShowRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Show radius'**
+  String get geoShowRadius;
+
+  /// No description provided for @geoHideRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide radius'**
+  String get geoHideRadius;
+
+  /// No description provided for @sketchFillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the triangle'**
+  String get sketchFillTitle;
+
+  /// No description provided for @sketchFillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a side or a corner to give its length or angle.'**
+  String get sketchFillHint;
+
+  /// No description provided for @sketchFillClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to remove the value.'**
+  String get sketchFillClear;
+
+  /// No description provided for @sketchFillMore.
+  ///
+  /// In en, this message translates to:
+  /// **'These measurements do not fix the shape yet. Add more, or use the sketch for the rest.'**
+  String get sketchFillMore;
+
+  /// No description provided for @sketchFillReady.
+  ///
+  /// In en, this message translates to:
+  /// **'These measurements fix the triangle.'**
+  String get sketchFillReady;
+
+  /// No description provided for @sketchFillBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Build'**
+  String get sketchFillBuild;
+
   /// No description provided for @geoColorCustom.
   ///
   /// In en, this message translates to:
@@ -303,12 +363,6 @@ abstract class AppLocalizations {
   /// **'Angle with given size'**
   String get geoAngleSize;
 
-  /// No description provided for @geoMeasure.
-  ///
-  /// In en, this message translates to:
-  /// **'Show length or radius'**
-  String get geoMeasure;
-
   /// No description provided for @geoReflect.
   ///
   /// In en, this message translates to:
@@ -333,12 +387,6 @@ abstract class AppLocalizations {
   /// **'Select a circle'**
   String get geoPickCircle;
 
-  /// No description provided for @geoPickMeasure.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a segment or a circle'**
-  String get geoPickMeasure;
-
   /// No description provided for @geoNoTangent.
   ///
   /// In en, this message translates to:
@@ -362,18 +410,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No figure found in the selection.'**
   String get sketchNoShape;
-
-  /// No description provided for @sketchGuessTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enough measurements'**
-  String get sketchGuessTitle;
-
-  /// No description provided for @sketchGuessBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The measurements written on the triangle do not fix its shape. Take the missing ones from your sketch?'**
-  String get sketchGuessBody;
 
   /// No description provided for @sketchGuess.
   ///

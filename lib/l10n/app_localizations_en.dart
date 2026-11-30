@@ -12,6 +12,38 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get geoShowLength => 'Show length';
+
+  @override
+  String get geoHideLength => 'Hide length';
+
+  @override
+  String get geoShowRadius => 'Show radius';
+
+  @override
+  String get geoHideRadius => 'Hide radius';
+
+  @override
+  String get sketchFillTitle => 'Complete the triangle';
+
+  @override
+  String get sketchFillHint =>
+      'Tap a side or a corner to give its length or angle.';
+
+  @override
+  String get sketchFillClear => 'Leave empty to remove the value.';
+
+  @override
+  String get sketchFillMore =>
+      'These measurements do not fix the shape yet. Add more, or use the sketch for the rest.';
+
+  @override
+  String get sketchFillReady => 'These measurements fix the triangle.';
+
+  @override
+  String get sketchFillBuild => 'Build';
+
+  @override
   String get geoColorCustom => 'Custom colour';
 
   @override
@@ -115,9 +147,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get geoAngleSize => 'Angle with given size';
 
   @override
-  String get geoMeasure => 'Show length or radius';
-
-  @override
   String get geoReflect => 'Reflect';
 
   @override
@@ -128,9 +157,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get geoPickCircle => 'Select a circle';
-
-  @override
-  String get geoPickMeasure => 'Tap a segment or a circle';
 
   @override
   String get geoNoTangent =>
@@ -144,13 +170,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sketchNoShape => 'No figure found in the selection.';
-
-  @override
-  String get sketchGuessTitle => 'Not enough measurements';
-
-  @override
-  String get sketchGuessBody =>
-      'The measurements written on the triangle do not fix its shape. Take the missing ones from your sketch?';
 
   @override
   String get sketchGuess => 'Use my sketch';

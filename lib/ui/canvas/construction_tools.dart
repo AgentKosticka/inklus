@@ -433,7 +433,6 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     GeoTool.semicircle: [_Want.point, _Want.point],
     GeoTool.angle: [_Want.point, _Want.point, _Want.point],
     GeoTool.angleSize: [_Want.point, _Want.point],
-    GeoTool.measure: [_Want.measurable],
     GeoTool.reflect: [_Want.point, _Want.mirror],
     GeoTool.rotate: [_Want.point, _Want.point],
     GeoTool.dilate: [_Want.point, _Want.point],
@@ -493,10 +492,6 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       _Want.point => pointAt(p),
       _Want.line => hit(p, (f) => f.line),
       _Want.circle => hit(p, (f) => f.kind == GeoKind.circle),
-      _Want.measurable => hit(
-        p,
-        (f) => f.kind == GeoKind.segment || f.kind == GeoKind.circle,
-      ),
       // A point, a line or a circle to mirror in; points win where they overlap.
       _Want.mirror =>
         hit(p, (f) => f.point) ??
@@ -609,8 +604,6 @@ class _ConstructionToolsState extends State<ConstructionTools> {
         next.add(
           Construction(GeoKind.angle, style: style, a: a, b: b, c: next.length - 1),
         );
-      case GeoTool.measure:
-        next[a] = next[a].edit(measure: !next[a].measure);
       case GeoTool.reflect:
         next.add(Construction(GeoKind.reflect, style: style, a: a, b: b, label: name()));
       case GeoTool.rotate:
@@ -677,6 +670,9 @@ class _ConstructionToolsState extends State<ConstructionTools> {
             ],
           ),
         );
+    final shape = resolveGeometry(nodes)[i];
+    final circle = shape?.kind == GeoKind.circle;
+    final measurable = circle || shape?.kind == GeoKind.segment;
     final action = await showMenu<String>(
       context: context,
       position: RelativeRect.fromRect(
@@ -688,6 +684,15 @@ class _ConstructionToolsState extends State<ConstructionTools> {
         item('style', Icons.format_paint_outlined, strings.geoStyle),
         if (original.hasFixedRadius)
           item('radius', Icons.straighten, strings.geoRadius),
+        // A segment can show its length and a circle its radius, next to its name.
+        if (measurable)
+          item(
+            'measure',
+            original.measure ? Icons.visibility_off_outlined : Icons.square_foot,
+            circle
+                ? (original.measure ? strings.geoHideRadius : strings.geoShowRadius)
+                : (original.measure ? strings.geoHideLength : strings.geoShowLength),
+          ),
         item('delete', Icons.delete_outline, strings.libDelete),
       ],
     );
@@ -709,6 +714,9 @@ class _ConstructionToolsState extends State<ConstructionTools> {
           identical(original, nodes[i])) {
         c.setGeometry([...nodes]..[i] = original.edit(radius: radius));
       }
+    }
+    if (action == 'measure') {
+      c.setGeometry([...nodes]..[i] = original.edit(measure: !original.measure));
     }
     if (action == 'rename') await rename(i);
     if (action == 'delete') deleteAt(i, p);
@@ -807,10 +815,31 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       if (addCrossings(crossings)) c.geometryObjectFinished();
       return;
     }
-    c.setGeometry([
+    final next = [
       ...nodes,
       Construction(kind, style: style, a: a, b: index, sides: c.geoSides),
-    ]);
+    ];
+    if (kind == GeoKind.polygon) {
+      // The remaining corners become points of their own, each the previous side turned by the
+      // polygon's inner angle, so they follow the two defining points and can be built on.
+      final inner = 180 - 360 / c.geoSides;
+      var from = a, about = index;
+      for (var k = 2; k < c.geoSides; k++) {
+        next.add(
+          Construction(
+            GeoKind.rotate,
+            style: style,
+            a: from,
+            b: about,
+            turn: inner,
+            label: nextPointName({for (final n in next) n.label}),
+          ),
+        );
+        from = about;
+        about = next.length - 1;
+      }
+    }
+    c.setGeometry(next);
     setState(() => anchor = null);
     c.geometryObjectFinished();
   }
@@ -970,7 +999,6 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       _Want.point => strings.geoPickPoint,
       _Want.line => strings.geoSelectLine,
       _Want.circle => strings.geoPickCircle,
-      _Want.measurable => strings.geoPickMeasure,
       _Want.mirror => strings.geoPickMirror,
     };
     return steps.length == 1 ? what : '$what (${step + 1}/${steps.length})';
@@ -1313,7 +1341,7 @@ class _StyleDot extends StatelessWidget {
   );
 }
 
-enum _Want { point, line, circle, measurable, mirror }
+enum _Want { point, line, circle, mirror }
 
 /// Lets touches through to the page unless [claims] says they landed on a point.
 class _PointRegion extends SingleChildRenderObjectWidget {

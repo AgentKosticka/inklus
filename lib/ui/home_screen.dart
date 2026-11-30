@@ -728,6 +728,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _c.togglePresentationMode();
       case 'nightMode':
         _toggleNightMode();
+      case 'rename':
+        _editTitle();
       case 'importPdf':
         _importPdfAsBackground();
       case 'versions':
@@ -1015,7 +1017,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     canvas: controller,
                     presets: _presets,
                     onBack: _goBack,
-                    onEditTitle: _editTitle,
                     onInsertImage: _insertImages,
                     onTemplates: _openTemplates,
                     onInsertSticker: _hasStickers ? _insertSticker : null,
@@ -1068,11 +1069,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 top: Spacing.md,
                                 left: 0,
                                 right: 0,
+                                // Under the geometry bar when that one is up, so neither
+                                // covers the other.
                                 child: Center(
-                                  child: SelectionBar(
-                                    canvas: controller,
-                                    presets: _presets,
-                                    onMessage: _snack,
+                                  child: ControllerSelector<CanvasController, bool>(
+                                    listenable: controller,
+                                    selector: (c) => c.geoBarOpen,
+                                    builder: (context, geoBar) => AnimatedPadding(
+                                      duration: Motion.normal,
+                                      curve: Curves.easeOutCubic,
+                                      padding: EdgeInsets.only(
+                                        top: geoBar ? Sizes.minTouch + Spacing.sm : 0,
+                                      ),
+                                      child: SelectionBar(
+                                        canvas: controller,
+                                        presets: _presets,
+                                        onMessage: _snack,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1317,6 +1331,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             item('ocr', Icons.text_snippet_outlined,
                 OcrService.isSupported ? context.l10n.menuOcr : context.l10n.menuOcrUnsupported,
                 enabled: OcrService.isSupported),
+            item('rename', Icons.drive_file_rename_outline, context.l10n.noteRenameTitle),
             item('openTab', Icons.tab_outlined, context.l10n.tabOpen),
             item('versions', Icons.history, context.l10n.menuVersions),
             item('study', Icons.style_outlined,

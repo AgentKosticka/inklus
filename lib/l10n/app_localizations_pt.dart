@@ -12,6 +12,38 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get geoShowLength => 'Mostrar comprimento';
+
+  @override
+  String get geoHideLength => 'Ocultar comprimento';
+
+  @override
+  String get geoShowRadius => 'Mostrar raio';
+
+  @override
+  String get geoHideRadius => 'Ocultar raio';
+
+  @override
+  String get sketchFillTitle => 'Complete o triângulo';
+
+  @override
+  String get sketchFillHint =>
+      'Toque em um lado ou em um vértice para informar o comprimento ou o ângulo.';
+
+  @override
+  String get sketchFillClear => 'Deixe vazio para remover o valor.';
+
+  @override
+  String get sketchFillMore =>
+      'Estas medidas ainda não determinam a forma. Adicione mais ou use o esboço para o restante.';
+
+  @override
+  String get sketchFillReady => 'Estas medidas determinam o triângulo.';
+
+  @override
+  String get sketchFillBuild => 'Construir';
+
+  @override
   String get geoColorCustom => 'Cor personalizada';
 
   @override
@@ -116,9 +148,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get geoAngleSize => 'Ângulo com amplitude dada';
 
   @override
-  String get geoMeasure => 'Mostrar comprimento ou raio';
-
-  @override
   String get geoReflect => 'Reflexão';
 
   @override
@@ -129,9 +158,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get geoPickCircle => 'Selecione uma circunferência';
-
-  @override
-  String get geoPickMeasure => 'Toque em um segmento ou em uma circunferência';
 
   @override
   String get geoNoTangent =>
@@ -145,13 +171,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get sketchNoShape => 'Nenhuma figura encontrada na seleção.';
-
-  @override
-  String get sketchGuessTitle => 'Medidas insuficientes';
-
-  @override
-  String get sketchGuessBody =>
-      'As medidas escritas no triângulo não determinam sua forma. Usar o esboço para as que faltam?';
 
   @override
   String get sketchGuess => 'Usar meu esboço';

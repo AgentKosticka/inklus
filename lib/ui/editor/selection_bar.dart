@@ -15,6 +15,7 @@ import '../widgets/floating_bar.dart';
 import 'anchored_popover.dart';
 import 'tool_popovers.dart';
 import 'geometry_popover.dart';
+import 'sketch_values_dialog.dart';
 import '../../l10n/l10n.dart';
 
 /// Loading bar of actions for the selection of the loop (or for gluing).
@@ -265,39 +266,38 @@ class SelectionBar extends StatelessWidget {
       // The first reading may have to fetch the handwriting model: show that work is going on.
       await runWithLoading(context, () async {
         for (final label in shape.labels) {
+          // A right-angle mark is recognised by its shape, not read as writing.
+          if (label.rightAngleAt != null) continue;
           label.candidates = await readLabel(label.strokes);
         }
       });
     }
     if (!context.mounted) return;
-    SketchOutcome build(bool guess) => buildSketchGeometry(
+    SketchOutcome build(
+      bool guess, [
+      Map<int, double?> lengths = const {},
+      Map<int, double?> angles = const {},
+    ]) => buildSketchGeometry(
       shape,
       guess: guess,
       usedNames: {for (final n in canvas.page.geometry) n.label},
       // The whole figure takes the colour of the pen it was drawn with.
       style: GeoStyle(color: shape.color, pattern: canvas.geoStyle.pattern),
+      givenLengths: lengths,
+      givenAngles: angles,
     );
     var outcome = build(false);
-    if (outcome.needsGuess) {
-      final guess = await showDialog<bool>(
+    if (shape.isTriangle && (outcome.needsGuess || outcome.problem != null)) {
+      // Not enough was written, or it does not add up: the values are completed or corrected
+      // on the figure itself, or the sketch is taken as it is.
+      final completed = await completeSketchValues(
         context: context,
-        builder: (d) => AlertDialog(
-          title: Text(l10n.sketchGuessTitle),
-          content: Text(l10n.sketchGuessBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(d, false),
-              child: Text(MaterialLocalizations.of(d).cancelButtonLabel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(d, true),
-              child: Text(l10n.sketchGuess),
-            ),
-          ],
-        ),
+        shape: shape,
+        first: outcome,
+        build: (lengths, angles, guess) => build(guess, lengths, angles),
       );
-      if (guess != true) return;
-      outcome = build(true);
+      if (completed == null) return;
+      outcome = completed;
     }
     if (outcome.problem != null || outcome.geometry.isEmpty) {
       onMessage(outcome.problem != null ? l10n.sketchImpossible : l10n.sketchNoShape);

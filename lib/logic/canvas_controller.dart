@@ -573,20 +573,20 @@ class CanvasController extends _CanvasCore
     _saveEditorPrefs('geo');
   }
 
-  // Geometry palette. It starts as the default colours and becomes the user's own: a colour can
-  // be changed or pinned by hand, and a custom colour that keeps being used takes the place of
-  // the unpinned colour used least.
+  // The palette, shared by pens, text, fills and geometry. It starts as the default colours and
+  // becomes the user's own: a colour can be changed or pinned by hand, and a custom colour that
+  // keeps being used takes the place of the unpinned colour used least.
   static final List<int> _defaultGeoPalette = [
     for (final c in {kAccentColor, ...kDefaultPalette}) c.toARGB32(),
   ];
-  List<int> _geoPalette = [..._defaultGeoPalette];
+  List<int> _palette = [..._defaultGeoPalette];
   Set<int> _geoPinnedColors = {};
   Map<int, int> _geoColorUse = {};
 
-  List<int> get geoPalette => List.unmodifiable(_geoPalette);
-  bool isGeoColorPinned(int color) => _geoPinnedColors.contains(color);
+  List<int> get palette => List.unmodifiable(_palette);
+  bool isPaletteColorPinned(int color) => _geoPinnedColors.contains(color);
 
-  void toggleGeoColorPinned(int color) {
+  void togglePaletteColorPinned(int color) {
     _geoPinnedColors = {..._geoPinnedColors};
     if (!_geoPinnedColors.remove(color)) _geoPinnedColors.add(color);
     _notifyToolContext();
@@ -595,38 +595,42 @@ class CanvasController extends _CanvasCore
   }
 
   /// Puts [next] in the place of [previous] in the palette (the user edited that swatch).
-  void replaceGeoColor(int previous, int next) {
-    final slot = _geoPalette.indexOf(previous);
+  void replacePaletteColor(int previous, int next) {
+    final slot = _palette.indexOf(previous);
     if (slot < 0 || previous == next) return;
-    _geoPalette = [..._geoPalette];
-    if (_geoPalette.contains(next)) {
-      _geoPalette.removeAt(slot);
+    _palette = [..._palette];
+    if (_palette.contains(next)) {
+      _palette.removeAt(slot);
     } else {
-      _geoPalette[slot] = next;
+      _palette[slot] = next;
     }
     if (_geoPinnedColors.remove(previous)) _geoPinnedColors.add(next);
     if (_geoStyle.color == previous) {
       _geoStyle = GeoStyle(color: next, pattern: _geoStyle.pattern);
     }
+    if (_color.toARGB32() == previous) _color = Color(next);
     _notifyToolContext();
+    _notifyBottomBarContext();
     notifyListeners();
     _saveEditorPrefs('geo');
   }
 
   /// Counts a colour as used for a new object and lets the palette follow the habit: a colour
   /// outside the palette moves in once it has been used more than the least-used unpinned one.
-  void _noteGeoColorUsed(int color) {
+  void _notePaletteUse(int color) {
     _geoColorUse = {..._geoColorUse, color: (_geoColorUse[color] ?? 0) + 1};
-    if (!_geoPalette.contains(color)) {
+    if (!_palette.contains(color)) {
       int? weakest;
-      for (final c in _geoPalette) {
-        if (_geoPinnedColors.contains(c) || c == _geoStyle.color) continue;
+      for (final c in _palette) {
+        if (_geoPinnedColors.contains(c) || c == _geoStyle.color || c == _color.toARGB32()) {
+          continue;
+        }
         if (weakest == null || (_geoColorUse[c] ?? 0) < (_geoColorUse[weakest] ?? 0)) {
           weakest = c;
         }
       }
       if (weakest != null && _geoColorUse[color]! > (_geoColorUse[weakest] ?? 0) + 1) {
-        _geoPalette = [..._geoPalette]..[_geoPalette.indexOf(weakest)] = color;
+        _palette = [..._palette]..[_palette.indexOf(weakest)] = color;
         _geoColorUse = {..._geoColorUse}..remove(weakest);
       }
     }
@@ -714,7 +718,7 @@ class CanvasController extends _CanvasCore
       'geoSides': _geoSides,
       'geoKeep': _geoKeepTool,
       'geoTool': _lastGeoTool.name,
-      'geoPalette': _geoPalette,
+      'palette': _palette,
       'geoPinnedColors': _geoPinnedColors.toList(),
       'geoColorUse': {for (final e in _geoColorUse.entries) '${e.key}': e.value},
     });
@@ -758,8 +762,8 @@ class CanvasController extends _CanvasCore
       if (data['geoSides'] case final int sides) _geoSides = sides.clamp(3, 12);
       if (data['geoKeep'] case final bool keep) _geoKeepTool = keep;
       _lastGeoTool = named(GeoTool.values, data['geoTool']) ?? _lastGeoTool;
-      if (data['geoPalette'] case final List<dynamic> palette when palette.isNotEmpty) {
-        _geoPalette = [for (final c in palette) if (c is int) c];
+      if (data['palette'] case final List<dynamic> palette when palette.isNotEmpty) {
+        _palette = [for (final c in palette) if (c is int) c];
       }
       if (data['geoPinnedColors'] case final List<dynamic> pinned) {
         _geoPinnedColors = {for (final c in pinned) if (c is int) c};
@@ -1305,6 +1309,10 @@ class CanvasController extends _CanvasCore
           );
         }
       }
+      // What is written with counts towards the palette, like what is constructed with.
+      if (active.tool != ToolType.eraser && active.tool != ToolType.tape) {
+        _notePaletteUse(finalStroke.colorValue | 0xFF000000);
+      }
       page.strokes.add(finalStroke);
       _undoStack.push(CanvasAction(
         strokesAdded: [finalStroke],
@@ -1548,7 +1556,7 @@ class CanvasController extends _CanvasCore
       // New objects say which colours are really in use.
       final known = (before ?? page.geometry).length;
       final colours = {for (var i = known; i < next.length; i++) next[i].style.color};
-      colours.forEach(_noteGeoColorUsed);
+      colours.forEach(_notePaletteUse);
     }
     if (!preview) _undoStack.push(CanvasAction(geometryBefore: before ?? page.geometry, geometryAfter: next));
     page.geometry = next;

@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] — 2026-11-30
+
+- A regular polygon now gets a named point at every corner. The extra corners follow the two defining points and can be used by other tools.
+- While the geometry bar is only standing by (the pen has the page), the geometry button closes it.
+- "To geometry" understands right-angle marks: a small square or a quarter circle with a dot in a corner makes that corner exactly 90°, and squares up a loosely drawn four-sided figure. Right angles are drawn with that mark instead of a number.
+- When a sketched triangle cannot be built from what was written on it, a dialog shows the triangle with a button on every side and corner: tap one to give or correct its length or angle, build once the values settle it, or use the sketch for the rest.
+- The lasso bar sits under the geometry bar when both are showing.
+- **The colour wheel works**: the hue is picked where the ring shows it (it was a quarter turn off), the wheel no longer stutters while dragging, and going through grey or black no longer snaps it back to red. On a dark page the colour you pick is the colour that appears on the page.
+- **One palette everywhere**: pens, text and geometry share the same personal palette, with the "+" swatch for any colour, press and hold to pin or change a colour, and colours you keep using replacing unused ones. Colours you write with count too.
+- "Show length" and "Show radius" moved from the tool list into the menu of the segment or circle itself, where they can also be hidden again.
+- The toolbar no longer shows the note's name, and shows the page number only for notes made of sheets. Rename a note from ⋮ → Note → Rename note.
+
 ## [2.2.0] — 2026-11-30
 
 **Changed**

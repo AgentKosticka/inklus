@@ -176,7 +176,9 @@ void main() {
     expect(text(3), '2.5 cm');
     expect(text(4), startsWith('q = '));
     expect(text(5), 'r = 4 cm');
-    expect(text(6), 'α = 90°');
+    expect(text(6), 'α', reason: 'a right angle is shown by its mark, not a number');
+    final sharp = [...nodes]..[2] = nodes[2].edit(position: const Offset(100, 100));
+    expect(geometryLabelText(sharp[6], resolveGeometry(sharp)[6]!), 'α = 45°');
     expect(text(7), '');
   });
 }

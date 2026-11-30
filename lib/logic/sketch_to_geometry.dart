@@ -28,6 +28,10 @@ class SketchLabel {
   /// Recognised text; filled in by the caller. Several candidates may be offered, best first.
   List<String> candidates = const [];
 
+  /// Set when this is not writing but a right-angle mark in the corner at that vertex: a small
+  /// square, or a quarter circle with a dot. Such a label needs no reading.
+  int? rightAngleAt;
+
   String get text => candidates.isEmpty ? '' : candidates.first;
 }
 
@@ -99,7 +103,15 @@ class SketchOutcome {
     this.consumed = const [],
     this.needsGuess = false,
     this.problem,
+    this.lengths = const {},
+    this.angles = const {},
   });
+
+  /// What was understood, whether or not the figure could be built: the length of each side
+  /// (edge index to world units) and the size of each corner (vertex index to radians). A dialog
+  /// can show these on the figure and let the user correct or complete them.
+  final Map<int, double> lengths;
+  final Map<int, double> angles;
 
   /// New objects; parent indices are relative to this list.
   final List<Construction> geometry;
@@ -458,6 +470,10 @@ SketchShape? analyseSketch(List<Stroke> strokes) {
     }
   }
 
+  for (final label in labels) {
+    label.rightAngleAt = _rightAngleCorner(label, vertices, edges.toList());
+  }
+
   return SketchShape(
     vertices: vertices,
     edges: edges.toList(),
@@ -470,13 +486,77 @@ SketchShape? analyseSketch(List<Stroke> strokes) {
   );
 }
 
+/// The vertex whose corner [label] marks as a right angle, if it is such a mark.
+///
+/// Two conventions are understood: a small square (drawn as one bent stroke or two short ones)
+/// and a quarter circle with a dot in it. Either way the mark runs from one side of the corner
+/// to the other; an arc without a dot only says "an angle" and is left alone.
+int? _rightAngleCorner(SketchLabel label, List<Offset> vertices, List<(int, int)> edges) {
+  final mark = _diagonal(label.bounds);
+  if (mark < 3 || label.strokes.isEmpty) return null;
+  final lines = [
+    for (final s in label.strokes) [for (final p in s.points) p.offset],
+  ]..sort((a, b) => _pathLength(b).compareTo(_pathLength(a)));
+  var main = lines.first;
+  final rest = lines.sublist(1);
+  // A square drawn as two short strokes that meet: read them as one bent stroke.
+  if (rest.isNotEmpty && _pathLength(rest.first) > 0.45 * _pathLength(main)) {
+    final other = rest.first;
+    final joins = [
+      (main.reversed.toList(), other, (main.first - other.first).distance),
+      (main.reversed.toList(), other.reversed.toList(), (main.first - other.last).distance),
+      (main, other, (main.last - other.first).distance),
+      (main, other.reversed.toList(), (main.last - other.last).distance),
+    ]..sort((a, b) => a.$3.compareTo(b.$3));
+    if (joins.first.$3 < 0.45 * mark) {
+      main = [...joins.first.$1, ...joins.first.$2];
+      rest.removeAt(0);
+    }
+  }
+  for (var v = 0; v < vertices.length; v++) {
+    final arms = [
+      for (final (a, b) in edges)
+        if (a == v) b else if (b == v) a,
+    ];
+    if (arms.length != 2) continue;
+    final corner = vertices[v], q = vertices[arms[0]], r = vertices[arms[1]];
+    final shortest = math.min((q - corner).distance, (r - corner).distance);
+    final away = (label.bounds.center - corner).distance;
+    if (mark > 0.45 * shortest || away > 0.5 * shortest) continue;
+    // The mark spans the corner: one end on each side.
+    final reach = 0.4 * mark + 2;
+    final first = main.first, last = main.last;
+    final spans =
+        (_toSegment(first, corner, q) < reach && _toSegment(last, corner, r) < reach) ||
+        (_toSegment(first, corner, r) < reach && _toSegment(last, corner, q) < reach);
+    if (!spans) continue;
+    final bends = _simplify(main, math.max(1.5, 0.2 * mark));
+    final square =
+        bends.length == 3 &&
+        _turn(bends[0], bends[1], bends[2]) > 0.85 &&
+        _turn(bends[0], bends[1], bends[2]) < 2.3;
+    final size = (first - corner).distance;
+    final dotted = rest.any(
+      (dot) =>
+          _diagonal(_bounds(dot)) < 0.4 * mark &&
+          (_bounds(dot).center - corner).distance < size * 1.05,
+    );
+    if (square || dotted) return v;
+  }
+  return null;
+}
+
 /// Tidies a hand-drawn polygon and fits it to the lengths written on it.
 ///
 /// [corners] are in drawing order and `lengths[k]` belongs to the side from corner k to k + 1.
 /// A four-sided figure with right-looking corners becomes a true rectangle (a square when its
 /// sides look equal); five or six similar sides become a regular polygon. Written lengths then
 /// set the sizes; one length alone simply resizes the whole figure.
-List<Offset> tidyPolygon(List<Offset> corners, List<double?> lengths) {
+List<Offset> tidyPolygon(
+  List<Offset> corners,
+  List<double?> lengths, {
+  bool markedRight = false,
+}) {
   final n = corners.length;
   final centre = corners.reduce((a, b) => a + b) / n.toDouble();
   Offset side(int k) => corners[(k + 1) % n] - corners[k];
@@ -492,7 +572,9 @@ List<Offset> tidyPolygon(List<Offset> corners, List<double?> lengths) {
   final way = turn < 0 ? -1.0 : 1.0;
   const degree = math.pi / 180;
 
-  if (n == 4 && angles.every((a) => (a - math.pi / 2).abs() < 24 * degree)) {
+  // A right-angle mark says the figure is meant to be square-cornered even if drawn loosely.
+  final slack = (markedRight ? 38 : 24) * degree;
+  if (n == 4 && angles.every((a) => (a - math.pi / 2).abs() < slack)) {
     // The direction of one pair of sides, upright if it nearly is.
     final across = side(0) / sideLengths[0] - side(2) / sideLengths[2];
     var tilt = across.direction;
@@ -771,6 +853,8 @@ SketchOutcome buildSketchGeometry(
   required bool guess,
   Set<String> usedNames = const {},
   GeoStyle style = const GeoStyle(),
+  Map<int, double?> givenLengths = const {},
+  Map<int, double?> givenAngles = const {},
 }) {
   final points = [...shape.vertices];
   final centroid = points.isEmpty
@@ -785,10 +869,21 @@ SketchOutcome buildSketchGeometry(
   final radii = <int, double>{}; // circle index -> world units
   final understood = <SketchLabel>{};
   final angleLabels = <SketchLabel>{};
+  final markedCorners = <(int, int, int)>[];
 
+  // Corners marked as right angles need no reading.
+  final rightAngles = <int>{};
+  for (final label in shape.labels) {
+    if (label.rightAngleAt case final v? when !sizes.containsKey(v)) {
+      sizes[v] = math.pi / 2;
+      rightAngles.add(v);
+      understood.add(label);
+    }
+  }
   final readings = [
     for (final label in shape.labels)
-      if (_meaning(label) case final read?) (label: label, read: read),
+      if (label.rightAngleAt == null)
+        if (_meaning(label) case final read?) (label: label, read: read),
   ];
   // Names: nearest vertex first, each vertex and each label once.
   final pairs = [
@@ -885,6 +980,12 @@ SketchOutcome buildSketchGeometry(
     }
   }
 
+  // What the user typed on the figure wins over what was read from the handwriting; a null
+  // takes a misread value away.
+  givenLengths.forEach((e, v) => v == null ? lengths.remove(e) : lengths[e] = v);
+  givenAngles.forEach((v, a) => a == null ? sizes.remove(v) : sizes[v] = a);
+  final readLengths = {...lengths}, readAngles = {...sizes};
+
   if (shape.isTriangle) {
     // Side k is the edge that does not touch vertex k.
     int edgeOpposite(int v) =>
@@ -907,9 +1008,15 @@ SketchOutcome buildSketchGeometry(
       guess: guess,
     );
     if (solution.impossible) {
-      return const SketchOutcome(problem: SketchProblem.impossible);
+      return SketchOutcome(
+        problem: SketchProblem.impossible,
+        lengths: readLengths,
+        angles: readAngles,
+      );
     }
-    if (solution.needsGuess) return const SketchOutcome(needsGuess: true);
+    if (solution.needsGuess) {
+      return SketchOutcome(needsGuess: true, lengths: readLengths, angles: readAngles);
+    }
     final s = solution.sides!;
     // Keep the first side's direction and the side of it the third vertex was drawn on.
     final along = (points[1] - points[0]) / sketchSides[2];
@@ -937,12 +1044,23 @@ SketchOutcome buildSketchGeometry(
         for (var k = 0; k < ring.length; k++)
           lengths[edgeBetween(ring[k], ring[(k + 1) % ring.length])],
       ],
+      markedRight: rightAngles.isNotEmpty,
     );
     for (var k = 0; k < ring.length; k++) {
       points[ring[k]] = tidy[k];
     }
-    // Angles written on other figures are not acted on, so their ink stays.
+    // Angles written on other figures are not acted on, so their ink stays; right-angle marks
+    // are kept as marks.
     understood.removeAll(angleLabels);
+    sizes.removeWhere((v, _) => !rightAngles.contains(v));
+    for (final v in rightAngles) {
+      final k = ring.indexOf(v);
+      markedCorners.add((
+        ring[(k - 1 + ring.length) % ring.length],
+        v,
+        ring[(k + 1) % ring.length],
+      ));
+    }
     sizes.clear();
   } else {
     // Any other figure keeps its drawn shape; a length moves the loose end of its line.
@@ -958,8 +1076,16 @@ SketchOutcome buildSketchGeometry(
       final v = points[loose] - points[fixed];
       if (v.distance > 1e-9) points[loose] = points[fixed] + v / v.distance * length;
     });
-    // Angles written on other figures are not acted on, so their ink stays.
+    // Angles written on other figures are not acted on, so their ink stays; a marked corner
+    // keeps its mark.
     understood.removeAll(angleLabels);
+    for (final v in rightAngles) {
+      final arms = [
+        for (final (a, b) in shape.edges)
+          if (a == v) b else if (b == v) a,
+      ];
+      if (arms.length == 2) markedCorners.add((arms[0], v, arms[1]));
+    }
     sizes.clear();
   }
 
@@ -992,6 +1118,9 @@ SketchOutcome buildSketchGeometry(
     geometry.add(
       Construction(GeoKind.angle, style: style, a: others[0], b: v, c: others[1]),
     );
+  }
+  for (final (before, v, after) in markedCorners) {
+    geometry.add(Construction(GeoKind.angle, style: style, a: before, b: v, c: after));
   }
   for (var k = 0; k < shape.circles.length; k++) {
     final circle = shape.circles[k];
@@ -1036,6 +1165,8 @@ SketchOutcome buildSketchGeometry(
   }
 
   return SketchOutcome(
+    lengths: readLengths,
+    angles: readAngles,
     geometry: geometry,
     consumed: [
       ...shape.shapeStrokes,

@@ -12,6 +12,38 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get geoShowLength => 'Mostrar longitud';
+
+  @override
+  String get geoHideLength => 'Ocultar longitud';
+
+  @override
+  String get geoShowRadius => 'Mostrar radio';
+
+  @override
+  String get geoHideRadius => 'Ocultar radio';
+
+  @override
+  String get sketchFillTitle => 'Completa el triángulo';
+
+  @override
+  String get sketchFillHint =>
+      'Toca un lado o una esquina para indicar su longitud o su ángulo.';
+
+  @override
+  String get sketchFillClear => 'Déjalo vacío para quitar el valor.';
+
+  @override
+  String get sketchFillMore =>
+      'Estas medidas aún no determinan la forma. Añade más o usa el dibujo para el resto.';
+
+  @override
+  String get sketchFillReady => 'Estas medidas determinan el triángulo.';
+
+  @override
+  String get sketchFillBuild => 'Construir';
+
+  @override
   String get geoColorCustom => 'Color personalizado';
 
   @override
@@ -116,9 +148,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get geoAngleSize => 'Ángulo de amplitud dada';
 
   @override
-  String get geoMeasure => 'Mostrar longitud o radio';
-
-  @override
   String get geoReflect => 'Simetría';
 
   @override
@@ -129,9 +158,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get geoPickCircle => 'Selecciona una circunferencia';
-
-  @override
-  String get geoPickMeasure => 'Toca un segmento o una circunferencia';
 
   @override
   String get geoNoTangent =>
@@ -145,13 +171,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sketchNoShape => 'No se encontró ninguna figura en la selección.';
-
-  @override
-  String get sketchGuessTitle => 'Faltan medidas';
-
-  @override
-  String get sketchGuessBody =>
-      'Las medidas escritas en el triángulo no determinan su forma. ¿Tomar las que faltan de tu dibujo?';
 
   @override
   String get sketchGuess => 'Usar mi dibujo';
