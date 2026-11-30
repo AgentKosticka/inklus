@@ -5,6 +5,13 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: Completed CI run ID to publish without rebuilding
+        type: string
+      release_tag:
+        description: Existing version tag for the provided CI run
+        type: string
 
   pull_request:
     branches: [main]
@@ -17,6 +24,7 @@ jobs:
   # Failed if some commit (or his or her history) contains keys, tokens or credentials. OAuth's
   # client ids and SHA-1 are public and do not count.
   secret-scan:
+    if: inputs.artifact_run_id == ''
     name: Scan for secrets
     runs-on: ubuntu-latest
     steps:
@@ -28,6 +36,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   analyze-and-test:
+    if: inputs.artifact_run_id == ''
     name: Analyze + Test
     runs-on: ubuntu-latest
     steps:
@@ -188,30 +197,52 @@ jobs:
 
   release:
     name: Publish signed release
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    if: >-
+      always() && !cancelled() &&
+      (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) &&
+      (inputs.artifact_run_id != '' ||
+       (needs.secret-scan.result == 'success' && needs.build-apk.result == 'success' && needs.build-linux.result == 'success'))
     concurrency: release-publication
     needs: [secret-scan, build-apk, build-linux]
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
+      - name: Verify artifact run and tag match
+        if: inputs.artifact_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.artifact_run_id }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
+            jq -e --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '
+              .head_sha == $sha and .head_repository.full_name == $repo and
+              .path == ".github/workflows/ci.yml" and .status == "completed" and
+              (.event == "push" or .event == "workflow_dispatch")'
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" |
+            jq -se '
+              [.[].jobs[] | select(.conclusion == "success") | .name] as $passed |
+              ["Scan for secrets", "Analyze + Test", "Build Android", "Build Linux"] - $passed == []'
+
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Resolve release version
         id: version
+        env:
+          RECOVERY_TAG: ${{ inputs.release_tag }}
         run: |
           VERSION=$(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)(\+[0-9]+)? *$/\1/p' pubspec.yaml)
           [[ -n "$VERSION" ]] || { echo "::error::Invalid pubspec version"; exit 1; }
           TAG="v$VERSION"
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$TAG" ]]; then
+          if [[ -n "$RECOVERY_TAG" && "$RECOVERY_TAG" != "$TAG" ]] ||
+             [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$TAG" ]]; then
             echo "::error::Expected tag $TAG for this commit"
-            exit 1
-          fi
-          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-            existing=$(git ls-remote --tags origin "refs/tags/$TAG")
-          fi
-          if [[ -n "${existing:-}" ]]; then
-            echo "::error::Tag $TAG already exists. Bump the version before starting a new release."
             exit 1
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -246,19 +277,27 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
+          github-token: ${{ inputs.artifact_run_id != '' && github.token || '' }}
+          run-id: ${{ inputs.artifact_run_id || github.run_id }}
           pattern: '*-release'
           path: dist
           merge-multiple: true
 
-      - uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          name: Inklus ${{ steps.version.outputs.tag }}
-          body_path: release_notes.md
-          fail_on_unmatched_files: true
-          files: |
-            dist/*.apk
-            dist/Inklus-x86_64.AppImage
-            dist/inklus-linux-x64.tar.gz
-            dist/inklus_*_amd64.deb
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          assets=(dist/*.apk dist/Inklus-x86_64.AppImage dist/inklus-linux-x64.tar.gz dist/inklus_*_amd64.deb)
+          for file in "${assets[@]}"; do test -s "$file"; done
+          test -s dist/app-release.apk
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            remote_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+            [[ "$remote_commit" == "$(git rev-parse HEAD)" ]]
+            tag_option=(--verify-tag)
+          else
+            tag_option=(--target "$(git rev-parse HEAD)")
+          fi
+          gh release create "$TAG" "${assets[@]}" "${tag_option[@]}" \
+            --title "Inklus $TAG" --notes-file release_notes.md
