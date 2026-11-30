@@ -1,25 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 part of 'canvas_controller.dart';
 
-/// Transformación de la vista (zoom/pan) del [CanvasController]. Los trazos
-/// viven en coordenadas de mundo; esto solo decide cómo se ven.
+/// Reformation of vision (zoom / bread) from [CanvasController]The strokes live at world
+/// coordinates and this only decides how they look.
 mixin _CanvasView on _CanvasCore {
-  // ---- Transformación de vista ----
+  // ---- Reformation of vision -- --
   @override
   double _scale = kDefaultZoom;
   Offset _translate = Offset.zero;
   bool _viewInitialized = false;
 
-  /// Tamaño del viewport del lienzo (lo actualiza la vista en cada layout).
+  /// View size of the canvas (updated by the view at each layout).
   Size viewportSize = Size.zero;
 
   double get scale => _scale;
   Offset get translate => _translate;
   bool get viewNeedsInit => !_viewInitialized;
 
-  // ------------------------------------------------------------------
-  // Transformación de vista (zoom / pan)
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Zoom / bread)
+  // --------------------------------------------------------------------------------------------------
 
   void _setView(double scale, Offset translate) {
     _scale = scale.clamp(kMinZoom, kMaxZoom);
@@ -28,8 +27,8 @@ mixin _CanvasView on _CanvasCore {
       notifyListeners();
       return;
     }
-    // Hoja fija: la vista no se sale de la hoja… ni de sus vecinas apiladas
-    // (desplazamiento continuo).
+    // Fixed sheet: The vision does not leave the sheet and its steamed neighbours (continuous
+    // displacement).
     var world = Rect.fromCenter(
         center: Offset.zero, width: sheetSize.width, height: sheetSize.height);
     final prev = _neighbor(-1), next = _neighbor(1);
@@ -46,7 +45,7 @@ mixin _CanvasView on _CanvasCore {
           height: next.page.template.sheetSize.height));
     }
     _translate = CanvasController.clampToWorldRect(translate, _scale, world, viewportSize);
-    // Si el centro de la pantalla ya está en una vecina, pasa a ser la actual.
+    // If the centre of the screen's already on a neighbor, it's the current one.
     final centerY = (viewportSize.height / 2 - _translate.dy) / _scale;
     final half = sheetSize.height / 2 + CanvasController.pageGap / 2;
     if (next != null && centerY > half) {
@@ -57,26 +56,25 @@ mixin _CanvasView on _CanvasCore {
     notifyListeners();
   }
 
-  /// Aplica directamente una transformación (usado por el gesto de pellizco).
+  /// It directly applying a transformation (used by the pinch gesture).
   void setView(double scale, Offset translate) => _setView(scale, translate);
 
-  /// Aplica zoom alrededor de un punto de la pantalla (en coordenadas del
-  /// viewport). Usado por el gesto de pellizco y por los botones de zoom.
+  /// It uses zoom around a point of the screen (in terms of viewing coordinates). Used by the pinch
+  /// gesture and by the zoom buttons.
   void zoomAt(double factor, Offset focal, Size viewportSize) {
     final newScale = (_scale * factor).clamp(kMinZoom, kMaxZoom);
     final scaleChange = newScale / _scale;
-    // Mantiene fijo el punto del mundo que está bajo [focal].
+    // Keep the place of the world at low level [focal].
     final newTranslate = focal - (focal - _translate) * scaleChange;
     _setView(newScale, newTranslate);
   }
 
-  /// Pan por un delta de pantalla.
+  /// Bread for a screen delta.
   void panBy(Offset delta) {
     _setView(_scale, _translate + delta);
   }
 
-  /// Ajusta la vista al contenido: hoja finita centrada o zoom 100% para
-  /// lienzos infinitos.
+  /// Retiring the light to the contents: Fingered or 100% zoom for infinite canvas.
   void fitView(Size viewportSize) {
     if (viewportSize.isEmpty) return;
     final t = page.template;
@@ -87,10 +85,10 @@ mixin _CanvasView on _CanvasCore {
         viewportSize.height / s.height,
       );
       final scale = min(fit * 0.95, 1.5);
-      // La hoja se dibuja CENTRADA en el origen del mundo (ver paintWorld:
-      // Rect.fromCenter(center: Offset.zero)), así que el origen debe caer en
-      // el centro del viewport. (Antes se trataba como si la esquina superior
-      // izquierda estuviera en el origen y la hoja salía desplazada.)
+      // The sheet is drawn CENTRADA at the origin of the world (see paintWorld:
+      // Reg.fromCenter(center: Offset.zero)), so the origin should fall into the centre of the
+      // Viewport. (Before it was treated as if the upper left corner was at the source and the leaf
+      // was moved.)
       _setView(
         scale,
         Offset(viewportSize.width / 2, viewportSize.height / 2),
@@ -101,15 +99,15 @@ mixin _CanvasView on _CanvasCore {
     _viewInitialized = true;
   }
 
-  /// Convierte un punto del viewport a coordenadas de mundo.
+  /// Convert a viewing point to world coordinates.
   Offset viewportToWorld(Offset local, Size viewportSize) =>
       (local - _translate) / _scale;
 
-  /// Convierte coordenadas de mundo a viewport.
+  /// Convert world coordinates to Viewport.
   Offset worldToViewport(Offset world, Size viewportSize) =>
       world * _scale + _translate;
 
-  /// Llamado tras el primer layout del lienzo para encuadrar la vista.
+  /// Call after first canvas Layout to frame his vision.
   void ensureViewInitialized(Size viewportSize) {
     if (!_viewInitialized) fitView(viewportSize);
   }

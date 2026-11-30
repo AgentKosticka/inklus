@@ -25,7 +25,7 @@ void main() {
           ImportKind.legacyDocument);
     });
 
-    test('nota suelta (copia de Drive): format.json + document.json es v1', () {
+    test('Loan note (Drive copies): format.json + document.json es v1', () {
       expect(ImportService.kindFor({'format.json', 'document.json'}),
           ImportKind.legacyDocument);
     });
@@ -36,7 +36,7 @@ void main() {
     });
   });
 
-  test('un .inklus v1 importado queda dentro de su cuaderno', () async {
+  test('an imported .inklus v1 remains inside his notebook', () async {
     final tempDir = Directory.systemTemp.createTempSync('inklus_import_');
     addTearDown(() => tempDir.deleteSync(recursive: true));
     final storage = StorageService(baseDir: Directory('${tempDir.path}/lib'));

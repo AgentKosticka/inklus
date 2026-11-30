@@ -4,18 +4,16 @@ import 'package:material_ui/material_ui.dart';
 import 'inklus_colors.dart';
 import 'tokens.dart';
 
-/// Construye los [ThemeData] de Inklus (claro y oscuro).
+/// Building up [ThemeData] from Inklus (light and dark).
 ///
-/// Reglas:
-/// - Todo color de interfaz sale de `Theme.of(context).colorScheme` o de
-///   [InklusColors] (`context.inklus`). Nada de `Colors.white`/`Color(0x…)`
-///   sueltos en los widgets.
-/// - La escala tipográfica está pensada para tablet (nada por debajo de
-///   12 pt; texto de interfaz habitual 14–16 pt).
-/// - Los componentes (diálogos, hojas, snackbars, sliders…) se configuran
-///   aquí una vez, no en cada pantalla.
+/// The rules: - All interface color comes from `Theme.of(context).colorScheme` or
+///   [InklusColors] (`context.inklus`). No `Colors.white`/`Color(0x…)` Loose them in widgets.
+/// - The tipographic scale is designed for tablet (nothing under
+///   12 pt; usual interface text 14 been 16 pt).
+/// - The components (dialogues, sheets, snackbars, leaders) are set up
+///   here once, but not on every screen.
 abstract final class AppTheme {
-  /// Color de marca (azul tinta).
+  /// Color of brand (ink blue).
   static const Color seed = Color(0xFF3B6FF6);
 
   static ThemeData light() => _build(Brightness.light);
@@ -27,9 +25,9 @@ abstract final class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
-      // fidelity: respeta el tono de la marca (tonalSpot lo vira a violeta).
+      // Fidelity: respects the tone of the mark (tonalSpot ).
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-      // Neutros cálidos (papel) en claro; grafito en oscuro.
+      // Warm tires (paper) clear and dark graphite.
       surface: isDark ? const Color(0xFF1B1C1F) : const Color(0xFFF7F5F0),
     ).copyWith(error: extra.danger);
 
@@ -139,14 +137,14 @@ abstract final class AppTheme {
           TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
           TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
           TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-          // iOS/macOS: transición nativa por defecto.
+          // iOS/macOS: native transition by default.
         },
       ),
     );
   }
 
-  /// Escala tipográfica para tablet: mismos roles de M3, tamaños mínimos
-  /// legibles y pesos algo más marcados en títulos.
+  /// The tipographic scale for tablet: same M3 roles, minimum legible sizes and somewhat more tipsy
+  /// weights.
   static TextTheme _textTheme(TextTheme base, ColorScheme scheme) {
     TextStyle? t(TextStyle? s, double size, FontWeight w, {double? height}) =>
         s?.copyWith(fontSize: size, fontWeight: w, height: height, color: scheme.onSurface);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 part of 'canvas_controller.dart';
 
-/// Capas de la página del [CanvasController] (activa, visibles, bloqueadas).
+/// Capes from the page of [CanvasController] (activated, visible, blocked).
 mixin _CanvasLayers on _CanvasCore {
   // ---- Capas ----
   @override
@@ -13,7 +13,7 @@ mixin _CanvasLayers on _CanvasCore {
   // Capas bloqueadas
   // ------------------------------------------------------------------
 
-  /// Verifica si la capa activa está bloqueada.
+  /// Check if the activated layer is blocked.
   bool get isActiveLayerLocked {
     if (_activeLayerIndex < page.layers.length) {
       return page.layers[_activeLayerIndex].locked;
@@ -21,7 +21,7 @@ mixin _CanvasLayers on _CanvasCore {
     return false;
   }
 
-  /// Verifica si la capa de un trazo/imagen/texto está bloqueada.
+  /// Check if a layer of a figure / image / text is blocked.
   @override
   bool _isLayerLocked(int layerIndex) {
     if (layerIndex < page.layers.length) {

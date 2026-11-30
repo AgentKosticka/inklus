@@ -4,15 +4,15 @@ import 'dart:ui';
 import '../models/image_item.dart';
 import '../models/stroke.dart';
 
-/// Resultado del snapping: el punto ajustado y las guías a mostrar.
+/// The snapping result: the tipped and the guides to be shown.
 class SnapResult {
-  /// Punto ajustado (snapped) si hay coincidencia cercana.
+  /// Stretch (snapped) if there's a close coincidence.
   final Offset snappedPoint;
 
-  /// Líneas guía verticales a dibujar (en coordenadas de mundo).
+  /// The vertical guidelines to draw (at world coordinates).
   final List<double> verticalGuides;
 
-  /// Líneas guía horizontales a dibujar (en coordenadas de mundo).
+  /// Horizontal guidelines to draw (at world coordinates).
   final List<double> horizontalGuides;
 
   const SnapResult({
@@ -21,24 +21,23 @@ class SnapResult {
     this.horizontalGuides = const [],
   });
 
-  /// true si hubo ajuste en algún eje. Usar esto (no comparar con
-  /// Offset.zero): el centro de la hoja (0,0) es un snap válido.
+  /// true if there was an adjustment to some axis. Using this (do not compare with Offset.zero):
+  /// the centre of the sheet (0.0) is a valid snap.
   bool get hasSnap => verticalGuides.isNotEmpty || horizontalGuides.isNotEmpty;
 
   static const none = SnapResult(snappedPoint: Offset.zero);
 }
 
-/// Servicio de snapping / guías magnéticas.
+/// Email service / magnetic guides.
 ///
-/// Detecta alineación entre trazos, imágenes, bordes de hoja y centro
-/// del viewport, y ajusta la posición de un item cuando está cerca de
-/// una guía.
+/// It detects alignment between strokes, images, leaf edges and viewing centre and sets an item's
+/// position as soon as a guide is close to them.
 class SnapGuides {
   const SnapGuides._();
 
   static const double _snapThreshold = 8.0;
 
-  /// Analiza la posición de un item y devuelve el snap resultante.
+  /// Analyzes an item's position and returns the result snap.
   static SnapResult compute({
     required Offset candidateCenter,
     required Rect candidateBounds,
@@ -50,7 +49,7 @@ class SnapGuides {
     final candidatesX = <double>[];
     final candidatesY = <double>[];
 
-    // 1. Centro de la hoja (si es finita).
+    // 1. The centre of the leaf (if finite).
     if (sheetSize != null) {
       candidatesX.add(0); // centro en x=0 (origen del mundo)
       candidatesY.add(0); // centro en y=0
@@ -58,9 +57,9 @@ class SnapGuides {
       candidatesY.addAll([-sheetSize.height / 2, sheetSize.height / 2]);
     }
 
-    // 2. Centros y bordes de imágenes existentes (excluyendo la candidata).
+    // 2. Existing photo centers and edges (excluding the candidate).
     for (final img in images) {
-      // La imagen que se arrastra no debe engancharse a sí misma.
+      // The image that's been dragged up should have been put up with itself.
       if (img.id == excludeImageId) continue;
       final r = img.rect;
       candidatesX.add(img.x);
@@ -69,9 +68,8 @@ class SnapGuides {
       candidatesY.addAll([r.top, r.bottom]);
     }
 
-    // 3. Centros de trazos existentes (aproximación: bounding box).
-    // (bounding box cacheado por trazo: antes se recorrían todos los puntos
-    // de todos los trazos en cada evento de arrastre).
+    // 3. Existing pull centers (approach: bounding box). (bounding box pitted by pull: before all
+    // points of all strokes were scattering at each drag event).
     for (final s in strokes) {
       if (s.points.isEmpty) continue;
       final b = s.pointBounds;
@@ -79,7 +77,7 @@ class SnapGuides {
       candidatesY.addAll([b.center.dy, b.top, b.bottom]);
     }
 
-    // 4. Encuentra el snap más cercano.
+    // 4. Find the nearest snap.
     var bestDx = _snapThreshold + 1;
     var bestDy = _snapThreshold + 1;
     var snapX = candidateCenter.dx;

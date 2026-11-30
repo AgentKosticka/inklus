@@ -53,14 +53,14 @@ void main() {
     );
   }
 
-  test('descarta paquetes inválidos del catálogo', () async {
+  test('discard invalid package from catalogue', () async {
     final s = service(await catalogJson());
     await s.loadCatalog();
     expect(s.source, CatalogSource.network);
     expect(s.catalog.map((p) => p.id), ['estrellas']);
   });
 
-  test('instala verificando sha256 y expone los stickers', () async {
+  test('installs by checking sha256 and exposes stickers', () async {
     final s = service(await catalogJson());
     await s.loadCatalog();
     await s.install(s.catalog.single);
@@ -78,20 +78,20 @@ void main() {
     expect(Directory('${tmp.path}/marketplace/packs/estrellas').existsSync(), isFalse);
   });
 
-  test('sin red: usa la caché y, si no hay, el catálogo incluido', () async {
+  test('without network: use cache and if there isn\'t a catalogue included', () async {
     final offline = service({}, offline: true);
     await offline.loadCatalog();
     expect(offline.source, CatalogSource.builtIn);
     expect(offline.catalog, isNotEmpty);
 
     final online = service(await catalogJson());
-    await online.loadCatalog(); // deja caché
+    await online.loadCatalog(); // Populate the cache.
     final offline2 = service({}, offline: true);
     await offline2.loadCatalog();
     expect(offline2.source, CatalogSource.cache);
   });
 
-  test('el catálogo incluido es válido y sus plantillas se convierten', () async {
+  test('The catalogue included is valid and its templates are converted', () async {
     for (final p in MarketplaceService.builtInCatalog) {
       expect(MarketplaceService.validatePack(p), isEmpty, reason: p.id);
     }
@@ -105,7 +105,7 @@ void main() {
     expect(cornell.isFinite, isTrue, reason: 'las hojas con estructura son de tamaño fijo');
   });
 
-  test('rutas fuera del paquete son rechazadas', () {
+  test('out of package routes are rejected', () {
     final p = MarketplacePack.fromJson({
       'id': 'malo',
       'name': 'Malo',

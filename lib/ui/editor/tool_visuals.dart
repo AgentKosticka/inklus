@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../models/stroke.dart';
 
-/// Icono y nombre visible de cada herramienta. **Única fuente**: la barra,
-/// los popovers y las etiquetas de accesibilidad leen de aquí.
+/// Icon and name visible for each tool. ** The unique source **: the bar, the popvers and
+/// accessibility labels read here.
 abstract final class ToolVisuals {
   static IconData icon(ToolType tool) => switch (tool) {
         ToolType.pen => Icons.edit,
@@ -40,7 +40,7 @@ abstract final class ToolVisuals {
       };
 
 
-  /// Herramientas de tinta que puede usar una pluma favorita.
+  /// Ink tools that can use a favorite pen.
   static const penTools = [
     ToolType.pen,
     ToolType.pencil,

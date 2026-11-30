@@ -6,13 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 
-/// Tipos de portada disponibles para el cuaderno.
+/// Fold types available for the notebook.
 ///
-/// Se guardan por `name` en el índice: **no renombrar** los existentes
-/// (`simple`…`lines`, `custom`); los nuevos se añaden al final.
+/// They are saved by `name` in the index: ** do not rename ** those currently available
+/// (`simple`…`lines`, `custom`) and new ones are added at the end.
 enum CoverStyle { simple, circle, waves, dots, lines, custom, classic, geometric, aurora }
 
-/// Estilos que se dibujan con [NotebookCoverPainter] (todos menos `custom`).
+/// Styles that are drawn with [NotebookCoverPainter] (all but `custom`).
 const List<CoverStyle> kPaintedCoverStyles = [
   CoverStyle.simple,
   CoverStyle.classic,
@@ -24,18 +24,17 @@ const List<CoverStyle> kPaintedCoverStyles = [
   CoverStyle.lines,
 ];
 
-/// Painter de portada de cuaderno.
+/// A cover cover of a notebook.
 ///
-/// Todas las portadas comparten el mismo "cuerpo" de cuaderno (degradado
-/// del color elegido, lomo a la izquierda, brillo superior) y cambian la
-/// decoración. Las medidas son proporcionales: se ven igual de pequeñas
-/// (lista) que grandes (vista previa).
+/// All gates share the same "body" of notebook (degraded from the chosen color, back to the left,
+/// upper shine) and change the décor. The measures are proportional: they are as small (list) as
+/// great (preview).
 class NotebookCoverPainter extends CustomPainter {
   final CoverStyle style;
   final Color color;
   final bool isDark;
 
-  /// Radio de las esquinas (el de la tarjeta que la recorta).
+  /// Radio from corners (from the card that cuts them).
   final double radius;
 
   NotebookCoverPainter({
@@ -74,7 +73,7 @@ class NotebookCoverPainter extends CustomPainter {
     canvas.restore();
   }
 
-  // ---- Cuerpo común ----------------------------------------------------
+  // -- -- Common body ------------------------------------------------------------------ --
 
   void _body(Canvas canvas, Size size) {
     canvas.drawRect(
@@ -89,7 +88,7 @@ class NotebookCoverPainter extends CustomPainter {
     );
   }
 
-  /// Lomo con costura y brillo suave arriba: da volumen de cuaderno real.
+  /// Loin with seams and soft shine up: gives volume of actual notebook.
   void _spineAndSheen(Canvas canvas, Size size) {
     final w = size.width;
     final spine = w * 0.075;
@@ -109,7 +108,7 @@ class NotebookCoverPainter extends CustomPainter {
         ..color = Colors.white.withAlpha(45)
         ..strokeWidth = max(1, w * 0.006),
     );
-    // Costura punteada junto al lomo.
+    // Stretch seattipple with his back.
     final stitch = Paint()..color = Colors.white.withAlpha(60);
     final gap = size.height / 22;
     for (var y = gap; y < size.height - gap / 2; y += gap) {
@@ -128,7 +127,7 @@ class NotebookCoverPainter extends CustomPainter {
 
   // ---- Estilos ---------------------------------------------------------
 
-  /// Degradado con un resplandor y una banda diagonal suave.
+  /// Degraded with a light and a soft diagonal band.
   void _paintSimple(Canvas canvas, Size size) {
     canvas.drawCircle(
       Offset(size.width * 0.85, size.height * 0.18),
@@ -149,7 +148,7 @@ class NotebookCoverPainter extends CustomPainter {
     canvas.drawPath(band, Paint()..color = Colors.white.withAlpha(14));
   }
 
-  /// Cuaderno clásico: cinta elástica y placa para el título.
+  /// Classic notebook: elastic tape and plate for title.
   void _paintClassic(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     canvas.drawRect(
@@ -181,7 +180,7 @@ class NotebookCoverPainter extends CustomPainter {
     );
   }
 
-  /// Manchas de color difuminadas (tonos vecinos del color base).
+  /// Fumped color spots (local tones of the base color).
   void _paintAurora(Canvas canvas, Size size) {
     final blur = Paint()..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.16);
     void blob(Offset c, double r, Color col) {
@@ -196,7 +195,7 @@ class NotebookCoverPainter extends CustomPainter {
         _lighten(color, 0.18).withAlpha(140));
   }
 
-  /// Triángulos y círculos planos superpuestos.
+  /// Triangles and flat circles overlap.
   void _paintGeometric(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final light = Paint()..color = Colors.white.withAlpha(30);
@@ -227,7 +226,7 @@ class NotebookCoverPainter extends CustomPainter {
         Paint()..color = Colors.white.withAlpha(120));
   }
 
-  /// Anillos concéntricos desde un "sol" arriba.
+  /// Concentrate rings from a "sun" up.
   void _paintCircle(Canvas canvas, Size size) {
     final c = Offset(size.width * 0.56, size.height * 0.36);
     for (var i = 4; i >= 1; i--) {
@@ -249,7 +248,7 @@ class NotebookCoverPainter extends CustomPainter {
     );
   }
 
-  /// Olas rellenas, cada capa más oscura.
+  /// Fitted Waves, every darker layer.
   void _paintWaves(Canvas canvas, Size size) {
     for (var i = 0; i < 4; i++) {
       final base = size.height * (0.52 + i * 0.12);
@@ -266,7 +265,7 @@ class NotebookCoverPainter extends CustomPainter {
     }
   }
 
-  /// Trama de puntos (semitono) que crece hacia la esquina inferior.
+  /// A range of points (semitone) growing to the lower corner.
   void _paintDots(Canvas canvas, Size size) {
     final step = size.width / 9;
     final paint = Paint()..color = Colors.white.withAlpha(70);
@@ -278,7 +277,7 @@ class NotebookCoverPainter extends CustomPainter {
     }
   }
 
-  /// Hoja rayada con margen, como un cuaderno escolar.
+  /// Loan with a scattering, as a school notebook.
   void _paintLines(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final line = Paint()
@@ -322,7 +321,7 @@ class NotebookCoverPainter extends CustomPainter {
       oldDelegate.radius != radius;
 }
 
-/// Nombre traducido de un color de portada (`kCoverColors`); `null` = sin color.
+/// Name translated from cover color (`kCoverColors`); `null` = without color.
 String coverColorName(AppLocalizations l10n, int? value) => switch (value) {
       null => l10n.colorNone,
       0xFF3B82F6 => l10n.colorBlue,
@@ -336,7 +335,7 @@ String coverColorName(AppLocalizations l10n, int? value) => switch (value) {
       _ => l10n.smartOther,
     };
 
-/// Nombre traducido de cada estilo de portada.
+/// Name translated from every cover style.
 String coverStyleName(AppLocalizations l10n, CoverStyle s) => switch (s) {
       CoverStyle.simple => l10n.coverSimple,
       CoverStyle.classic => l10n.coverClassic,
@@ -349,15 +348,15 @@ String coverStyleName(AppLocalizations l10n, CoverStyle s) => switch (s) {
       CoverStyle.custom => l10n.createYourImage,
     };
 
-/// Títulos por defecto que la app guarda en español (`Sin título`, `Mi
-/// cuaderno`): al mostrarlos se traducen; los títulos del usuario no se tocan.
+/// Default Titles that the app keeps in Spanish (`Sin título`, `Mi cuaderno`): when they are shown
+/// they are translated and the user's titors are not touched.
 String displayTitle(AppLocalizations l10n, String title) => switch (title) {
       'Sin título' => l10n.untitled,
       'Mi cuaderno' => l10n.defaultNotebookTitle,
       _ => title,
     };
 
-/// Icono representativo de cada estilo.
+/// A representative icon of every style.
 const Map<CoverStyle, IconData> coverStyleIcons = {
   CoverStyle.simple: Icons.gradient,
   CoverStyle.classic: Icons.menu_book_outlined,

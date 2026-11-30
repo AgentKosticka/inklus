@@ -7,10 +7,10 @@ import '../theme/tokens.dart';
 import 'page_scaffold.dart';
 import '../../l10n/l10n.dart';
 
-/// Bottom sheet para gestionar las etiquetas de un cuaderno.
+/// Bottom sheet to manage the labels of a notebook.
 ///
-/// Muestra las etiquetas existentes del cuaderno como chips seleccionables,
-/// permite crear nuevas etiquetas y eliminar las existentes.
+/// It shows existing notebooks as select chips, allows to create new labels and remove existing
+/// ones.
 Future<List<String>?> showTagEditor({
   required BuildContext context,
   required List<String> currentTags,
@@ -44,11 +44,11 @@ class _TagEditorSheetState extends State<_TagEditorSheet> {
   late List<String> _available;
   final _newTagController = TextEditingController();
 
-  // Colores predefinidos para las etiquetas.
+  // Predefined colors for labels.
   static const _tagColors = [
     kAccentColor, // azul
     Color(0xFF10B981), // verde
-    Color(0xFFF59E0B), // ámbar
+    Color(0xFFF59E0B), // Amber.
     Color(0xFFEF4444), // rojo
     Color(0xFF8B5CF6), // morado
     Color(0xFFEC407A), // rosa
@@ -65,7 +65,7 @@ class _TagEditorSheetState extends State<_TagEditorSheet> {
   void initState() {
     super.initState();
     _selected = List.from(widget.currentTags);
-    // Filtrar tags disponibles que no estén ya seleccionadas.
+    // Filtering available tags that are currently currently currently currently select.
     _available = widget.allAvailableTags
         .where((t) => !_selected.contains(t))
         .toList();

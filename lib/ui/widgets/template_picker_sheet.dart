@@ -16,15 +16,14 @@ import '../theme/tokens.dart';
 import 'dialogs.dart';
 import 'page_scaffold.dart';
 
-/// Selector de plantillas de la página actual.
+/// Stamp select from the current page.
 ///
-/// Muestra las plantillas integradas y permite subir una imagen del
-/// dispositivo para usarla como plantilla propia, con dos modos:
-/// - Hoja fija: la imagen actúa como una hoja de tamaño fijo.
-/// - Relleno infinito: la imagen se repite y el lienzo se alarga al escribir.
+/// It shows the integrated templates and allows an image of the device to be uploaded as its own
+/// template with two modes: - Fixed sheet: the image acts as a fixed sheet. - Infinite fill: the
+/// image is repeated and the canvas lengthens while writing.
 ///
-/// Incluye controles para personalizar el color de las líneas, la separación
-/// y el tamaño de la hoja (para plantillas finitas).
+/// It includes controls to customize the color of the lines, separation and leaf size (for finite
+/// templates).
 Future<void> showTemplatePicker(
   BuildContext context, {
   required CanvasController controller,
@@ -73,8 +72,8 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     _lineColor = t.lineColor;
     _sheetWidth = t.customWidth ?? PageTemplate.sheetWidth;
     _sheetHeight = t.customHeight ?? PageTemplate.sheetHeight;
-    // Por defecto se conserva el modo de la página actual: si era infinita
-    // (p. ej. en blanco), la plantilla elegida también lo será.
+    // The current page mode is preserved by default: if it was infinite (e.g. blank), the chosen
+    // template will be so as well.
     _infiniteFill = !t.isFinite;
   }
 
@@ -84,8 +83,8 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     final hasLines =
         current.type == TemplateType.ruled || current.type == TemplateType.grid;
     final isFiniteSheet = current.isFinite;
-    // B6: tipos que soportan toggle entre infinito y finito.
-    // Todos los tipos excepto blank, sheet soportan toggle infinito/finito.
+    // B6: types that support toggle between infinity and finite. All types but blank, sheet support
+    // toggle infinity / finite.
     final supportsInfiniteToggle =
         PageTemplate.supportsInfiniteToggle(current.type);
 
@@ -106,11 +105,11 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               subtitle: context.l10n.tplInfiniteHint,
             ),
 
-            // ---- Sección: Plantillas infinitas ----
+            // Section: Infinite Template
             _SectionLabel(label: context.l10n.createInfinite),
             const SizedBox(height: Spacing.sm),
 
-            // --- Tiles de plantillas infinitas ---
+            // --- Infinite templates tiles ---
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -166,7 +165,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               ],
             ),
 
-            // --- Sección: Hoja fija ---
+            // Section: Fixed sheet
             const SizedBox(height: Spacing.lg),
             _SectionLabel(label: context.l10n.noteTplSheet),
             const SizedBox(height: Spacing.sm),
@@ -208,7 +207,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               ],
             ),
 
-            // --- Plantillas instaladas desde el marketplace ---
+            // --- Templates installed from market place ---
             FutureBuilder<List<({String name, PageTemplate template})>>(
               future: MarketplaceService.instance.installedTemplates(),
               builder: (context, snap) {
@@ -281,7 +280,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               ),
             ],
 
-            // --- Opciones de personalización ---
+            // --- Custom Options ---
             if (hasLines || isFiniteSheet) ...[
               const SizedBox(height: Spacing.lg),
               const Divider(),
@@ -292,7 +291,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               ),
             ],
 
-            // Color de línea (para rayas, cuadrícula y hoja normal)
+            // Line color (for stripes, grid and regular sheet)
             if (hasLines || current.type == TemplateType.sheet ||
                 kStructuredTemplates.contains(current.type)) ...[
               const SizedBox(height: Spacing.md),
@@ -319,7 +318,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               ),
             ],
 
-            // Separación (rayas / cuadrícula)
+            // Separation (stripes / grid)
             if (hasLines) ...[
               const SizedBox(height: Spacing.sm),
               Row(
@@ -353,7 +352,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               ),
             ],
 
-            // B6: Toggle Lienzo infinito (para plantillas que lo soportan)
+            // B6: Toggle Infinite Pienzo (for templates that support them)
             if (supportsInfiniteToggle) ...[
               const SizedBox(height: Spacing.sm),
               SwitchListTile(
@@ -377,7 +376,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               ),
             ],
 
-            // Tamaño de hoja (para hoja normal)
+            // Loan size (for regular)
             if (isFiniteSheet && current.type != TemplateType.custom) ...[
               const SizedBox(height: Spacing.sm),
               Text(
@@ -387,7 +386,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               const SizedBox(height: Spacing.xs),
               Row(
                 children: [
-                  // Presets de tamaño
+                  // Size presets
                   _SizePreset(
                     label: 'A4',
                     width: 1191,
@@ -438,13 +437,13 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     });
   }
 
-  /// Selecciona un tipo de plantilla y aplica el valor actual de _infiniteFill.
+  /// Select a template type and apply the current value of _infiniteFill.
   void _selectTemplate(TemplateType type) {
     _apply(PageTemplate(
       type: type,
       spacing: _spacing,
       lineColorValue: _lineColor.toARGB32(),
-      // Tipos sin interruptor: blank/music/habit siempre infinitos.
+      // Unbroken dusts: blank / music / haven always infinite.
       infiniteFill: PageTemplate.supportsInfiniteToggle(type)
           ? _infiniteFill
           : type != TemplateType.sheet,
@@ -453,7 +452,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     ));
   }
 
-  /// Aplica la plantilla actual con los valores de personalización sin cerrar.
+  /// Apply the current template with unclosed customization values.
   void _applyCurrent() {
     final t = widget.controller.page.template;
     widget.controller.setTemplate(t.copyWith(
@@ -478,7 +477,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     });
   }
 
-  /// Selector de color de línea con preset de colores comunes.
+  /// Color line selector with common color preset.
   void _pickLineColor() {
     showModalBottomSheet<void>(
       context: context,
@@ -558,7 +557,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     Navigator.pop(context);
   }
 
-  /// Sube una imagen del dispositivo como plantilla propia.
+  /// Reg up an image of the device as his own template.
   Future<void> _pickCustomTemplate() async {
     try {
       final file = await FilePicker.pickFile(type: FileType.image);
@@ -609,7 +608,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     }
   }
 
-  /// Guarda la plantilla actual como template propio reutilizable.
+  /// Save the current template as its own reusable template.
   Future<void> _saveCurrentAsTemplate() async {
     final t = widget.controller.page.template;
     if (t.type != TemplateType.custom || t.imagePath == null) {
@@ -644,7 +643,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     }
   }
 
-  /// Elimina una plantilla guardada.
+  /// Eliminates a saved template.
   Future<void> _deleteTemplate(String id) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -669,7 +668,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
   }
 }
 
-/// Tile de tipo de plantilla (estilo profesional con preview visual).
+/// Stretch type tiling (professional style with visual preview).
 class _TemplateTile extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -740,7 +739,7 @@ class _TemplateTile extends StatelessWidget {
   }
 }
 
-/// Dot de color para el selector de color de línea.
+/// Color Dot for line color selector.
 class _ColorDot extends StatelessWidget {
   final Color color;
   final bool selected;
@@ -786,7 +785,7 @@ class _ColorDot extends StatelessWidget {
   }
 }
 
-/// Botón de preset de tamaño de hoja.
+/// Loan size preset bottle.
 class _SizePreset extends StatelessWidget {
   final String label;
   final double width;
@@ -826,7 +825,7 @@ class _SizePreset extends StatelessWidget {
   }
 }
 
-/// Tile de plantilla guardada en la biblioteca.
+/// Stretch plate put up at the library.
 class _SavedTemplateTile extends StatelessWidget {
   final CustomTemplateEntry entry;
   final bool selected;
@@ -888,7 +887,7 @@ class _SavedTemplateTile extends StatelessWidget {
   }
 }
 
-/// Etiqueta de sección en el picker de plantillas.
+/// Section label at the templates picker.
 class _SectionLabel extends StatelessWidget {
   final String label;
   const _SectionLabel({required this.label});

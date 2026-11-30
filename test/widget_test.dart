@@ -16,7 +16,7 @@ import 'package:inklus/services/storage_service.dart';
 
 void main() {
   group('Modelos Inklus', () {
-    test('Stroke se serializa y deserializa con presión', () {
+    test('Stroke\'s been serialised and demerialized with pressure', () {
       final stroke = Stroke(
         id: 'st_1',
         points: const [
@@ -39,7 +39,7 @@ void main() {
       expect(roundtrip.size, 4.5);
     });
 
-    test('PageTemplate guarda el modo de plantilla personalizada', () {
+    test('PageTemplate keeps custom template mode', () {
       const template = PageTemplate(
         type: TemplateType.custom,
         imagePath: '/tmp/plantilla.png',
@@ -56,79 +56,79 @@ void main() {
       expect(roundtrip.customWidth, 800);
     });
 
-    // --- B6: Tests de isFinite para plantillas infinitas/finitas ---
+    // --- B6: Test isFinite for infinite / finite templates ---
 
-    test('B6: blank siempre es infinito', () {
+    test('B6: blank\'s always infinite', () {
       const t = PageTemplate(type: TemplateType.blank);
       expect(t.isFinite, isFalse);
     });
 
-    test('B6: sheet siempre es finito', () {
+    test('B6: sheet\'s always finite', () {
       const t = PageTemplate(type: TemplateType.sheet);
       expect(t.isFinite, isTrue);
     });
 
-    test('B6: ruled desde constructor con infiniteFill default es finito', () {
-      // El const constructor pone infiniteFill: false por defecto.
-      // isFinite trata ruled como finito cuando infiniteFill = false.
-      // En la práctica, el template picker crea ruled con infiniteFill: true.
+    test('B6: Rulated from builder with infiniteFill default\'s finite', () {
+      // The construction cont puts infiniteFill: defect defect. isFinite Treat rusted as finite
+      // when infiniteFill = misse.In practice, the picker suit creates ruined with infiniteFill:
+      // true.
       const t = PageTemplate(type: TemplateType.ruled);
       expect(t.infiniteFill, isFalse);
       expect(t.isFinite, isTrue);
     });
 
-    test('B6: ruled desde picker (infiniteFill: true) es infinito', () {
-      // El template picker crea ruled con infiniteFill: true explícito.
+    test('B6: Ruled from picker (infiniteFill: true) is infinite', () {
+      // The picker suit creates ruled with infiniteFill: explicit true.
       const t = PageTemplate(type: TemplateType.ruled, infiniteFill: true);
       expect(t.isFinite, isFalse);
     });
 
-    test('B6: ruled con infiniteFill true desde JSON es infinito', () {
+    test('B6: Rulated with infiniteFill True from JSON is infinite', () {
       final t = PageTemplate.fromJson({'type': 'ruled'});
-      // Sin campo infiniteFill en JSON → _shouldBeInfiniteByDefault → true
+      // No field infiniteFill at JSON → _shouldBeInfiniteByDefault → true
       expect(t.infiniteFill, isTrue);
       expect(t.isFinite, isFalse);
     });
 
-    test('B6: ruled con infiniteFill false desde JSON es finito', () {
+    test('B6: Rulated with infiniteFill Faked from JSON\'s finite', () {
       final t = PageTemplate.fromJson({'type': 'ruled', 'infiniteFill': false});
       expect(t.infiniteFill, isFalse);
       expect(t.isFinite, isTrue);
     });
 
-    test('B6: grid con infiniteFill false desde JSON es finito', () {
+    test('B6: grid with infiniteFill Faked from JSON\'s finite', () {
       final t = PageTemplate.fromJson({'type': 'grid', 'infiniteFill': false});
       expect(t.isFinite, isTrue);
     });
 
-    test('B6: dots con infiniteFill true desde JSON es infinito', () {
+    test('B6: dotes with infiniteFill True from JSON is infinite', () {
       final t = PageTemplate.fromJson({'type': 'dots', 'infiniteFill': true});
       expect(t.isFinite, isFalse);
     });
 
-    test('B6: planner con infiniteFill false desde JSON es finito', () {
+    test('B6: Planner with infiniteFill Faked from JSON\'s finite', () {
       final t = PageTemplate.fromJson({'type': 'planner', 'infiniteFill': false});
       expect(t.isFinite, isTrue);
     });
 
-    test('B6: custom con infiniteFill false es finito', () {
+    test('B6: custom with infiniteFill Fasse\'s finite', () {
       const t = PageTemplate(type: TemplateType.custom, infiniteFill: false);
       expect(t.isFinite, isTrue);
     });
 
-    test('B6: custom con infiniteFill true es infinito', () {
+    test('B6: custom with infiniteFill True\'s infinite', () {
       const t = PageTemplate(type: TemplateType.custom, infiniteFill: true);
       expect(t.isFinite, isFalse);
     });
 
-    test('B6: fromJson sin infiniteFill usa default por tipo', () {
-      // ruled/grid/dots/planner/music/habit/blank → infinito por defecto
+    test('B6: fromJson without infiniteFill use default by type', () {
+      // Ruled / grid / dotes / planner / music / habit / blank → infinity by default
       for (final typeName in ['ruled', 'grid', 'dots', 'planner', 'music', 'habit', 'blank']) {
         final t = PageTemplate.fromJson({'type': typeName});
         expect(t.infiniteFill, isTrue, reason: '$typeName debería ser infinito');
         expect(t.isFinite, isFalse, reason: '$typeName isFinite debería ser false');
       }
-      // sheet/custom → finito por defecto
+      // sheet / custom → finite by default
       for (final typeName in ['sheet', 'custom']) {
         final t = PageTemplate.fromJson({'type': typeName});
         expect(t.infiniteFill, isFalse, reason: '$typeName debería ser finito');
@@ -136,7 +136,7 @@ void main() {
       }
     });
 
-    test('Document completo sobrevive al roundtrip JSON', () {
+    test('Full document survives JSON roundride', () {
       final page = Page.blank(name: 'Página 1');
       page.strokes.add(
         Stroke(
@@ -166,7 +166,7 @@ void main() {
   });
 
   group('Modelo Note', () {
-    test('roundtrip JSON preserva todos los campos', () {
+    test('Roundride JSON preserves all fields', () {
       final note = Note(
         id: 'note_test',
         title: 'Mi nota',
@@ -182,7 +182,7 @@ void main() {
       expect(roundtrip.pages.first.name, 'P1');
     });
 
-    test('Note.newBlank genera ids únicos', () {
+    test('Note.newBlank That\'s how we get rid of them.', () {
       final a = Note.newBlank();
       final b = Note.newBlank();
       expect(a.id, isNot(b.id));
@@ -192,7 +192,7 @@ void main() {
     test('touch actualiza updatedAt', () {
       final note = Note.newBlank();
       final before = note.updatedAt;
-      // Pequeña espera para asegurar que el timestamp cambie
+      // Small wait to make sure tirestamp changes
       note.touch();
       expect(note.updatedAt.isAfter(before) || note.updatedAt == before, isTrue);
     });
@@ -220,7 +220,7 @@ void main() {
       expect(roundtrip.notes.length, 1);
     });
 
-    test('toJson solo incluye noteIds, no el contenido', () {
+    test('toJson only includes noteIdsand its contents', () {
       final note = Note.newBlank();
       final nb = Notebook(
         id: 'nb_1',
@@ -234,20 +234,20 @@ void main() {
       expect(json.containsKey('notes'), isFalse);
     });
 
-    test('firstNote devuelve el primer note', () {
+    test('firstNote Reforms First Note', () {
       final nb = Notebook.newBlank();
       expect(nb.firstNote, isNotNull);
       expect(nb.firstNote!.title, 'Sin título');
     });
 
-    test('Notebook.newBlank crea un notebook con 1 note', () {
+    test('Notebook.newBlank create a notebook with 1 note', () {
       final nb = Notebook.newBlank();
       expect(nb.notes.length, 1);
       expect(nb.id.startsWith('nb_'), isTrue);
     });
   });
 
-  group('StorageService - Migración', () {
+  group('StorageService - Migration', () {
     late Directory tmpDir;
     late StorageService storage;
 
@@ -262,8 +262,8 @@ void main() {
       }
     });
 
-    test('loadIndex crea un notebook desde current_document.json', () async {
-      // Simular el formato legacy
+    test('loadIndex creates a notebook from current_document.json', () async {
+      // Simplify legacy format
       final legacyDoc = Document(
         id: 'legacy_1',
         title: 'Documento legacy',
@@ -276,17 +276,17 @@ void main() {
       final legacyFile = File('${tmpDir.path}/current_document.json');
       await legacyFile.writeAsString(jsonEncode(legacyDoc.toJson()));
 
-      // loadIndex debe detectar el legacy y migrarlo
+      // loadIndex you have to detect and migrate legacy
       final metas = await storage.loadIndex();
       expect(metas.length, 1);
       expect(metas.first.title, 'Documento legacy');
       expect(metas.first.colorValue, 0xFF4CAF50);
       expect(metas.first.tags, ['importante']);
 
-      // El archivo legacy debe haberse eliminado
+      // The legacy file should have been deleted
       expect(await legacyFile.exists(), isFalse);
 
-      // Debe existir el notebook y el note en los nuevos directorios
+      // The notebook and note should be available at new directories
       final nbFile = File('${tmpDir.path}/notebooks/legacy_1.json');
       expect(await nbFile.exists(), isTrue);
       final noteFile = File('${tmpDir.path}/notes/note_legacy_1.json');
@@ -294,7 +294,7 @@ void main() {
     });
 
     test('loadIndex migra formato antiguo (documents/) a formato nuevo', () async {
-      // Simular formato antiguo: index.json con key 'documents'
+      // Simulate old format: index.json with key 'documents'
       final doc = Document(
         id: 'old_doc',
         title: 'Cuaderno viejo',
@@ -302,7 +302,7 @@ void main() {
         updatedAt: DateTime(2026, 7, 20),
         pages: [Page.blank()],
       );
-      // Guardar en formato antiguo
+      // Save in old format
       final docsDir = Directory('${tmpDir.path}/documents');
       await docsDir.create(recursive: true);
       await File('${docsDir.path}/old_doc.json')
@@ -312,12 +312,12 @@ void main() {
         'documents': [{'id': 'old_doc', 'title': 'Cuaderno viejo', 'updatedAt': doc.updatedAt.toIso8601String()}],
       }));
 
-      // loadIndex debe migrar al formato nuevo
+      // loadIndex have to migrate to new format
       final metas = await storage.loadIndex();
       expect(metas.length, 1);
       expect(metas.first.title, 'Cuaderno viejo');
 
-      // Verificar que el index ahora tiene formatVersion
+      // Check that the index now has formatVersion
       final rawIndex = jsonDecode(await indexFile.readAsString()) as Map<String, dynamic>;
       expect(rawIndex['formatVersion'], 2);
       expect(rawIndex.containsKey('notebooks'), isTrue);
@@ -340,7 +340,7 @@ void main() {
       }
     });
 
-    test('createNotebook crea un notebook con 1 note', () async {
+    test('createNotebook create a notebook with 1 note', () async {
       final nb = await storage.createNotebook(title: 'Mi cuaderno');
       expect(nb.id.startsWith('nb_'), isTrue);
       expect(nb.title, 'Mi cuaderno');
@@ -348,7 +348,7 @@ void main() {
       expect(nb.firstNote, isNotNull);
     });
 
-    test('loadNotebook carga el notebook con sus notes', () async {
+    test('loadNotebook Loads the notebook with its notes', () async {
       final created = await storage.createNotebook(title: 'Test');
       final loaded = await storage.loadNotebook(created.id);
       expect(loaded, isNotNull);
@@ -356,14 +356,14 @@ void main() {
       expect(loaded.notes.length, 1);
     });
 
-    test('renameNotebook actualiza el título', () async {
+    test('renameNotebook Updating title', () async {
       final nb = await storage.createNotebook(title: 'Original');
       await storage.renameNotebook(nb.id, 'Renombrado');
       final loaded = await storage.loadNotebook(nb.id);
       expect(loaded!.title, 'Renombrado');
     });
 
-    test('createNote añade un note al notebook', () async {
+    test('createNote adds a note to the notebook', () async {
       final nb = await storage.createNotebook(title: 'Test');
       await storage.createNote(nb.id, title: 'Nota 2');
       final loaded = await storage.loadNotebook(nb.id);
@@ -371,7 +371,7 @@ void main() {
       expect(loaded.notes[1].title, 'Nota 2');
     });
 
-    test('deleteNote elimina un note (mínimo 1)', () async {
+    test('deleteNote removes a note (minimum 1)', () async {
       final nb = await storage.createNotebook(title: 'Test');
       final note2 = await storage.createNote(nb.id, title: 'Nota 2');
       await storage.deleteNote(nb.id, note2.id);
@@ -379,14 +379,14 @@ void main() {
       expect(loaded!.notes.length, 1);
     });
 
-    test('deleteNote no elimina el último note', () async {
+    test('deleteNote Do not remove the last note', () async {
       final nb = await storage.createNotebook(title: 'Test');
       await storage.deleteNote(nb.id, nb.notes.first.id);
       final loaded = await storage.loadNotebook(nb.id);
       expect(loaded!.notes.length, 1);
     });
 
-    test('duplicateNote crea una copia después del original', () async {
+    test('duplicateNote create a copy after the original', () async {
       final nb = await storage.createNotebook(title: 'Test');
       final original = nb.notes.first;
       await storage.duplicateNote(nb.id, original.id);
@@ -396,7 +396,7 @@ void main() {
       expect(loaded.notes[1].title, '${original.title} (copia)');
     });
 
-    test('duplicateNotebook crea copia profunda con nuevos IDs', () async {
+    test('duplicateNotebook create a profound copy with new IDs', () async {
       final nb = await storage.createNotebook(title: 'Original');
       final copy = await storage.duplicateNotebook(nb.id);
       expect(copy.id, isNot(nb.id));
@@ -417,9 +417,9 @@ void main() {
       expect(trash.any((m) => m.title == 'Para borrar'), isTrue);
     });
 
-    // --- A12: Tests adicionales de CRUD ---
+    // --- A12: Additional CRUD tests ---
 
-    test('setNotebookColor asigna y lee color de portada', () async {
+    test('setNotebookColor assign and read cover color', () async {
       final nb = await storage.createNotebook(title: 'Color');
       await storage.setNotebookColor(nb.id, 0xFFE53935);
       final loaded = await storage.loadNotebook(nb.id);
@@ -431,7 +431,7 @@ void main() {
       expect(loaded2!.colorValue, isNull);
     });
 
-    test('setNotebookTags guarda y lee etiquetas', () async {
+    test('setNotebookTags keeps and reads labels', () async {
       final nb = await storage.createNotebook(title: 'Tags');
       await storage.setNotebookTags(nb.id, ['clase', 'mate']);
       final loaded = await storage.loadNotebook(nb.id);
@@ -443,7 +443,7 @@ void main() {
       expect(loaded2!.tags, ['arte']);
     });
 
-    test('allTags devuelve todas las etiquetas únicas', () async {
+    test('allTags returns all unique labels', () async {
       final nb1 = await storage.createNotebook(title: 'A');
       final nb2 = await storage.createNotebook(title: 'B');
       await storage.setNotebookTags(nb1.id, ['clase', 'mate']);
@@ -453,7 +453,7 @@ void main() {
       expect(tags.length, 3); // Sin duplicados
     });
 
-    test('setSyncEnabled guarda flag de sincronización', () async {
+    test('setSyncEnabled with a light and light light light', () async {
       final nb = await storage.createNotebook(title: 'Sync');
       await storage.setSyncEnabled(nb.id, false);
       final metas = await storage.loadIndex();
@@ -466,7 +466,7 @@ void main() {
       expect(meta2.isSyncEnabled, isTrue);
     });
 
-    test('saveNote persiste cambios en el note y actualiza índice', () async {
+    test('saveNote and updates the figure', () async {
       final nb = await storage.createNotebook(title: 'Test');
       final note = nb.notes.first;
       note.title = 'Editada';
@@ -476,12 +476,12 @@ void main() {
       final loaded = await storage.loadNote(note.id);
       expect(loaded!.title, 'Editada');
 
-      // El índice se actualiza con el nuevo updatedAt
+      // The index is updated with the new updatedAt
       final metas = await storage.loadIndex();
       expect(metas.first.id, nb.id);
     });
 
-    test('renameNote actualiza el título del note', () async {
+    test('renameNote updates the title of the note', () async {
       final nb = await storage.createNotebook(title: 'Test');
       final note = nb.notes.first;
       await storage.renameNote(nb.id, note.id, 'Nueva nota');
@@ -489,7 +489,7 @@ void main() {
       expect(loaded!.title, 'Nueva nota');
     });
 
-    test('renameNote vacío no cambia nada', () async {
+    test('renameNote empty doesn\'t change anything', () async {
       final nb = await storage.createNotebook(title: 'Test');
       final note = nb.notes.first;
       final originalTitle = note.title;
@@ -498,21 +498,21 @@ void main() {
       expect(loaded!.title, originalTitle);
     });
 
-    test('loadNote devuelve null para id inexistente', () async {
+    test('loadNote returns null for non-existent id', () async {
       expect(await storage.loadNote('note_inexistente'), isNull);
     });
 
-    test('loadNotebook devuelve null para id inexistente', () async {
+    test('loadNotebook returns null for non-existent id', () async {
       expect(await storage.loadNotebook('nb_inexistente'), isNull);
     });
 
-    test('restoreFromTrash restaura notebook al índice', () async {
+    test('restoreFromTrash restore notebook to index', () async {
       await storage.emptyTrash();
       final nb = await storage.createNotebook(title: 'Restore');
       final docId = nb.id;
       await storage.deleteNotebook(docId);
 
-      // Verificar que no está en el índice
+      // Check that's not in the index
       var metas = await storage.loadIndex();
       expect(metas.where((m) => m.id == docId).isEmpty, isTrue);
 
@@ -527,7 +527,7 @@ void main() {
       final nb = await storage.createNotebook(title: 'Purge');
       await storage.deleteNotebook(nb.id);
 
-      // Verificar que está en la papelera
+      // Check that's in the bin
       var trash = await storage.loadTrash();
       expect(trash.any((m) => m.id == nb.id), isTrue);
 
@@ -537,7 +537,7 @@ void main() {
       expect(trash.any((m) => m.id == nb.id), isFalse);
     });
 
-    test('emptyTrash elimina todo de la papelera', () async {
+    test('emptyTrash removes everything from the bin', () async {
       await storage.emptyTrash();
       final nb1 = await storage.createNotebook(title: 'A');
       final nb2 = await storage.createNotebook(title: 'B');
@@ -552,7 +552,7 @@ void main() {
       expect(trash, isEmpty);
     });
 
-    test('createNotebook con template aplica plantilla a la primera página', () async {
+    test('createNotebook with template applying template to first page', () async {
       const template = PageTemplate(type: TemplateType.ruled, infiniteFill: true);
       final nb = await storage.createNotebook(
         title: 'Rayas',
@@ -562,29 +562,29 @@ void main() {
       expect(nb.notes.first.pages.first.template.infiniteFill, isTrue);
     });
 
-    test('createNote con template aplica plantilla', () async {
+    test('createNote with template applying template', () async {
       final nb = await storage.createNotebook(title: 'Test');
       const template = PageTemplate(type: TemplateType.grid);
       final note = await storage.createNote(nb.id, title: 'Grid', template: template);
       expect(note.pages.first.template.type, TemplateType.grid);
     });
 
-    test('loadIndex con formato v2 no re-migra', () async {
-      // Crear un notebook en formato nuevo
+    test('loadIndex with v2 format and with no re-migration', () async {
+      // Create a notebook in new format
       await storage.createNotebook(title: 'V2');
-      // loadIndex de nuevo — no debe fallar ni re-migrar
+      // loadIndex again) should not miss or re-migrate
       final metas = await storage.loadIndex();
       expect(metas.length, 1);
       expect(metas.first.title, 'V2');
 
-      // Verificar que formatVersion sigue siendo 2
+      // Check that formatVersion remains 2
       final indexFile = File('${tmpDir.path}/index.json');
       final raw = jsonDecode(await indexFile.readAsString()) as Map<String, dynamic>;
       expect(raw['formatVersion'], 2);
     });
   });
 
-  group('StorageService - Migración de contenido', () {
+  group('StorageService - Migration of content', () {
     late Directory tmpDir;
     late StorageService storage;
 
@@ -599,8 +599,8 @@ void main() {
       }
     });
 
-    test('migración preserva trazos y páginas del Document', () async {
-      // Crear un Document legacy con contenido real
+    test('migration preserves document traces and pages', () async {
+      // Creating a document legacy with real content
       final page = Page.blank(name: 'P1');
       page.strokes.add(Stroke(
         id: 'st_mig',
@@ -617,7 +617,7 @@ void main() {
         pages: [page],
       );
 
-      // Guardar como legacy
+      // Save as legacy
       final legacyFile = File('${tmpDir.path}/current_document.json');
       await legacyFile.writeAsString(jsonEncode(doc.toJson()));
 
@@ -625,7 +625,7 @@ void main() {
       final metas = await storage.loadIndex();
       expect(metas.length, 1);
 
-      // Cargar el note migrado y verificar contenido
+      // Loading the migrated note and check content
       final nb = await storage.loadNotebook(metas.first.id);
       expect(nb, isNotNull);
       expect(nb!.notes.length, 1);
@@ -640,7 +640,7 @@ void main() {
       expect(migratedNote.pages.first.name, 'P1');
     });
 
-    test('migración mapea Document.colorValue → Notebook.colorValue', () async {
+    test('Mapoia migration document.colorValue → Notebook.colorValue', () async {
       final doc = Document(
         id: 'doc_color',
         title: 'Con color',
@@ -659,7 +659,7 @@ void main() {
       expect(nb!.colorValue, 0xFF9C27B0);
     });
 
-    test('migración mapea Document.tags → Notebook.tags', () async {
+    test('migration Mapia Document.tags → Notebook.tags', () async {
       final doc = Document(
         id: 'doc_tags',
         title: 'Con tags',
@@ -678,7 +678,7 @@ void main() {
       expect(nb!.tags, ['estudio', 'parcial']);
     });
 
-    test('migración preserva fechas createdAt/updatedAt', () async {
+    test('and challenges and challenges createdAt/updatedAt', () async {
       final created = DateTime(2025, 3, 15, 10, 30);
       final updated = DateTime(2026, 8, 19, 14, 0);
       final doc = Document(
@@ -699,8 +699,8 @@ void main() {
       expect(note.updatedAt, updated);
     });
 
-    test('migración de multi-documento preserva cada uno', () async {
-      // Simular formato antiguo con 3 documentos
+    test('Multidocument migration preserves each', () async {
+      // Simple old format with 3 documents
       final docs = <Document>[];
       for (var i = 0; i < 3; i++) {
         final page = Page.blank(name: 'Página ${i + 1}');
@@ -723,7 +723,7 @@ void main() {
         docs.add(doc);
       }
 
-      // Guardar en formato antiguo
+      // Save in old format
       final docsDir = Directory('${tmpDir.path}/documents');
       await docsDir.create(recursive: true);
       final indexEntries = <Map<String, dynamic>>[];
@@ -743,7 +743,7 @@ void main() {
       final metas = await storage.loadIndex();
       expect(metas.length, 3);
 
-      // Verificar cada notebook migrado
+      // Check every migrated notebook
       for (var i = 0; i < 3; i++) {
         final nb = await storage.loadNotebook(docs[i].id);
         expect(nb, isNotNull);
@@ -755,7 +755,7 @@ void main() {
       }
     });
 
-    test('migración de multi-documento: index.json se reescribe con formatVersion 2', () async {
+    test('migration of multidocument: index.json Rewrite with formatVersion 2', () async {
       final doc = Document(
         id: 'doc_v1',
         title: 'V1',
@@ -808,18 +808,21 @@ void main() {
       expect(note.pages.length, 1);
       expect(note.pages.first.strokes.length, 1);
       expect(note.pages.first.name, 'Legacy P1');
-      // colorValue y tags no están en Note (van al Notebook)
+      // colorValue and tags aren't on Note (they're going to the Notebook)
       expect(note.toJson().containsKey('colorValue'), isFalse);
       expect(note.toJson().containsKey('tags'), isFalse);
     });
   });
 
-  // ==========================================================================
-  // Tests de regresión: Auditoría P1-P5
-  // ==========================================================================
+  // = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+  // = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+  // = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+  // = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+  // = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+  // = = = = = = = = = = = = = = = =
 
-  group('P1: Imágenes huérfanas', () {
-    test('collectOrphanedImages borra huérfanas y respeta referenciadas',
+  group('p1: Orphan images', () {
+    test('collectOrphanedImages Orphan purge and respect referred',
         () async {
       final tmpDir = await Directory.systemTemp.createTemp('inklus_test_p1_');
       try {
@@ -831,7 +834,7 @@ void main() {
         await orphan.writeAsBytes([0]);
         await referenced.writeAsBytes([0]);
 
-        // Crear notebook con una imagen referenciada.
+        // Create notebook with a reference image.
         final nb = await storage.createNotebook(title: 'Test P1');
         final note = nb.notes.first;
         note.pages.first.images.add(
@@ -846,7 +849,7 @@ void main() {
         );
         await storage.saveNote(nb.id, note);
 
-        // Por defecto, las imágenes recientes se respetan (periodo de gracia).
+        // By default, recent images are respected (grace period).
         await storage.collectOrphanedImages();
         expect(orphan.existsSync(), isTrue);
 
@@ -867,7 +870,7 @@ void main() {
         final trashDir = Directory('${tmpDir.path}/trash');
         await trashDir.create(recursive: true);
 
-        // Crear un archivo trash en formato Document legacy.
+        // Create a trish file in document legacy format.
         final legacyDoc = Document(
           id: 'legacy_1',
           title: 'Legacy Doc',
@@ -878,7 +881,7 @@ void main() {
         await File('${trashDir.path}/legacy_1.json')
             .writeAsBytes(utf8.encode(jsonEncode(legacyDoc.toJson())));
 
-        // Crear un archivo trash en formato Notebook.
+        // Create a cross file in Notebook format.
         final nb = Notebook(
           id: 'nb_1',
           title: 'Test Notebook',
@@ -898,26 +901,26 @@ void main() {
   });
 
   group('P3: Capas bloqueadas', () {
-    test('Layer locked se serializa correctamente', () {
+    test('Layer locked to be seriized correctly', () {
       final layer = Layer(name: 'Locked', locked: true);
       final roundtrip = Layer.fromJson(layer.toJson());
       expect(roundtrip.locked, true);
       expect(roundtrip.name, 'Locked');
     });
 
-    test('Layer default no está bloqueada', () {
+    test('Layer default isn\'t blocked', () {
       final layer = Layer(name: 'Capa 1');
       expect(layer.locked, false);
     });
   });
 
   group('P4: Autoguardado persistente', () {
-    test('CanvasController autosaveDebounce tiene valor por defecto', () {
+    test('CanvasController autosaveDebounce have default value', () {
       final tmpDir = Directory.systemTemp.createTempSync('inklus_test_p4_');
       try {
         final storage = StorageService(baseDir: tmpDir);
         final controller = CanvasController(storage);
-        // El valor por defecto debe ser kSaveDebounce (600ms).
+        // The default value should be kSaveDebounce (600ms).
         expect(controller.autosaveDebounce.inMilliseconds, 600);
         controller.dispose();
       } finally {
@@ -927,8 +930,8 @@ void main() {
   });
 
   group('P5: Overlays save/restore', () {
-    test('SnapGuides snapshot no tiene datos residuales', () {
-      // Verificar que SnapResult.none es un singleton válido.
+    test('SnapGuides snapshot has no residual data', () {
+      // Check that SnapResult.none's a valid singleton.
       final none = SnapResult.none;
       expect(none.snappedPoint, Offset.zero);
       expect(none.verticalGuides, isEmpty);

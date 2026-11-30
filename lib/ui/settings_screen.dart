@@ -24,11 +24,10 @@ import 'widgets/dialogs.dart';
 import 'widgets/page_scaffold.dart';
 import 'writing_stats_screen.dart';
 
-/// Configuración de la app: Google Drive, apariencia, copias/archivos,
-/// herramientas y "acerca de".
+/// App settings: Google Drive, looks, copies / files, tools and "about."
 class SettingsScreen extends StatefulWidget {
-  /// Se conserva por compatibilidad; el tema se elige ahora con un selector
-  /// Claro / Oscuro / Sistema ([ThemeModeController]).
+  /// It's preserved by compatibility and the topic's currently chosen with a clear / dark / system
+  /// selector ([ThemeModeController]).
   final VoidCallback? onToggleTheme;
 
   const SettingsScreen({super.key, this.onToggleTheme});
@@ -260,7 +259,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         valueListenable: ThemeModeController.mode,
         builder: (context, mode, _) => Padding(
           padding: const EdgeInsets.all(Spacing.lg),
-          // Wrap: con texto grande el selector baja a otra línea en vez de salirse.
+          // Wrap: with large text the selector goes down to another line rather than get out.
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -302,7 +301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _push(Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  /// Ejecuta [task] marcando la tarjeta como ocupada y avisa del error.
+  /// Executed [task] tipping his card as busy and warning about his error.
   Future<void> _run(Future<void> Function() task) async {
     setState(() => _busy = true);
     try {
@@ -324,8 +323,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _afterSignIn(await _sync.switchAccount());
       });
 
-  /// Avisa del resultado. Si no se conectó, ofrece el detalle técnico: Android
-  /// informa "cancelado" aunque el fallo sea de configuración (SHA-1).
+  /// Reg for result. If it did not connect, it offers technical details: Android reports
+  /// "cancelled" even if the bug is set (SHA-1).
   void _afterSignIn(bool ok) {
     if (!mounted) return;
     final l10n = context.l10n;
@@ -533,8 +532,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-/// Lista de cuadernos con un interruptor de sincronización cada uno
-/// (`NotebookMeta.syncEnabled`). Al activar uno, se sube en segundo plano.
+/// List of notebooks with a synchronization switch each (`NotebookMeta.syncEnabled`). When
+/// activated, it goes up at the background.
 class _SyncNotebooksCard extends StatefulWidget {
   const _SyncNotebooksCard({required this.storage, required this.sync});
 
@@ -563,8 +562,8 @@ class _SyncNotebooksCardState extends State<_SyncNotebooksCard> {
     await widget.storage.setSyncEnabled(meta.id, enabled);
     await _load();
     if (!enabled) return;
-    // Primera subida del cuaderno recién activado (silenciosa: si falta
-    // consentimiento no hace nada; ya hay copia local).
+    // First up of the newly activated notebook (quiet: if consent lacks do nothing and local copies
+    // are already available).
     final nb = await widget.storage.loadNotebook(meta.id);
     for (final note in nb?.notes ?? const <Note>[]) {
       try {

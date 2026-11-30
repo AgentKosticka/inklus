@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:material_ui/material_ui.dart';
 
-/// Colores propios de Inklus que no existen en [ColorScheme] (papel,
-/// escritorio, selección de trazos…). Se leen con `context.inklus`.
+/// Inklus's own colors that do not exist in [ColorScheme] (paper, desk, selection of strokes).
+/// `context.inklus`.
 ///
-/// Es una [ThemeExtension]: cambia automáticamente entre claro y oscuro y
-/// se interpola en las transiciones de tema.
+/// That's a [ThemeExtension]: automatically changes between light and dark and interpolates with
+/// the topic transitions.
 @immutable
 class InklusColors extends ThemeExtension<InklusColors> {
   const InklusColors({
@@ -21,21 +21,21 @@ class InklusColors extends ThemeExtension<InklusColors> {
     required this.shadow,
   });
 
-  /// Color del papel. Siempre claro (también en modo oscuro: el contenido
-  /// se escribe en tinta oscura; el modo nocturno de escritura es aparte).
+  /// Paper color. Always clear (also in dark mode: the contents are written in dark ink and the
+  /// nighttime mode of writing is separate).
   final Color paper;
 
-  /// Tinta sobre [paper] (texto de placas y etiquetas apoyadas en papel).
+  /// Ink about [paper] (text of plates and paper-supported labels).
   final Color ink;
 
-  /// Fondo alrededor de la hoja.
+  /// Background around the sheet.
   final Color desk;
 
-  /// Superficie de barras y paneles del editor.
+  /// Reg and bar surface and editor's panels.
   final Color toolbar;
   final Color toolbarBorder;
 
-  /// Resaltado de trazos seleccionados con el lazo.
+  /// Highlights of selected strokes with the loop.
   final Color selection;
 
   final Color danger;
@@ -119,7 +119,7 @@ class InklusColors extends ThemeExtension<InklusColors> {
 extension InklusThemeContext on BuildContext {
   InklusColors get inklus =>
       Theme.of(this).extension<InklusColors>() ??
-      // Sin extensión (p. ej. un MaterialApp de test): según el brillo.
+      // No extension (e. g. MaterialApp Test): as a result of the light.
       (Theme.of(this).brightness == Brightness.dark
           ? InklusColors.dark
           : InklusColors.light);
@@ -127,14 +127,14 @@ extension InklusThemeContext on BuildContext {
   TextTheme get text => Theme.of(this).textTheme;
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
 
-  /// Sombra en capas (contacto + difusa) de tarjetas y portadas: más
-  /// natural que una sola sombra grande.
+  /// A shade with layers (contact + diffuse) of cards and gates: more natural than a single big
+  /// shade.
   List<BoxShadow> get shadowSoft => [
         BoxShadow(color: inklus.shadow, blurRadius: 3, offset: const Offset(0, 1)),
         BoxShadow(color: inklus.shadow, blurRadius: 16, offset: const Offset(0, 6)),
       ];
 
-  /// Sombra corta para botones pequeños flotantes.
+  /// Shortshade for small floating buttons.
   List<BoxShadow> get shadowRaised =>
       [BoxShadow(color: inklus.shadow, blurRadius: 4, offset: const Offset(0, 1))];
 }

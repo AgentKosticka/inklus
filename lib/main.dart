@@ -10,21 +10,19 @@ import 'services/error_log.dart';
 
 void main(List<String> args) {
   launchFiles = args.where((a) => a.toLowerCase().endsWith('.inklus')).toList();
-  // Todo (binding + runApp) dentro de la misma zona para evitar el aviso
-  // "Zone mismatch" de Flutter.
+  // All (binding + runApp) within the same area to avoid Flutter's "Zone mismatch" notice.
   runZonedGuarded(
     () {
       WidgetsFlutterBinding.ensureInitialized();
 
-      // Errores de framework: reporte por defecto (pantalla roja en debug,
-      // log en release) + registro local (ver ErrorLog; nunca sale del
-      // dispositivo salvo que el usuario lo comparta).
+      // Founding errors: default report (Red screen debug, log release) + local registration (see
+      // ErrorLogand never leave the device unless the user shares).
       FlutterError.onError = (details) {
         FlutterError.presentError(details);
         ErrorLog.record(details.exception, details.stack,
             context: details.context?.toDescription());
       };
-      // Errores asíncronos del motor/plugins.
+      // Asincer engine / plugin errors.
       PlatformDispatcher.instance.onError = (error, stack) {
         ErrorLog.record(error, stack, context: 'plataforma');
         return true;

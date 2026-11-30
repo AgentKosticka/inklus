@@ -16,24 +16,21 @@ import '../../models/text_layout.dart';
 
 export '../../models/text_layout.dart' show textItemAlign, textItemStyle;
 
-// Re-exportar constantes para compatibilidad con archivos que importan world_painter.
+// Re-export constant for compatibility with important files world_painter.
 const paperColor = kPaperColorLight;
 const deskColor = kDeskColorLight;
 const paperColorDark = kPaperColorDark;
 const deskColorDark = kDeskColorDark;
 
-/// Pinta el "mundo" (plantilla + imágenes + trazos) dentro de
-/// [visibleWorldRect].
+/// He paints the "world" (template + images + strokes) inside [visibleWorldRect].
 ///
-/// Se usa tanto en pantalla (con la transformación de vista aplicada por el
-/// llamador) como en la exportación a imagen/PDF (con rect del contenido).
-/// De esta forma lo que ves es exactamente lo que exportas.
+/// It's used both on screen (with the light transformation applied by the call) and at export to
+/// PDF / image (with rect of content). That's how what you see is exactly what you export.
 ///
-/// [omitTemplate] = true: no dibuja la plantilla (fondo transparente).
-/// [omitImages] = true: no dibuja imágenes (solo trazos).
-/// [paintDesk] = false: no pinta el fondo del escritorio (cuando se pintan
-/// varias hojas apiladas, solo la primera lo pinta; si no, taparía a las
-/// vecinas ya dibujadas).
+/// [omitTemplate] = true: does not draw the template (clear background). [omitImages] = true: Do
+/// not draw images (only strokes). [paintDesk] = false: does not paint the bottom of the desk (when
+/// several stackled leaves are painted, only the first paints them, otherwise they cover up the
+/// already drawn neighbours).
 void paintWorld(
   Canvas canvas, {
   required Rect visibleWorldRect,
@@ -49,9 +46,8 @@ void paintWorld(
 }) {
   final template = page.template;
 
-  // ---- Fondo general (omitido si omitTemplate) ----
-  // El papel SIEMPRE se mantiene con su color propio (blanco / kPaperColorLight).
-  // Solo el "escritorio" alrededor de la hoja se oscurece en modo oscuro.
+  // General fund (omitted if omitTemplate) ---- The paper SIEMpRE remains with its own color (white
+  // / kPaperColorLight). The "desk" around the leaf only gets dark in dark mode.
   if (!omitTemplate && paintDesk) {
     final bg = isDark
         ? (template.isFinite ? kDeskColorDark : kPaperColorLight)
@@ -59,17 +55,16 @@ void paintWorld(
     canvas.drawRect(visibleWorldRect, Paint()..color = bg);
   }
 
-  // ---- Plantilla + contenido: recortado a la hoja si es finita ----
-  // Para plantillas finitas, TODO (patrón de la plantilla + imágenes +
-  // trazos) se recorta al rect de la hoja. Así el usuario ve claramente
-  // dónde puede escribir y dónde no.
+  // ---- Template + contents: cut to the sheet if finite ---- For finite templates, TODO (template
+  // pattern + images + strokes) is cut to the rect of the sheet. Thus the user sees clearly where
+  // you can write and where you can't write.
   //
-  // Excepción: _drawSheet (la hoja blanca con sombra) se dibuja ANTES
-  // del clip para que la sombra sea visible sobre el escritorio.
+  // Derogation: _drawSheet (the white sheet with shade) is drawn BEFORE the clip so that the shade
+  // will be visible on the desk.
   if (!omitTemplate && template.type == TemplateType.sheet) {
     _drawSheet(canvas, sheetSize, page, isDark: isDark);
   }
-  // Para custom finito sin imagen, también dibujar la hoja antes del clip.
+  // For finite custom without an image, also draw the sheet before clip.
   if (!omitTemplate && template.type == TemplateType.custom && !template.infiniteFill) {
     final img = template.imagePath == null ? null : imageCache[template.imagePath];
     _drawSheet(canvas, sheetSize, page, image: img, isDark: isDark);
@@ -88,18 +83,17 @@ void paintWorld(
   if (!omitTemplate) {
     switch (template.type) {
       case TemplateType.blank:
-        // Para blank finito, dibujar el papel blanco dentro del clip.
+        // To finite blank, draw the white paper into the clip.
         if (template.isFinite) {
           canvas.drawRect(sheetRect, Paint()..color = kPaperColorLight);
         }
         break;
       case TemplateType.sheet:
-        // Ya dibujado antes del clip (sombra visible).
-        // Aquí solo rellenar el rect blanco dentro del clip.
+        // Already drawn before clip (visible shade). Here only fill the white rect into clip.
         canvas.drawRect(sheetRect, Paint()..color = kPaperColorLight);
         break;
       case TemplateType.ruled:
-        // Para ruled finito, primero dibujar fondo blanco.
+        // To finite rusted, first draw white background.
         if (template.isFinite) {
           canvas.drawRect(sheetRect, Paint()..color = kPaperColorLight);
         }
@@ -108,8 +102,8 @@ void paintWorld(
           visibleWorldRect,
           template,
           isDark: isDark,
-          // En hoja finita el margen va respecto al borde izquierdo de la hoja
-          // (centrada en el origen); en lienzo infinito, respecto al origen.
+          // On finite sheet the margin goes with the left edge of the leaf (focused on the origin)
+          // and with an infinite canvas with respect to the origin.
           marginOriginX: template.isFinite ? sheetRect.left : 0,
           viewScale: viewScale,
         );
@@ -121,7 +115,7 @@ void paintWorld(
         _drawGrid(canvas, visibleWorldRect, template, isDark: isDark, viewScale: viewScale);
         break;
       case TemplateType.custom:
-        // Ya dibujado antes del clip si es finito.
+        // That's been drawn before the clip if it's finite.
         if (template.infiniteFill) {
           final img = template.imagePath == null ? null : imageCache[template.imagePath];
           if (img == null) {
@@ -130,7 +124,7 @@ void paintWorld(
             _drawTiledImage(canvas, visibleWorldRect, img, viewScale: viewScale);
           }
         }
-        // Para custom finito con imagen, el _drawSheet ya rellenó arriba.
+        // For finite custom with image, _drawSheet He's been filled up.
         break;
       case TemplateType.music:
         if (template.isFinite) {
@@ -175,10 +169,9 @@ void paintWorld(
     }
   }
 
-  // ---- Contenido: imágenes, trazos y textos ----
-  // Para plantillas finitas, ya estamos dentro del clipRect de la hoja.
-  // Solo se pinta lo que intersecta [visibleWorldRect] (culling): con miles
-  // de trazos, el coste por frame depende de lo visible, no del total.
+  // ---- Content: images, strokes and texts-- -- For finite templates, we are already inside
+  // clipRect from the leaf. It only paints what intersects [visibleWorldRect] (cilling): with
+  // thousands of strokes, the cost per frame depends on how visible, and not how much.
   final layers = _LayerPainter(canvas, page, visibleWorldRect);
 
   if (!omitImages) {
@@ -205,8 +198,8 @@ void paintWorld(
     _paintGeometry(canvas, page.geometry, visibleWorldRect);
   }
 
-  // Reproducción del audio: lo escrito después del instante actual va en
-  // una pasada tenue aparte (encima; el orden exacto no importa ahí).
+  // Reproduction of audio: what's written after the current instant goes into a pitted passing
+  // apart (above and the exact order doesn't matter there).
   final ahead = <Stroke>[];
   for (final stroke in page.strokes) {
     if (!visibleWorldRect.overlaps(stroke.paintBounds)) continue;
@@ -239,18 +232,17 @@ void paintWorld(
 
 final Paint _imagePaint = Paint()..filterQuality = FilterQuality.medium;
 
-/// Rect que contiene la imagen aunque esté rotada (círculo circunscrito).
+/// Reast that contains the image even if rotated (circle).
 Rect _imageBounds(ImageItem item) {
   final r = sqrt(item.width * item.width + item.height * item.height) / 2;
   return Rect.fromCircle(center: Offset(item.x, item.y), radius: r);
 }
 
-/// Aplica visibilidad y opacidad de capa al pintar elementos en orden.
+/// It applying layer visibility and opacity while painting elements in order.
 ///
-/// Los elementos consecutivos de una misma capa translúcida comparten un
-/// único `saveLayer` (antes había uno por elemento, con `Rect.zero` como
-/// límites, lo que podía recortar el contenido). Así además los trazos que
-/// se solapan dentro de la capa no se oscurecen entre sí.
+/// The consecutive elements of a same translucent layer share a single `saveLayer` (before there was
+/// one by item, with `Rect.zero` as boundaries, what could cut the contents). Also, the strokes
+/// that overlap within the layer do not get dark with each other.
 class _LayerPainter {
   final Canvas canvas;
   final Page page;
@@ -259,8 +251,8 @@ class _LayerPainter {
 
   _LayerPainter(this.canvas, this.page, this.bounds);
 
-  /// Prepara el canvas para pintar un elemento de [layerIndex]. Devuelve
-  /// false si la capa está oculta (el elemento no debe pintarse).
+  /// Prepare the canvas to paint an element of [layerIndex]. Returns false if the layer is hidden
+  /// (the item should not be pitted).
   bool enter(int layerIndex) {
     final layer = layerIndex < page.layers.length ? page.layers[layerIndex] : null;
     if (layer != null && !layer.visible) return false;
@@ -297,13 +289,13 @@ void _drawSheet(Canvas canvas, Size sheetSize, Page page, {ui.Image? image, bool
   final rrect = RRect.fromRectAndRadius(sheetRect, const Radius.circular(6));
   final path = Path()..addRRect(rrect);
 
-  // Sombra más pronunciada para que el papel se distinga claramente del
-  // escritorio, tanto en tema claro como oscuro.
+  // A more pronounced shade for paper to be clearly distinguished from the desk, both light and
+  // dark.
   canvas.drawShadow(path, Colors.black.withValues(alpha: isDark ? 0.5 : 0.25), 18, false);
-  // Segunda sombra (más suave) para dar profundidad.
+  // Second (softer) shade to give depth.
   canvas.drawShadow(path, Colors.black.withValues(alpha: isDark ? 0.3 : 0.12), 8, false);
 
-  // El papel siempre es blanco independientemente del tema.
+  // Paper's always target independently of the topic.
   canvas.drawPath(path, Paint()..color = kPaperColorLight);
   if (image != null) {
     canvas.drawImageRect(
@@ -314,8 +306,8 @@ void _drawSheet(Canvas canvas, Size sheetSize, Page page, {ui.Image? image, bool
     );
   }
 
-  // Borde del papel: más visible para delimitar claramente la zona de
-  // escritura. En modo oscuro se usa un borde blanco semitransparente.
+  // Loan paper: more visible to clear clear the writing area. A semi-transparent white border is
+  // used in dark mode.
   canvas.drawRRect(
     rrect,
     Paint()
@@ -327,12 +319,11 @@ void _drawSheet(Canvas canvas, Size sheetSize, Page page, {ui.Image? image, bool
   );
 }
 
-/// Nivel de detalle de los patrones de plantilla.
+/// Level of detail of template patterns.
 ///
-/// Devuelve el espaciado efectivo: si en pantalla las líneas/puntos quedarían
-/// a menos de [minPx] píxeles, se duplica el espaciado (se dibuja una de cada
-/// 2, 4, 8…). Así al alejar el zoom en un lienzo infinito no se generan
-/// cientos de miles de primitivas por frame y el patrón sigue siendo legible.
+/// Returns the actual space: if on screen the lines / points would be less than [minPx] pixels, the
+/// space (one in every 2, 4, 8) doubles. Thus, as the zoom moves away from an infinite canvas
+/// hundreds of thousands of pritists are not generated by frame and the pattern remains legible.
 double _lodSpacing(double spacing, double viewScale, double minPx) {
   if (spacing <= 0) return 1e9; // defensivo: nunca dividir por 0
   var s = spacing;
@@ -342,19 +333,18 @@ double _lodSpacing(double spacing, double viewScale, double minPx) {
   return s;
 }
 
-/// Grosor de línea en unidades de mundo para que mida [px] en pantalla
-/// (líneas nítidas a cualquier zoom: ni desaparecen ni engordan).
+/// Glossary line in world units to measure [px] On screen (clear lines to any zoom: they do not
+/// disappear or get fat).
 double _hairline(double viewScale, [double px = 1]) =>
     px / (viewScale <= 0 ? 1 : viewScale);
 
-/// Ajusta el color de línea para que sea visible sobre el papel.
+/// Returns the line color to be visible on paper.
 ///
-/// Dado que el papel siempre es blanco (incluso en modo oscuro), las líneas
-/// solo necesitan ajustarse si son demasiado claras (difíciles de ver sobre
-/// fondo blanco).
+/// Since paper is always white (even dark), lines only have to be adjusted if they are too clear
+/// (difficult to see on white background).
 Color _adaptiveLineColor(PageTemplate template, {bool isDark = false}) {
-  // El papel siempre es blanco → las líneas siempre deben ser oscuras
-  // y visibles. Si el color original es muy claro, oscurecerlo un poco.
+  // The paper's always white → The lines should always be dark and visible. If the original color's
+  // very clear, get some dark.
   final hsl = HSLColor.fromColor(template.lineColor);
   if (hsl.lightness > 0.75) {
     return hsl.withLightness(0.60).toColor();
@@ -374,7 +364,7 @@ void _drawRuled(
     ..color = _adaptiveLineColor(template, isDark: isDark)
     ..strokeWidth = _hairline(viewScale);
   final spacing = _lodSpacing(template.spacing, viewScale, 5);
-  // Líneas de texto.
+  // Text lines.
   final startY = (visible.top / spacing).floor() * spacing;
   for (var y = startY; y <= visible.bottom; y += spacing) {
     canvas.drawLine(Offset(visible.left, y), Offset(visible.right, y), paint);
@@ -410,7 +400,7 @@ void _drawTiledImage(Canvas canvas, Rect visible, ui.Image img, {double viewScal
   if (img.width == 0 || img.height == 0) return;
   final w = img.width.toDouble();
   final h = img.height.toDouble();
-  // Demasiadas teselas diminutas al alejar el zoom: no vale la pena dibujarlas.
+  // Too many tiny tights as they get far from the zoom: they are bad to draw.
   if ((visible.width / w) * (visible.height / h) > 400) return;
   final startX = (visible.left / w).floor();
   final endX = (visible.right / w).ceil() - 1;
@@ -434,12 +424,12 @@ void _drawTiledImage(Canvas canvas, Rect visible, ui.Image img, {double viewScal
 // Contenido
 // ---------------------------------------------------------------------------
 
-/// Partículas del aerosol cacheadas como Picture por instancia de trazo
-/// (antes se generaban 12-20 círculos por punto en cada repintado).
+/// The spray particles have been chewed as Picture at the instance of a figure (before they were
+/// generated 12-20 circles per point at each repainting).
 final Expando<ui.Picture> _sprayCache = Expando('spray');
 
-/// Dibuja las partículas del aerosol. Semilla determinista por id: el
-/// resultado es idéntico mientras se dibuja y una vez confirmado.
+/// Draw the particles from the spray. Determinist seed per id: the result is identical while
+/// drawing and once confirmed.
 void _drawSprayParticles(Canvas canvas, Stroke stroke) {
   final color = StrokeEngine.paintColor(stroke);
   final random = Random(stroke.id.hashCode);
@@ -464,9 +454,9 @@ void _drawSprayParticles(Canvas canvas, Stroke stroke) {
 
 final Paint _fillPaint = Paint()..style = PaintingStyle.fill;
 
-/// Pinta un trazo confirmado (usa Paths/Pictures cacheados).
+/// He paints a confirmed figure (uses paths / pics).
 void paintStroke(Canvas canvas, Stroke stroke) {
-  // Aerosol: partículas dispersas en lugar de un trazo sólido.
+  // Aerosol: dispersed particles instead of a solid figure.
   if (stroke.tool == ToolType.spray) {
     if (stroke.points.length < 2) return;
     var picture = _sprayCache[stroke];
@@ -481,7 +471,7 @@ void paintStroke(Canvas canvas, Stroke stroke) {
   }
   if (StrokeEngine.outlineFor(stroke).length < 3) return;
   final path = StrokeEngine.pathFor(stroke);
-  // Si tiene fillColorValue, dibuja el relleno primero.
+  // If you have fillColorValue, draw the pint first.
   if (stroke.fillColorValue != null) {
     _fillPaint.color = Color(stroke.fillColorValue!);
     canvas.drawPath(path, _fillPaint);
@@ -489,14 +479,14 @@ void paintStroke(Canvas canvas, Stroke stroke) {
   _fillPaint.color = StrokeEngine.paintColor(stroke);
   canvas.drawPath(path, _fillPaint);
 
-  // Si es una flecha, dibuja la cabeza triangular al final.
+  // If an arrow, draw the triangular head at the end.
   if (stroke.shapeType == 'arrow' && stroke.points.length >= 2) {
     _drawArrowHead(canvas, stroke);
   }
 }
 
-/// Pinta el trazo en progreso (puntos aún cambiando: sin caché). Usa el
-/// mismo color/alpha y los mismos ajustes que tendrá al confirmarse.
+/// He puts his figure into progress (points still changing: cache free). He uses the same color /
+/// alpha and the same adjustments as his confirmed.
 void paintActiveStroke(Canvas canvas, Stroke stroke) {
   if (stroke.points.length < 2) return;
   if (stroke.tool == ToolType.spray) {
@@ -516,7 +506,7 @@ void paintActiveStroke(Canvas canvas, Stroke stroke) {
   canvas.drawPath(Path()..addPolygon(outline, true), _fillPaint);
 }
 
-/// Dibuja la cabeza de una flecha al final del trazo.
+/// Draw the head of an arrow at the end of the face.
 void _drawArrowHead(Canvas canvas, Stroke stroke) {
   final first = stroke.points.first.offset;
   final last = stroke.points.last.offset;
@@ -527,7 +517,7 @@ void _drawArrowHead(Canvas canvas, Stroke stroke) {
   final headWidth = stroke.size * 2.5;
   final angle = dir.direction;
 
-  // Base de la punta (punto detrás de la punta).
+  // The base of the tip (point after the tip).
   final base = last - Offset(cos(angle), sin(angle)) * headLength;
   final perp = Offset(-sin(angle), cos(angle));
   final left = base + perp * (headWidth / 2);
@@ -557,16 +547,16 @@ void _paintTextItem(Canvas canvas, TextItem item) {
   textPainter.dispose();
 }
 
-/// Pentagrama musical (5 líneas por grupo, infinito).
+/// Music pentagram (5 lines per group, infinity).
 void _drawMusicStaff(Canvas canvas, Rect visible, PageTemplate template,
     {bool isDark = false, double viewScale = 1}) {
   final paint = Paint()
     ..color = _adaptiveLineColor(template, isDark: isDark)
     ..strokeWidth = _hairline(viewScale);
-  // Con el zoom muy alejado las 5 líneas se funden: no dibujar.
+  // With the zoom far away the 5 lines are merged: do not draw.
   if (template.spacing * 0.4 * viewScale < 2) return;
   final groupSpacing = template.spacing * 3; // distancia entre grupos
-  final lineSpacing = template.spacing * 0.4; // distancia entre líneas
+  final lineSpacing = template.spacing * 0.4; // Line spacing.
   final startY = (visible.top / groupSpacing).floor() * groupSpacing;
   for (var gy = startY; gy <= visible.bottom; gy += groupSpacing) {
     for (var li = 0; li < 5; li++) {
@@ -576,19 +566,19 @@ void _drawMusicStaff(Canvas canvas, Rect visible, PageTemplate template,
   }
 }
 
-/// Agenda semanal (columnas por día, infinita).
+/// Weekly program (columns per day, infinity).
 void _drawPlanner(Canvas canvas, Rect visible, PageTemplate template,
     {bool isDark = false, double viewScale = 1}) {
   final paint = Paint()
     ..color = _adaptiveLineColor(template, isDark: isDark)
     ..strokeWidth = _hairline(viewScale);
   final spacing = _lodSpacing(template.spacing, viewScale, 5);
-  // Líneas horizontales.
+  // Horizontal lines.
   final startY = (visible.top / spacing).floor() * spacing;
   for (var y = startY; y <= visible.bottom; y += spacing) {
     canvas.drawLine(Offset(visible.left, y), Offset(visible.right, y), paint);
   }
-  // Líneas verticales (separar días).
+  // Vertical lines (separate days).
   final dayWidth = spacing * 3;
   final startX = (visible.left / dayWidth).floor() * dayWidth;
   for (var x = startX; x <= visible.right; x += dayWidth) {
@@ -596,10 +586,10 @@ void _drawPlanner(Canvas canvas, Rect visible, PageTemplate template,
   }
 }
 
-/// Tracker de hábitos (cuadrícula con checkboxes, infinita).
+/// Tracker of habits (grid with checkboxes, infinite).
 void _drawHabitTracker(Canvas canvas, Rect visible, PageTemplate template,
     {bool isDark = false, double viewScale = 1}) {
-  // Casillas con contorno (antes salían como cuadrados rellenos).
+  // Fitted boxes (earlier they came out as stuffed squares).
   final paint = Paint()
     ..color = _adaptiveLineColor(template, isDark: isDark).withValues(alpha: 0.7)
     ..style = PaintingStyle.stroke
@@ -607,7 +597,7 @@ void _drawHabitTracker(Canvas canvas, Rect visible, PageTemplate template,
   final spacing = _lodSpacing(template.spacing, viewScale, 10);
   final startX = (visible.left / spacing).floor() * spacing;
   final startY = (visible.top / spacing).floor() * spacing;
-  // Cuadrícula de puntos/casillas.
+  // A plate of points / boxes.
   for (var x = startX; x <= visible.right; x += spacing) {
     for (var y = startY; y <= visible.bottom; y += spacing) {
       canvas.drawRect(
@@ -618,8 +608,8 @@ void _drawHabitTracker(Canvas canvas, Rect visible, PageTemplate template,
   }
 }
 
-/// Papel milimetrado: 3 niveles de línea (1 mm, 5 mm, 1 cm) con 1 mm ≈ 3,78 px
-/// (96 dpi). Al alejar el zoom se omiten los niveles que se funden.
+/// Mimetered paper: 3 line levels (1 mm, 5 mm, 1 cm) with 1 mm) 3.78 px (96 dpi). When the zoom is
+/// moved away, the melting levels are omitted.
 void _drawMillimeter(Canvas canvas, Rect visible, PageTemplate template,
     {bool isDark = false, double viewScale = 1}) {
   const mm = 96 / 25.4;
@@ -642,8 +632,8 @@ void _drawMillimeter(Canvas canvas, Rect visible, PageTemplate template,
   lines(mm * 10, 0.95, 1.2);
 }
 
-/// Hojas con estructura (Cornell, semana, mes, tareas, storyboard) sobre
-/// [sheet]. Función pura de geometría: la comparten lienzo y exportación.
+/// Leaves with structure (Cornell, week, month, tasks, storage) about [sheet]. Pure geometry
+/// function: they share canvas and export.
 void drawStructuredSheet(Canvas canvas, Rect sheet, TemplateType type,
     {required Color color, double hairline = 1}) {
   final line = Paint()
@@ -661,7 +651,7 @@ void drawStructuredSheet(Canvas canvas, Rect sheet, TemplateType type,
 
   switch (type) {
     case TemplateType.cornell:
-      // Título, columna de ideas clave (30 %), apuntes rayados y resumen.
+      // Title, key thought column (30%), broken notes and summation.
       final titleY = area.top + area.height * 0.08;
       final summaryY = area.bottom - area.height * 0.18;
       final cueX = area.left + area.width * 0.3;
@@ -676,7 +666,7 @@ void drawStructuredSheet(Canvas canvas, Rect sheet, TemplateType type,
         h(y, soft);
       }
     case TemplateType.weekly:
-      // 7 bloques (L-V en dos columnas + S/D) con renglones.
+      // 7 blocks (L-V in two columns + S / D) with line.
       final colW = area.width / 2;
       final rowH = area.height / 4;
       for (var i = 0; i < 8; i++) {
@@ -689,7 +679,7 @@ void drawStructuredSheet(Canvas canvas, Rect sheet, TemplateType type,
         }
       }
     case TemplateType.monthly:
-      // Cabecera de días + 6 filas × 7 columnas.
+      // Day head + 6 rows × 7 columns.
       final head = area.top + 56;
       final cw = area.width / 7;
       final ch = (area.bottom - head) / 6;
@@ -702,7 +692,7 @@ void drawStructuredSheet(Canvas canvas, Rect sheet, TemplateType type,
         h(head + ch * i, line);
       }
     case TemplateType.todo:
-      // Casillas + renglones; las primeras 3 destacadas (prioridad).
+      // Section 3 (priority)
       final rowH = 52.0;
       var n = 0;
       for (var y = area.top + 70; y < area.bottom - 10; y += rowH, n++) {
@@ -715,7 +705,7 @@ void drawStructuredSheet(Canvas canvas, Rect sheet, TemplateType type,
       }
       h(area.top + 50, line);
     case TemplateType.storyboard:
-      // 2 columnas × 3 filas de viñetas 16:9 con renglones para la acción.
+      // 2 columns × 3 rows of 16: 9 cartoons with line for action.
       const cols = 2, rows = 3;
       final gap = area.width * 0.04;
       final fw = (area.width - gap * (cols - 1)) / cols;
@@ -737,7 +727,7 @@ void drawStructuredSheet(Canvas canvas, Rect sheet, TemplateType type,
   }
 }
 
-/// Cuadrícula de puntos (dot grid, infinita).
+/// A plate of points (dot grid, infinite).
 void _drawDotGrid(Canvas canvas, Rect visible, PageTemplate template,
     {bool isDark = false, double viewScale = 1}) {
   final paint = Paint()
@@ -746,7 +736,7 @@ void _drawDotGrid(Canvas canvas, Rect visible, PageTemplate template,
   final spacing = _lodSpacing(template.spacing, viewScale, 10);
   final startX = (visible.left / spacing).floor() * spacing;
   final startY = (visible.top / spacing).floor() * spacing;
-  // Punto de al menos ~1.2 px en pantalla para que no desaparezca.
+  // At least point ~ 1.2 px on screen so that it doesn't go away.
   final dotRadius = max(template.spacing * 0.06, _hairline(viewScale, 1.2));
   for (var x = startX; x <= visible.right; x += spacing) {
     for (var y = startY; y <= visible.bottom; y += spacing) {
@@ -755,7 +745,7 @@ void _drawDotGrid(Canvas canvas, Rect visible, PageTemplate template,
   }
 }
 
-/// Rectángulo de contenido de una página (para exportar lienzos infinitos).
+/// A page's contents rectangle (to export infinite canvas).
 Rect contentBounds(Page page, {double padding = kExportContentPadding}) {
   var bounds = Rect.zero;
   var hasContent = false;

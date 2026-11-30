@@ -13,9 +13,9 @@ import 'tool_visuals.dart';
 import '../../services/marketplace/marketplace_service.dart';
 import '../../l10n/l10n.dart';
 
-/// Opciones de una pluma favorita o del resaltador: tipo de pluma, color,
-/// grosor y ajustes. Los cambios se aplican al momento y se guardan en la
-/// pluma activa (vía [PenPresetsController.syncFrom]).
+/// Options for a favorite pen or for the highlight: pen type, color, thickness and settings. The
+/// changes are applied at the moment and are saved in the active pen (with an activated pen)
+/// [PenPresetsController.syncFrom]).
 class PenPopover extends StatelessWidget {
   const PenPopover({super.key, required this.canvas, required this.presets});
 
@@ -99,7 +99,7 @@ class PenPopover extends StatelessWidget {
   }
 }
 
-/// Opciones del borrador: modo y tamaño.
+/// Draft options: Mode and size.
 class EraserPopover extends StatelessWidget {
   const EraserPopover({super.key, required this.canvas});
 
@@ -160,7 +160,7 @@ class EraserPopover extends StatelessWidget {
   }
 }
 
-/// Solo color (texto, rellenar).
+/// Just color (text, fill).
 class ColorPopover extends StatelessWidget {
   const ColorPopover({super.key, required this.canvas, required this.presets});
 
@@ -181,15 +181,15 @@ class ColorPopover extends StatelessWidget {
       );
 }
 
-/// Rejilla de colores: paleta fija, recientes y selector personalizado.
+/// Color Retich: Fixed pallet, recent and custom selector.
 class ColorGrid extends StatelessWidget {
   const ColorGrid({super.key, required this.canvas, required this.presets, this.onPick});
 
   final CanvasController canvas;
   final PenPresetsController presets;
 
-  /// Si se indica, se llama en vez de cambiar el color del lienzo (p. ej.
-  /// para recolorear una selección).
+  /// If indicated, it's called instead of changing the color of the canvas (e.g. to recolor a
+  /// selection).
   final ValueChanged<Color>? onPick;
 
   void _pick(Color c) {
@@ -231,7 +231,7 @@ class ColorGrid extends StatelessWidget {
             }),
           ],
         ),
-        // Paletas instaladas desde el marketplace.
+        // Fold paddles from the market place.
         FutureBuilder<List<({String name, List<Color> colors})>>(
           future: MarketplaceService.instance.installedPalettes(),
           builder: (context, snap) => Column(
@@ -277,7 +277,7 @@ class ColorGrid extends StatelessWidget {
   }
 }
 
-/// Muestra de color circular con área táctil de 48 dp.
+/// A circular color sample with a touch area of 48 dp.
 class ColorSwatchButton extends StatelessWidget {
   const ColorSwatchButton({
     super.key,
@@ -293,7 +293,7 @@ class ColorSwatchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colors;
-    // Check en blanco o negro según la luminancia del color.
+    // Check black or white as light from color.
     final checkColor =
         color.computeLuminance() > 0.5 ? Colors.black87 : Colors.white;
     return Semantics(
@@ -360,7 +360,7 @@ class _CustomColorButton extends StatelessWidget {
       );
 }
 
-/// Grosor: tres tamaños rápidos + slider fino, con vista previa real.
+/// Glossor: 3 fast sizes with fine slider with real preview.
 class SizePicker extends StatelessWidget {
   const SizePicker({super.key, required this.canvas, this.onChanged});
 

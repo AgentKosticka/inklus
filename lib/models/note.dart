@@ -3,9 +3,8 @@ import 'flashcard.dart';
 import 'page.dart';
 import 'id.dart';
 
-/// Grabación de audio de una nota. [path] es absoluto, como
-/// `ImageItem.localPath` (el respaldo completo lo re-mapea igual); las
-/// grabaciones nuevas van a `AppPaths.audio(noteId)`.
+/// Audio recording of a note. [path] That's absolute, how `ImageItem.localPath` (complete backup
+/// re-mapia) and new recordings will be `AppPaths.audio(noteId)`.
 class AudioRecording {
   final String id;
   final String path;
@@ -33,14 +32,13 @@ class AudioRecording {
       AudioRecording(id: id, path: p, startedAt: startedAt, durationMs: durationMs);
 }
 
-/// Un apunte (note) dentro de un cuaderno.
+/// A note inside a notebook.
 ///
-/// Equivale al modelo `Document` original. Contiene las páginas, metadatos
-/// y estado de edición. Se serializa como JSON individual en
-/// `<appSupport>/inklus/notes/<id>.json`.
+/// That's equal to model. `Document` It contains pages, metadata and editing status. It serializes
+/// as individual JSON at `<appSupport>/inklus/notes/<id>.json`.
 class Note {
-  /// Versión del esquema de la nota en disco. Subirla al cambiar el JSON de
-  /// forma incompatible y migrar en [Note.fromJson] según `schemaVersion`.
+  /// Version of the note's disc scheme. To put it up with an incompatible JSON and migrate to
+  /// [Note.fromJson] as `schemaVersion`.
   static const currentSchema = 1;
 
   final String id;
@@ -49,10 +47,10 @@ class Note {
   DateTime updatedAt;
   final List<Page> pages;
 
-  /// Grabaciones de audio sincronizadas con la escritura.
+  /// Audio recordings synchronized with writing.
   final List<AudioRecording> recordings;
 
-  /// Tarjetas de estudio hechas con zonas de sus páginas.
+  /// Study cards made with areas of their pages.
   final List<Flashcard> flashcards;
 
   Note({
@@ -74,7 +72,7 @@ class Note {
         pages: [Page.blank()],
       );
 
-  /// Crea un Note a partir de un JSON (formato de archivo individual).
+  /// Create a Note from a JSON (individual file format).
   factory Note.fromJson(Map<String, dynamic> json) => Note(
         id: json['id'] as String,
         title: json['title'] as String? ?? 'Sin título',
@@ -97,10 +95,10 @@ class Note {
         ],
       );
 
-  /// Crea un Note a partir de un Document legacy (formato antiguo).
+  /// It creates a Note from an old document legacy.
   ///
-  /// Se usa durante la migración de A3: toma el contenido intacto del
-  /// Document plano y lo convierte en un Note.
+  /// It's used during A3 migration: it takes the intact contents of the Loan Document and turns it
+  /// into a Note.
   factory Note.fromLegacyDocument(Map<String, dynamic> docJson) =>
       Note.fromJson(docJson);
 
@@ -115,6 +113,6 @@ class Note {
         if (flashcards.isNotEmpty) 'flashcards': [for (final c in flashcards) c.toJson()],
       };
 
-  /// Marca el updatedAt como ahora.
+  /// Fold the updatedAt as currently.
   void touch() => updatedAt = DateTime.now();
 }

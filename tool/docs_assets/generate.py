@@ -78,7 +78,7 @@ def pen_run(pts, dur, kt_end, stroke, width, label_fade=True):
     n = len(pts)
     ln = poly_len(pts)
     d = "M" + " L".join(f"{f(x)},{f(y)}" for x, y in pts)
-    # fracciones acumuladas por longitud → dash y movimiento perfectamente sincronizados
+    # fractions accumulated by length → dash and perfectly synchronized movement
     acc = [0.0]
     for a, b in zip(pts, pts[1:]):
         acc.append(acc[-1] + math.dist(a, b))
@@ -210,7 +210,7 @@ def icon_files():
     out = src.replace(m.group(0), ink)
     out = out.replace('<g transform="translate(560 470) rotate(45)" filter="url(#shadow)">',
                       f'<g>{anim_nib}<g transform="translate(560 470) rotate(45)" filter="url(#shadow)">')
-    # cierra el <g> añadido justo tras la plumilla (último </g> antes del cierre del grupo escalado)
+    # close the < g > added just after the pumbling (last < / g > before the tipping group)
     idx = out.rindex("</g>\n    </g>\n  </g>")
     out = out[:idx] + "</g></g>\n    </g>\n  </g>" + out[idx + len("</g>\n    </g>\n  </g>"):]
     (OUT / "icon-animated.svg").write_text(out)

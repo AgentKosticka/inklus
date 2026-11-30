@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:material_ui/material_ui.dart';
 
-/// Marca de Inklus: una plumilla estilizada sobre una gota de tinta.
-/// Vectorial (CustomPainter): nítida a cualquier tamaño y sin dependencias.
+/// Inklus brand: a tipped picket about an ink drop. Vectorial (CustomPainter): clear to any size
+/// and without dependencies.
 class InklusLogo extends StatelessWidget {
   const InklusLogo({super.key, this.size = 32});
 
@@ -30,11 +30,11 @@ class _LogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
-    // Fondo: squircle con la tinta de marca.
+    // Background: scrug with the ink.
     final bg = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(s * 0.28));
     canvas.drawRRect(bg, Paint()..color = ink);
 
-    // Plumilla: rombo alargado con ranura y respiradero.
+    // Plumilla: lengthened with slot and breathing.
     final nibPath = Path()
       ..moveTo(s * 0.50, s * 0.16)
       ..lineTo(s * 0.72, s * 0.50)

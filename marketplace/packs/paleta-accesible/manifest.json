@@ -1,7 +1,7 @@
 {
   "id": "paleta-accesible",
-  "name": "Paleta accesible (daltonismo)",
-  "description": "Colores distinguibles con las formas más comunes de daltonismo (Okabe-Ito).",
+  "name": "Colorblind-friendly palette",
+  "description": "Okabe–Ito colors distinguishable with common forms of color vision deficiency.",
   "type": "palette",
   "author": "Inklus",
   "license": "CC0-1.0",

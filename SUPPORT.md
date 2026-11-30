@@ -1,8 +1,7 @@
-# Support / Ayuda
+# Support
 
-- **How do I…? / ¿Cómo hago…?** Read the [README](README.md) ([español](README.es.md)) and [`docs/testing.md`](docs/testing.md). Then open a [Discussion or issue](https://github.com/Pedroj-64/inklus/issues/new/choose).
-- **Found a bug / Encontré un bug:** open an issue with the bug template. In *Settings → Error log* you can copy the local log and attach it (it never leaves your device unless you share it). / Abre un issue con la plantilla; en *Configuración → Registro de errores* puedes copiar el registro local.
-- **Security / Seguridad:** see [`SECURITY.md`](SECURITY.md).
-- **Want to help / Quieres ayudar:** [`CONTRIBUTING.md`](CONTRIBUTING.md).
+For help with Inklus, see the [README](README.md), [Spanish README](README.es.md), and [device testing guide](docs/testing.md). You can also [open an issue](https://github.com/Pedroj-64/inklus/issues/new/choose).
 
-Inklus is maintained by volunteers; replies may take a while. / Inklus lo mantienen voluntarios; la respuesta puede tardar.
+For bugs, use the bug template. To include diagnostics, copy the local error log from Settings and review it before sharing. It stays on your device until you share it.
+
+Report security issues through the [security policy](SECURITY.md). To contribute, see the [contributor guide](CONTRIBUTING.md). Volunteers maintain Inklus, so response times vary.

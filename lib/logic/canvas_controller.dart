@@ -33,15 +33,13 @@ part 'canvas_layers.dart';
 part 'canvas_selection.dart';
 part 'canvas_view.dart';
 
-/// Controlador central del lienzo.
+/// The central light and light light light and light light light.
 ///
-/// Gestiona: documento actual, herramienta/color/grosor, transformación
-/// (zoom/pan), trazo en progreso, selección de imágenes y deshacer/rehacer.
-/// Todo el estado mutable vive aquí y las vistas se suscriben con
-/// `ListenableBuilder`. Las coordenadas de los trazos son de "mundo"
-/// (independientes del zoom); la transformación solo afecta a la vista.
-/// Estado y utilidades que comparten las partes del controlador
-/// ([_CanvasLayers], [_CanvasView], [_CanvasSelection]); lo implementa
+/// Management: current document, tool / color / thickness, transformation (zoom / bread), figure in
+/// progress, selection of images and Undo / Redo. The whole mutable state lives here and views are
+/// subscribed to with `ListenableBuilder`The coordinates of the strokes are "world" (independent of
+/// the zoom) and the transformation only affects the sight. Status and utilities share with the
+/// parts of the controller ([_CanvasLayers], [_CanvasView], [_CanvasSelection]) and implements it
 /// [CanvasController].
 abstract class _CanvasCore extends ChangeNotifier {
   Page get page;
@@ -51,30 +49,29 @@ abstract class _CanvasCore extends ChangeNotifier {
   set _selectedImageId(String? value);
   VoidCallback? get _onLayerBlocked;
 
-  // De [_CanvasLayers].
+  // From [_CanvasLayers].
   int get _activeLayerIndex;
   bool _isLayerLocked(int layerIndex);
   bool _isLayerVisible(int layerIndex);
 
-  // De [_CanvasView].
+  // From [_CanvasView].
   double get _scale;
 
-  // Desplazamiento continuo entre hojas fijas (implementado en
-  // [CanvasController]).
+  // Continuous movement between fixed leaves (implemented at [CanvasController]).
   ({Page page, double dy})? _neighbor(int delta);
   void _enterNeighborPage(int delta);
   bool get continuousScroll;
 
-  /// Cambio real del contenido: repinta y agenda guardado.
+  /// Retirement of contents: Repaint and saved schedule.
   void _touch();
 
-  /// Cambio en vivo (arrastre): solo repinta; se guarda al confirmar.
+  /// Live change (drag): only reprints and keeps them at confirmation.
   void _touchLive();
   void _notifyToolContext();
   void _notifyBottomBarContext();
 }
 
-/// Avisos del lienzo que la UI traduce y muestra.
+/// The information from the canvas that IU translates and displays.
 enum ControllerNotice { stylusDetected, pageDeleted }
 
 class CanvasController extends _CanvasCore
@@ -94,27 +91,26 @@ class CanvasController extends _CanvasCore
   bool _fingerDrawingEnabled = true;
   ShapeMode _shapeMode = ShapeMode.hold;
 
-  // ---- Ajustes de presión / streamline por herramienta ----
+  // ---- Pressure / Streamline adjustments per tool -- -- --
   final Map<ToolType, double> _thinning = Map.of(kDefaultThinning);
 
-  /// Sensibilidad del lápiz por herramienta (-1 firme … 0 lineal … 1 suave).
+  /// Pencil sensitibility per tool (-1 firm)
   final Map<ToolType, double> _pressureCurve = {};
   final Map<ToolType, double> _smoothing = Map.of(kDefaultSmoothing);
   final Map<ToolType, double> _streamline = Map.of(kDefaultStreamline);
 
-  // ---- Trazo en progreso ----
-  // El trazo activo comparte esta lista mutable: añadir un punto es O(1)
-  // (antes se copiaba la lista entera en cada evento → O(n²) por trazo).
+  // ---- Track in progress -- -- The active figure shares this mutifiable list: add an item to an O
+  // (1) (earlier the whole list was copied at each event → O (N) by figure).
   List<StrokePoint> _activePoints = [];
   Stroke? _activeStroke;
   List<Offset> _activeEraserPath = [];
   bool _isDrawing = false;
 
-  // ---- Selección de imágenes ----
+  // ---- Image selection -- --
   @override
   String? _selectedImageId;
 
-  // ---- Guías magnéticas (snap) ----
+  // -- -- magnetic guides (snap) -- --
   List<double> _snapVerticalGuides = [];
   List<double> _snapHorizontalGuides = [];
   List<double> get snapVerticalGuides => _snapVerticalGuides;
@@ -131,13 +127,13 @@ class CanvasController extends _CanvasCore
     _snapHorizontalGuides = [];
   }
 
-  // ---- Regla virtual ----
+  // -- -- Virtual rule -- --
   bool _rulerEnabled = false;
   RulerType _rulerType = RulerType.straight;
   Offset _rulerCenter = Offset.zero;
   double _rulerAngle = 0; // radianes
 
-  /// Borde/arco al que se engancha el trazo en curso (null = trazo libre).
+  /// Loan / bow to which the currently occurring figure is attached (null = free).
   RulerSnap? _rulerSnap;
 
   // ---- Lupa ----
@@ -145,35 +141,34 @@ class CanvasController extends _CanvasCore
   Offset _magnifierPosition = Offset.zero;
   double _magnifierZoom = kMagnifierDefaultZoom;
 
-  /// Historial de deshacer **por página**: cambiar de página (a mano o al
-  /// desplazarse de forma continua) ya no pierde lo que se podía deshacer.
+  /// History of breaking up ** by page **: changing the page (by hand or by continuous movement)
+  /// no longer lose what could be broken up.
   final Map<String, UndoStack> _undoStacks = {};
   @override
   UndoStack get _undoStack =>
       _undoStacks.putIfAbsent(page.id, () => UndoStack(maxDepth: kMaxUndoDepth));
 
-  // ---- Notificadores granulares ----
-  // Permiten que la barra del editor y sus popovers solo se reconstruyan cuando
-  // cambia lo que realmente les importa, en vez de en cada trazo.
-  /// Cambia cuando: tool, rulerEnabled, magnifierEnabled.
+  // ---- Granular Notists -- -- They allow the editor's bar and his popovers to be rebuilt only
+  // after what really matters to them changes, rather than at every stage.
+  /// It changes when: tool, rulerEnabled, magnifierEnabled.
   final ValueNotifier<int> _toolContextNotifier = ValueNotifier<int>(0);
   ValueListenable<int> get toolContextNotifier => _toolContextNotifier;
 
-  /// Cambia cuando: tool, color, toolSize, shapeDetection, fingerDrawing,
-  /// selectedStrokes, hasClipboard.
+  /// It changes when: tool, color, toolSize, shapeDetection, fingerDrawing, selectedStrokes,
+  /// hasClipboard.
   final ValueNotifier<int> _bottomBarContextNotifier = ValueNotifier<int>(0);
   ValueListenable<int> get bottomBarContextNotifier => _bottomBarContextNotifier;
 
   int _toolContextVersion = 0;
   int _bottomBarContextVersion = 0;
 
-  /// Notifica solo a los listeners del tool rail.
+  /// Notifies only to the users of the tool rail.
   @override
   void _notifyToolContext() {
     _toolContextNotifier.value = ++_toolContextVersion;
   }
 
-  /// Notifica solo a los listeners de la bottom bar.
+  /// Notititidate only to the list people at the bottom bar.
   @override
   void _notifyBottomBarContext() {
     _bottomBarContextNotifier.value = ++_bottomBarContextVersion;
@@ -182,10 +177,9 @@ class CanvasController extends _CanvasCore
   int? _lastToolKey;
   int? _lastBottomBarKey;
 
-  /// Además de avisar a los listeners generales, avisa a los notificadores
-  /// granulares **solo si cambió lo que ellos muestran**. Así el tool rail y
-  /// la bottom bar se mantienen correctos sin que la pantalla entera tenga
-  /// que reconstruirse en cada punto del trazo.
+  /// In addition to tipping out general listeners, notify granular notify ** only if they have
+  /// been changing what they have shown **. Thus the tool rail and the bottom bar are held up and
+  /// they have to be rebuilt at every point of the figure.
   @override
   void notifyListeners() {
     final toolKey = Object.hash(_tool, _rulerEnabled, _rulerType, _magnifierEnabled);
@@ -209,28 +203,28 @@ class CanvasController extends _CanvasCore
     super.notifyListeners();
   }
 
-  /// Versión del contenido (trazos/imágenes/plantilla). La capa confirmada
-  /// del lienzo la usa para saber cuándo debe repintar de verdad.
+  /// The confirmed layer of the canvas uses the contents (strokes / images / template) to figure
+  /// out how to really repaint.
   int _contentVersion = 0;
   int get contentVersion => _contentVersion;
 
-  /// Modo presentación / pizarra: oculta todas las barras.
+  /// Presentation Mode / slate: Hide all bars.
   bool _presentationMode = false;
   bool get presentationMode => _presentationMode;
 
-  /// Háptica habilitada (vibración sutil al escribir).
+  /// Filling and tipping (subtle vibration).
   bool _hapticEnabled = true;
   bool get hapticEnabled => _hapticEnabled;
 
-  /// Callback opcional invocado en cada guardado automático. La UI lo usa
-  /// para replicar el Note en Google Drive cuando hay sesión.
+  /// Optional Callback invoked in each automatic storage. The IU uses it to replicate the Note at
+  /// Google Drive when you have a session.
   Future<void> Function(Note note)? onRemoteSync;
 
-  /// Callback invocado cuando se intenta editar en una capa bloqueada.
+  /// Callback called as an attempt to edit into a blocked layer.
   @override
   VoidCallback? _onLayerBlocked;
 
-  /// Registra el callback de capa bloqueada.
+  /// Record the locked layer callback.
   set onLayerBlocked(VoidCallback? cb) => _onLayerBlocked = cb;
 
   Timer? _saveTimer;
@@ -241,15 +235,14 @@ class CanvasController extends _CanvasCore
     _loadInputPrefs();
   }
 
-  /// Espera tras el último cambio antes de guardar en disco. Es corta a
-  /// propósito: antes era configurable (hasta 30 min) y, como cada trazo
-  /// reinicia la espera, un cierre inesperado podía perder minutos de trabajo.
+  /// Wait after last change before saving onto disk. It's short at first: before it was
+  /// configurable (up to 30 min) and as each step restarts the waiting, an unexpected closure could
+  /// lose minutes of work.
   Duration get autosaveDebounce => kSaveDebounce;
 
-  /// Acota el desplazamiento de una **hoja fija** (centrada en el origen del
-  /// mundo) para que no se pierda de vista: si la hoja en pantalla es mayor
-  /// que el viewport, sus bordes no pueden entrar más de [margin] px; si es
-  /// menor, se mueve libremente pero sin salir del viewport.
+  /// It challenges a ** fixed sheet ** (focused on the world's origin) to avoid missing its
+  /// sight: if the on-screen sheet is bigger than the Viewport, its edges cannot be more than as
+  /// far as [margin] px; if minor, moves freely but without leaving the Viewport.
   @visibleForTesting
   static Offset clampSheetTranslate(
     Offset translate,
@@ -266,8 +259,8 @@ class CanvasController extends _CanvasCore
         margin: margin,
       );
 
-  /// Como [clampSheetTranslate] para cualquier rectángulo del mundo (la hoja
-  /// actual más sus vecinas en el desplazamiento continuo).
+  /// How [clampSheetTranslate] for any rectangle of the world (the current leaf and its neighbours
+  /// in continuous displacement).
   static Offset clampToWorldRect(
     Offset translate,
     double scale,
@@ -287,18 +280,18 @@ class CanvasController extends _CanvasCore
     );
   }
 
-  // ------------------------------------------------------------------
-  // Desplazamiento continuo entre hojas fijas
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Continuous displacement
+  // between fixed sheets
+  // --------------------------------------------------------------------------------------------------
 
-  /// Separación (mundo) entre hojas apiladas.
+  /// Separation (world) between stacked leaves.
   static const double pageGap = 48;
 
   static const _prefContinuousScroll = 'continuous_scroll';
   bool _continuousScroll = true;
 
-  /// Las hojas fijas se apilan en vertical y se pasa de una a otra
-  /// desplazándose (como GoodNotes/Notability). Se recuerda.
+  /// The fixed leaves are stacked up vertically and moved from one to another (as GoodNotes/
+  /// Notability).
   @override
   bool get continuousScroll => _continuousScroll;
 
@@ -310,12 +303,12 @@ class CanvasController extends _CanvasCore
   bool _eraserAutoRevert = true;
   ToolType _toolBeforeEraser = ToolType.pen;
 
-  /// Toque rápido con dos dedos = deshacer (apagado por defecto: al
-  /// desplazar la página borraba el último trazo).
+  /// Touch quickly with two fingers = Undo (default off: by scrolling the page, the last step was
+  /// deleted).
   bool get twoFingerUndo => _twoFingerUndo;
 
-  /// Con el lápiz flotando cerca, el dedo no hace nada (tampoco desplazar ni
-  /// hacer zoom). Apagado por defecto: en modo solo lápiz el dedo navega.
+  /// With the pencil floating around, the finger does nothing (nor does it move or zoom). Fold by
+  /// default: just the finger navigate.
   bool get strictPalmRejection => _strictPalmRejection;
 
   void setStrictPalmRejection(bool value) {
@@ -327,7 +320,7 @@ class CanvasController extends _CanvasCore
         .catchError((_) => false);
   }
 
-  /// Tras un trazo de borrador se vuelve a la herramienta anterior.
+  /// Following a pint of draft, it goes back to the earlier tool.
   bool get eraserAutoRevert => _eraserAutoRevert;
 
   void setTwoFingerUndo(bool value) {
@@ -357,8 +350,8 @@ class CanvasController extends _CanvasCore
         .catchError((_) => false);
   }
 
-  /// Página vecina ([delta] = ±1) y su desplazamiento vertical (mundo)
-  /// respecto a la actual, o null si no hay o alguna no es hoja fija.
+  /// Neighbor's page ([delta] = ± 1) and its vertical (world) displacement relative to the current,
+  /// or null if there isn't or isn't some as a fixed sheet.
   @override
   ({Page page, double dy})? _neighbor(int delta) {
     if (!_continuousScroll || !page.template.isFinite) return null;
@@ -372,14 +365,14 @@ class CanvasController extends _CanvasCore
     return (page: other, dy: delta > 0 ? dy : -dy);
   }
 
-  /// Hojas vecinas visibles para pintarlas alrededor de la actual.
+  /// Visible neighbor sheets to paint them around the current one.
   List<({Page page, double dy})> get stackedNeighbors => [
         ?_neighbor(-1),
         ?_neighbor(1),
       ];
 
-  /// Pasa a la página vecina conservando lo que se ve en pantalla (la vista
-  /// se desplaza lo mismo que el origen del mundo).
+  /// It goes to the neighbor's page and keeps what you see on screen (the view moves as well as the
+  /// world's origin).
   @override
   void _enterNeighborPage(int delta) {
     final n = _neighbor(delta);
@@ -390,8 +383,7 @@ class CanvasController extends _CanvasCore
     _notifyBottomBarContext();
   }
 
-  /// Si [world] cae en una hoja vecina, la convierte en la actual y
-  /// devuelve el punto en las coordenadas de esa hoja.
+  /// Yes [world] It's a place to be. It's a place to be. It's a place to be.
   Offset _adoptPageAt(Offset world) {
     for (final delta in const [-1, 1]) {
       final n = _neighbor(delta);
@@ -426,7 +418,7 @@ class CanvasController extends _CanvasCore
   double get toolSize => _toolSizes[_tool] ?? kDefaultToolSizes[ToolType.pen]!;
   bool get fingerDrawingEnabled => _fingerDrawingEnabled;
 
-  /// true si la herramienta actual escribe tinta (plumas; no resaltador).
+  /// true if currently the tool writes ink (pens and non-highlight).
   bool get isInkTool => const {
         ToolType.pen,
         ToolType.pencil,
@@ -436,7 +428,7 @@ class CanvasController extends _CanvasCore
         ToolType.spray,
       }.contains(_tool);
 
-  /// Rango de tamaño permitido para la herramienta actual.
+  /// The range of size allowed for the current tool.
   (double, double) get sizeRange => kToolSizeRanges[_tool] ?? (2, 14);
 
   Stroke? get activeStroke => _activeStroke;
@@ -446,13 +438,13 @@ class CanvasController extends _CanvasCore
   bool get canUndo => _undoStack.canUndo;
   bool get canRedo => _undoStack.canRedo;
 
-  // ---- Regla ----
+  // - rule.
   bool get rulerEnabled => _rulerEnabled;
   RulerType get rulerType => _rulerType;
   Offset get rulerCenter => _rulerCenter;
   double get rulerAngle => _rulerAngle;
 
-  /// Geometría actual de la regla (depende del zoom: tamaño fijo en pantalla).
+  /// Current rule geometry (depending on zoom: fixed size on screen).
   RulerGeometry get rulerGeometry => RulerGeometry(
         type: _rulerType,
         center: _rulerCenter,
@@ -466,10 +458,10 @@ class CanvasController extends _CanvasCore
   double get magnifierZoom => _magnifierZoom;
   double get magnifierRadius => kMagnifierRadius;
 
-  /// Radio (mundo) del círculo de borrado actual.
+  /// Radio (world) of today's purging circle.
   double get eraserRadius => _toolSizes[ToolType.eraser]! / 2;
 
-  /// Tamaño de la hoja finita actual (sheet o custom sin relleno).
+  /// Current finite sheet size (sheet or custom without padding).
   @override
   Size get sheetSize => page.template.sheetSize;
 
@@ -502,9 +494,8 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  /// Activa/desactiva dibujar con el dedo. Si lo cambia el usuario
-  /// ([byUser]), su elección se recuerda y la detección automática del
-  /// lápiz deja de tocarla.
+  /// Finger-tipped / tipped. If the user changes ([byUser]), his choice is remembered and his
+  /// automatic detection of his pencil stops touching his pencil.
   void setFingerDrawing(bool enabled, {bool byUser = true}) {
     _fingerDrawingEnabled = enabled;
     if (byUser) _fingerDrawingUserSet = true;
@@ -517,12 +508,12 @@ class CanvasController extends _CanvasCore
   static const _prefFingerDrawingUserSet = 'finger_drawing_user_set';
   bool _fingerDrawingUserSet = false;
 
-  /// Mensajes informativos para la UI (p. ej. "Lápiz detectado").
+  /// Information messages for IU (e. g. "Reported pencil").
   void Function(ControllerNotice notice)? onNotice;
 
-  /// Lo llama el lienzo al ver un lápiz. La primera vez (si el usuario no
-  /// eligió otra cosa) pasa a modo *solo lápiz*: el dedo desplaza la página
-  /// y la palma no puede rayar. Es el comportamiento de GoodNotes/Notability.
+  /// The canvas calls it as a pencil. The first time (if the user did not choose anything else)
+  /// goes as * just a pencil *: his finger moves his page and his palm cannot scrape. It's his
+  /// conduct and his GoodNotes/ Notability.
   void onStylusDetected() {
     if (_fingerDrawingUserSet || !_fingerDrawingEnabled) return;
     _fingerDrawingEnabled = false;
@@ -560,7 +551,7 @@ class CanvasController extends _CanvasCore
 
   ShapeMode get shapeMode => _shapeMode;
 
-  /// Compatibilidad: true si se enderezan figuras de algún modo.
+  /// Compatibility: true if figure's put up with some form of direction.
   bool get shapeDetectionEnabled => _shapeMode != ShapeMode.off;
 
   void setShapeMode(ShapeMode mode) {
@@ -572,22 +563,22 @@ class CanvasController extends _CanvasCore
   void setShapeDetection(bool enabled) =>
       setShapeMode(enabled ? ShapeMode.always : ShapeMode.off);
 
-  // ---- Mantener para enderezar ----
+  // Keep to straighten
   Timer? _holdTimer;
   Offset? _holdAnchor;
   String? _heldShapeType; // figura aplicada al mantener (trazo en curso)
 
-  /// Tiempo quieto al final del trazo para enderezar la figura.
+  /// A while at the end of the figure to straighten out the figure.
   static const holdToShapeDelay = Duration(milliseconds: 900);
 
-  /// Longitud mínima (px en pantalla) para poder enderezar: la escritura
-  /// pequeña con una pausa no debe convertirse en figura.
+  /// Minimum length (px on screen) to be able to straighten: small writing with pause should not
+  /// become figure.
   static const holdToShapeMinLength = 60.0;
 
   void _trackHold(Offset worldPoint) {
     if (_shapeMode != ShapeMode.hold || _heldShapeType != null) return;
     final anchor = _holdAnchor;
-    // Movimiento real (> ~3 px en pantalla): reinicia la cuenta.
+    // Reactual movement (> ~ 3 px on screen): Reboot account.
     if (anchor == null || (worldPoint - anchor).distance * _scale > 3) {
       _holdAnchor = worldPoint;
       _holdTimer?.cancel();
@@ -618,16 +609,16 @@ class CanvasController extends _CanvasCore
     _heldShapeType = null;
   }
 
-  // ---- Puntero láser ----
+  // -- -- laser pointer -- --
   bool _laserMode = false;
   bool get laserMode => _laserMode;
 
-  /// Estela del láser: puntos con su instante (ms). Se desvanece sola.
+  /// Laser Stele: points with its instant (ms). Fades by itself.
   final List<({Offset point, int t})> _laserTrail = [];
   List<({Offset point, int t})> get laserTrail => _laserTrail;
   Timer? _laserTicker;
 
-  /// Duración de la estela del láser.
+  /// Laser stele duration.
   static const laserFade = Duration(milliseconds: 750);
 
   void toggleLaser() {
@@ -649,10 +640,9 @@ class CanvasController extends _CanvasCore
     });
   }
 
-  // ---- Regla virtual ----
+  // -- -- Virtual rule -- --
 
-  /// Muestra/oculta la regla. Al mostrarla se coloca en el centro de la
-  /// vista, horizontal.
+  /// It shows / preserves the rule. When shown it is placed at the centre of the view, horizontal.
   void toggleRuler() {
     _rulerEnabled = !_rulerEnabled;
     if (_rulerEnabled) _placeRulerAtViewCenter();
@@ -660,7 +650,7 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  /// Botón de la barra: apagada → regla → transportador → apagada.
+  /// Bartle button: turned off → rule → carrier → turned off.
   void cycleRuler() {
     if (!_rulerEnabled) {
       _rulerType = RulerType.straight;
@@ -675,7 +665,7 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  /// Compatibilidad: cambia el tipo (la activa si estaba apagada).
+  /// Compatibility: changes the type (activates if turned off).
   void cycleRulerType() => cycleRuler();
 
   void _placeRulerAtViewCenter() {
@@ -686,19 +676,18 @@ class CanvasController extends _CanvasCore
     _rulerAngle = 0;
   }
 
-  /// Mueve/rota la regla (gestos con los dedos). El ángulo tiene imán a
-  /// múltiplos de 45°.
+  /// The angle has 45 ° magnet at multiple.
   void setRulerTransform(Offset center, double angle) {
     _rulerCenter = center;
     _rulerAngle = RulerGeometry.snapAngle(angle);
     notifyListeners();
   }
 
-  /// Borde/arco al que se está enganchando el trazo en curso (para
-  /// resaltarlo en pantalla); null si no hay trazo con regla.
+  /// Log / arch to which the currently currently currently currently currently attached (to be
+  /// highlighted) and null if there are no with rule.
   RulerSnap? get activeRulerSnap => _isDrawing ? _rulerSnap : null;
 
-  /// true si [worldPoint] cae sobre la regla visible (para arrastrarla).
+  /// True if [worldPoint] It goes down onto the visible rule (to drag them).
   bool hitsRuler(Offset worldPoint) =>
       _rulerEnabled && rulerGeometry.hitTest(worldPoint);
 
@@ -710,7 +699,7 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  /// Actualiza la posición de la lupa (llamado en cada frame del stylus).
+  /// Updating the place of the magnifying glass (called at every frame of the stylus).
   void updateMagnifierPosition(Offset worldPoint) {
     _magnifierPosition = worldPoint;
     notifyListeners();
@@ -721,15 +710,15 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  // ---- Ajustes de presión / streamline ----
+  // -- -- Pressure adjustments / Streamline -- --
 
   double get thinning => _thinning[_tool] ?? 0;
   double get smoothing => _smoothing[_tool] ?? 0.5;
   double get streamline => _streamline[_tool] ?? 0.5;
   double get pressureCurve => _pressureCurve[_tool] ?? 0;
 
-  /// Aplica la curva de presión de la herramienta actual a la presión cruda
-  /// del lápiz: p^(2^-curva). Suave = más tinta con poca presión.
+  /// Apply the current tool's pressure curve to the raw pencil pressure: p ^ (2 ^ -curve). Soft =
+  /// more ink with low pressure.
   double curvePressure(double p) {
     final c = pressureCurve;
     if (c == 0 || p <= 0) return p;
@@ -764,8 +753,7 @@ class CanvasController extends _CanvasCore
     _saveStrokeSettings();
   }
 
-  /// Devuelve presión, suavizado y estabilizador de la herramienta actual a
-  /// sus valores por defecto.
+  /// Returns current tool pressure, smooth and stabilized to its default values.
   void resetStrokeSettings() {
     if (_tool == ToolType.eraser || _tool == ToolType.select) return;
     _thinning[_tool] = kDefaultThinning[_tool] ?? 0;
@@ -780,8 +768,7 @@ class CanvasController extends _CanvasCore
 
   Timer? _strokeSettingsTimer;
 
-  /// Persiste los ajustes por herramienta (JSON {tool: [thin, smooth, stream, curva]}).
-  /// Con debounce: los sliders notifican en cada frame del arrastre.
+  /// The tool settings (JSON {tool: [thin, smooth, stream, curve]]) persist.
   void _saveStrokeSettings() {
     _strokeSettingsTimer?.cancel();
     _strokeSettingsTimer = Timer(const Duration(milliseconds: 300), _writeStrokeSettings);
@@ -821,14 +808,14 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  // ------------------------------------------------------------------
-  // Captura de trazo (llamado desde el Listener del lienzo)
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Stretch capture (called from
+  // the Listing of the canvas)
+  // --------------------------------------------------------------------------------------------------
 
-  /// Comienza un trazo en coordenadas de mundo.
+  /// A sign starts at world coordinates.
   ///
-  /// [tool] normalmente es la herramienta activa, pero puede sobrescribirse
-  /// (p. ej. `invertedStylus` fuerza borrador automático).
+  /// [tool] It's usually an active tool but can be overwritten (e. g. `invertedStylus` automatic
+  /// draft force).
   void beginStroke(
     Offset worldPoint,
     double pressure, {
@@ -836,7 +823,7 @@ class CanvasController extends _CanvasCore
   }) {
     if (tool == ToolType.select) return;
     if (tool != ToolType.text) commitEditingText();
-    // Empezar a escribir en una hoja vecina visible la hace la actual.
+    // To start writing on a visible neighbor's sheet makes it today.
     worldPoint = _adoptPageAt(worldPoint);
     if (tool == ToolType.lasso) {
       beginLasso(worldPoint);
@@ -856,7 +843,7 @@ class CanvasController extends _CanvasCore
       }
       return;
     }
-    // Láser: estela efímera, nunca se guarda ni pasa por deshacer.
+    // Laser: an ephemeral stele, never keeps or goes through with his disposal.
     if (_laserMode && tool != ToolType.eraser) {
       _isDrawing = true;
       _activeStroke = null;
@@ -864,8 +851,8 @@ class CanvasController extends _CanvasCore
       _addLaserPoint(worldPoint);
       return;
     }
-    // Hoja fija: no se empieza a escribir fuera del papel (se guardaría un
-    // trazo invisible, recortado por la hoja).
+    // Fixed sheet: Do not start to write outside paper (an invisible sign, cut by the sheet, would
+    // be saved).
     if (tool != ToolType.eraser && page.template.isFinite) {
       final sheet = Rect.fromCenter(
         center: Offset.zero,
@@ -874,20 +861,20 @@ class CanvasController extends _CanvasCore
       );
       if (!sheet.inflate(4).contains(worldPoint)) return;
     }
-    // Bloquear escritura si la capa activa está bloqueada.
+    // To block write if the activated layer is blocked.
     if (_isLayerLocked(_activeLayerIndex) && tool != ToolType.eraser) {
       _onLayerBlocked?.call();
       return;
     }
     _isDrawing = true;
-    // Háptica sutil al empezar a escribir.
+    // Subtle ptics as we start writing.
     if (_hapticEnabled && tool != ToolType.eraser) {
       HapticFeedback.selectionClick();
     }
     _selectedImageId = null;
 
-    // Regla: el trazo se engancha solo si EMPIEZA cerca de un borde (o del
-    // arco del transportador); si no, se dibuja libremente.
+    // Regulation: The strap is only attached if EMPieza close to an edge (or to the arch of the
+    // carrier) and if it isn't drawn freely.
     _rulerSnap = (_rulerEnabled && tool != ToolType.eraser)
         ? rulerGeometry.snapFor(worldPoint)
         : null;
@@ -898,7 +885,7 @@ class CanvasController extends _CanvasCore
     if (tool == ToolType.eraser) {
       _activeEraserPath = [worldPoint];
       _activeStroke = null;
-      // Borrado en vivo: instantánea para un único deshacer al soltar.
+      // Retiring live: instant for a single undo while releasing.
       _eraserBefore = List.of(page.strokes);
       _eraseLive([worldPoint]);
     } else {
@@ -912,8 +899,8 @@ class CanvasController extends _CanvasCore
         colorValue: _color.toARGB32(),
         size: _toolSizes[tool] ?? 3.5,
         layerIndex: _activeLayerIndex,
-        // Solo se guardan los ajustes si difieren del valor por defecto:
-        // así los trazos existentes/por defecto no cambian de forma.
+        // The settings are only saved if they differ from the default value: so the existing /
+        // default strokes do not change form.
         thinning: _customOption(_thinning, kDefaultThinning, tool),
         smoothing: _customOption(_smoothing, kDefaultSmoothing, tool),
         streamline: _customOption(_streamline, kDefaultStreamline, tool),
@@ -935,9 +922,9 @@ class CanvasController extends _CanvasCore
       return;
     }
     if (_activeStroke != null) {
-      // Figura ya enderezada al mantener: se congela hasta soltar.
+      // Figure already straightened as you hold: freezes to release.
       if (_heldShapeType != null) return;
-      // Si la regla está activa, proyecta el punto sobre su borde.
+      // If the rule's activated, project the point onto its edge.
       final snap = _rulerSnap;
       final constrained =
           snap != null ? rulerGeometry.project(snap, worldPoint) : worldPoint;
@@ -945,15 +932,15 @@ class CanvasController extends _CanvasCore
       if (snap == null) _trackHold(worldPoint);
     } else {
       final last = _activeEraserPath.last;
-      _activeEraserPath = [worldPoint]; // solo el cursor; el borrado ya se aplicó
-      // Interpola para no dejar huecos si el lápiz va rápido.
+      _activeEraserPath = [worldPoint]; // Only the cursor remains after erasing.
+      // Interpola to avoid leaving gaps if the pencil goes fast.
       final step = eraserRadius;
       final n = ((worldPoint - last).distance / step).ceil().clamp(1, 200);
       _eraseLive([
         for (var i = 1; i <= n; i++) Offset.lerp(last, worldPoint, i / n)!,
       ]);
     }
-    // Actualiza posición de la lupa si está activa.
+    // Updating the magnifying position if activated.
     if (_magnifierEnabled) {
       _magnifierPosition = worldPoint;
     }
@@ -985,8 +972,8 @@ class CanvasController extends _CanvasCore
       if ((b - a).distance < 8 / _scale) {
         toggleTapeAt(a); // un toque con la cinta la destapa / la tapa
       } else {
-        // Recta con puntos cada medio grosor: el borrador (parcial) y el lazo
-        // la tratan como cualquier trazo.
+        // Retich with points each half thickness: the (partial) and the strap treat them as any
+        // figure.
         final steps = max(1, ((b - a).distance / (active.size / 2)).ceil());
         final pts = [
           for (var i = 0; i <= steps; i++)
@@ -1000,19 +987,19 @@ class CanvasController extends _CanvasCore
       return;
     }
     if (active != null && activePoints.length >= 2) {
-      // Congela los puntos: a partir de aquí el trazo es inmutable.
+      // Filling points: from here the figure is immutable.
       Stroke finalStroke = active.copyWith(
         points: List<StrokePoint>.unmodifiable(activePoints),
       );
-      // Figuras: si ya se enderezó al mantener, solo se etiqueta; en modo
-      // "siempre" se detecta ahora al soltar.
+      // Figures: if you have been straight while keeping, you only have to label them and with
+      // "always" mode you have been found at release.
       if (heldShape != null) {
         finalStroke = finalStroke.copyWith(shapeType: heldShape);
       } else if (_shapeMode == ShapeMode.always && active.tool != ToolType.eraser) {
         final shape = ShapeDetector.detect(finalStroke.points,
             lineOnly: active.tool == ToolType.highlighter);
         if (shape != null) {
-          // copyWith conserva capa, ajustes y demás atributos.
+          // copyWith preserves layer, adjustments and other attributes.
           finalStroke = finalStroke.copyWith(
             points: shape.normalizedPoints,
             shapeType: shape.type.name,
@@ -1028,14 +1015,14 @@ class CanvasController extends _CanvasCore
       _commitEraser();
     }
     _touch();
-    // Borrador de la barra: tras el trazo se vuelve a la herramienta anterior.
+    // Barrier's purmer: after the strap goes back to the earlier tool.
     if (_eraserAutoRevert && eraserPath.isNotEmpty && _tool == ToolType.eraser) {
       setTool(_toolBeforeEraser);
     }
   }
 
-  /// Destapa o vuelve a tapar la cinta de más arriba bajo [world]. Entra en
-  /// el deshacer: el historial reconoce los trazos por instancia.
+  /// Fits or recover the top low tape [world]. Enter into the Undo: the record recognizes the
+  /// strokes at once.
   bool toggleTapeAt(Offset world) {
     for (var i = page.strokes.length - 1; i >= 0; i--) {
       final s = page.strokes[i];
@@ -1052,11 +1039,11 @@ class CanvasController extends _CanvasCore
     return false;
   }
 
-  /// Enlaza la zona de la selección del lazo con la página [pageIndex]
-  /// (sustituye los enlaces que se solapen). null = quitar el enlace.
+  /// Linkage the area of the link selection with the page [pageIndex] (replaces the overlapping
+  /// links). null = remove the link.
   void linkSelectionTo(int? pageIndex) {
     if (!hasLassoSelection) return;
-    // Una línea recta tiene alto 0: el margen la hace tocable.
+    // A straight line has high 0: the margin makes it touchable.
     final rect = selectionBoundsAll.inflate(6);
     page.links.removeWhere((l) => l.rect.overlaps(rect));
     if (pageIndex != null && pageIndex >= 0 && pageIndex < pageCount) {
@@ -1066,15 +1053,14 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  // ---- Tarjetas de estudio ----
+  // -- -- Study cards -- --
 
-  /// Pregunta elegida que espera su respuesta (segunda selección).
+  /// Question chosen and awaiting your answer (second selection).
   ({String pageId, Rect rect})? _pendingFront;
   bool get hasPendingFlashcard => _pendingFront != null;
 
-  /// Primera llamada: la selección es la pregunta (queda pendiente).
-  /// Segunda: la selección es la respuesta y se crea la tarjeta.
-  /// Devuelve true si creó la tarjeta.
+  /// First call: selection is the question (remains pending). Second: selection is the answer and
+  /// the card is created. Returns true if you created the card.
   bool flashcardFromSelection() {
     if (!hasLassoSelection) return false;
     final rect = selectionBoundsAll.inflate(8);
@@ -1091,8 +1077,8 @@ class CanvasController extends _CanvasCore
     return true;
   }
 
-  /// Guarda la pregunta pendiente como tarjeta sin respuesta aparte (p. ej.
-  /// la respuesta está bajo una cinta dentro de la misma zona).
+  /// Save the outstanding question as a separate unanswered card (e.g. answer under a tape inside
+  /// the same area).
   void finishFlashcardWithoutBack() {
     final front = _pendingFront;
     if (front == null) return;
@@ -1120,7 +1106,7 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Sigue el enlace bajo [world]. true si saltó de página.
+  /// Follow the low link [world]. true if she's been pounding.
   bool followLinkAt(Offset world) {
     for (final l in page.links.reversed) {
       if (!l.rect.contains(world)) continue;
@@ -1132,11 +1118,11 @@ class CanvasController extends _CanvasCore
     return false;
   }
 
-  /// Estado de los trazos al empezar el gesto del borrador (null = no borrando).
+  /// The status of the strokes at the start of the gesture of the draft (null = not by deleting).
   List<Stroke>? _eraserBefore;
 
-  /// Borra en vivo con [eraserPath] conservando el orden de los trazos (los
-  /// fragmentos ocupan el lugar del original) y sin tocar capas bloqueadas.
+  /// Ride live with [eraserPath] while keeping the order of the strokes (fragments have been put at
+  /// the place of the original) and without touching blocked layers.
   void _eraseLive(List<Offset> eraserPath) {
     final before = page.strokes;
     final after = <Stroke>[];
@@ -1152,7 +1138,7 @@ class CanvasController extends _CanvasCore
       }
       var fragments = StrokeEraser.eraseStroke(s, eraserPath, eraserRadius,
           pathBounds: pathBounds);
-      // Modo trazo completo: si se tocó, desaparece entero.
+      // A complete figure: if touched, completely disappears.
       if (fragments != null && _eraserMode == EraserMode.stroke) {
         fragments = const [];
       }
@@ -1170,7 +1156,7 @@ class CanvasController extends _CanvasCore
     _touchLive();
   }
 
-  /// Al soltar: una sola acción de deshacer con todo lo borrado en el gesto.
+  /// Untiring: a single action to undo with all that was purified in the gesture.
   void _commitEraser() {
     final before = _eraserBefore;
     _eraserBefore = null;
@@ -1189,7 +1175,7 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  /// Valor de un ajuste de trazo solo si el usuario lo cambió.
+  /// Value of a figure setting only if the user changed it.
   double? _customOption(
     Map<ToolType, double> current,
     Map<ToolType, double> defaults,
@@ -1208,7 +1194,7 @@ class CanvasController extends _CanvasCore
     _activeEraserPath = [];
     final eraserBefore = _eraserBefore;
     if (eraserBefore != null) {
-      // Cancelado (p. ej. palma): se deshace lo borrado en el gesto.
+      // Cancelled (e.g. palm): the purified gesture gets rid of.
       _eraserBefore = null;
       page.strokes
         ..clear()
@@ -1218,13 +1204,12 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  /// Presión de entrada: mouse/touch no reportan presión real, así que se
-  /// simula una presión media constante (0.5); el stylus reporta la suya.
+  /// Input pressure: mouse / touch do not report actual pressure, so a constant mean pressure (0.5)
+  /// is simulated and his steylus reports his.
   double _pressure(double p) => (p <= 0 || p > 1) ? 0.5 : p;
 
-  // ------------------------------------------------------------------
-  // Deshacer / rehacer
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Undo / Redo
+  // ----------------------------------------------------------------------------------
 
   void setGeometry(List<Construction> next, {List<Construction>? before, bool preview = false}) {
     if (!preview) _undoStack.push(CanvasAction(geometryBefore: before ?? page.geometry, geometryAfter: next));
@@ -1273,7 +1258,7 @@ class CanvasController extends _CanvasCore
       add: undo ? action.textItemsRemoved : action.textItemsAdded,
       idOf: (t) => t.id,
     );
-    // La selección apuntaría a instancias que ya no existen.
+    // The selection would aim at instances that no longer exist.
     _selectedStrokes = [];
     _clearItemSelection();
     _selectedImageId = null;
@@ -1286,8 +1271,7 @@ class CanvasController extends _CanvasCore
   }
 
   // ------------------------------------------------------------------
-  // Páginas
-  // ------------------------------------------------------------------
+  // ----------------------------------------------------------------------------------
 
   void addPage() {
     final newPage = Page.blank(
@@ -1309,8 +1293,8 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  /// Limpia el estado ligado a la página actual (selecciones, deshacer,
-  /// capa activa) al cambiar de página o de nota.
+  /// Cleans status attached to the current page (select, undo, and play an active layer) as you
+  /// change your page or note.
   void _resetPageState() {
     _selectedImageId = null;
     _selectedStrokes = [];
@@ -1321,7 +1305,7 @@ class CanvasController extends _CanvasCore
     _activeLayerIndex = 0;
   }
 
-  /// Aviso con acción de deshacer (la UI lo muestra como snackbar).
+  /// Warning with an action to undo (IU shows as snackbar).
   void Function(ControllerNotice notice, VoidCallback undo)? onUndoableNotice;
 
   bool get canGoNext => _pageIndex < pageCount - 1;
@@ -1335,8 +1319,7 @@ class CanvasController extends _CanvasCore
     if (canGoPrevious) goToPage(_pageIndex - 1);
   }
 
-  /// Marca / desmarca la página actual.
-  /// Título de una página (aparece en el índice del panel de páginas).
+  /// Fold / Unmark the current page. Title of a page (shown in the pdg index).
   void renamePage(int index, String name) {
     final n = name.trim();
     if (n.isEmpty || index < 0 || index >= pageCount) return;
@@ -1369,8 +1352,7 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Borra todo el contenido de la página. Se puede deshacer (Ctrl+Z /
-  /// dos dedos) como cualquier otra acción.
+  /// Delete all contents of the page. Can be undone (Ctrl + Z / two fingers) as anything else.
   void clearPage() {
     final action = CanvasAction(
       geometryBefore: page.geometry,
@@ -1391,11 +1373,11 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Duplica la página actual y la inserta justo después.
+  /// Double up and insert the current page right after.
   void duplicatePage() {
     final src = page;
-    // Trazos, imágenes y textos son inmutables: basta con copiar las listas.
-    // Las capas son mutables, así que se clonan.
+    // Stages, images and texts are immutable: copies of lists are enough. The layers are
+    // mutifiable, so they clone.
     final dup = Page(
       id: newId('pg'),
       name: '${src.name} (copia)',
@@ -1413,10 +1395,9 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Inserta páginas de un PDF importado (una página de la nota por página
-  /// del PDF, como hoja FIJA con el PDF de fondo). Se escalan a ancho A4 en
-  /// unidades de mundo para que la escritura tenga el mismo tamaño que en el
-  /// resto de la libreta. Si la página actual está vacía, se reutiliza.
+  /// Inserts pages from an imported PDF (a note page per page of the PDF as a FIX sheet with the
+  /// background PDF). They are scaled A4-wide into world units so that the writing will have the
+  /// same size as at the rest of the notebook. If the current page is empty, it will be re-used.
   void insertPdfPages(List<({String path, int width, int height})> pdfPages) {
     if (pdfPages.isEmpty) return;
     final pagesToAdd = [
@@ -1445,14 +1426,14 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Reordena las páginas moviendo la página en [oldIndex] a [newIndex].
+  /// Reorder the pages by moving the page at [oldIndex] a [newIndex].
   void reorderPage(int oldIndex, int newIndex) {
     if (oldIndex == newIndex) return;
     if (oldIndex < 0 || oldIndex >= pageCount) return;
     if (newIndex < 0 || newIndex >= pageCount) return;
     final page = _note.pages.removeAt(oldIndex);
     _note.pages.insert(newIndex, page);
-    // Actualiza el índice de la página activa para que siga apuntando a la misma.
+    // Updating the index of the activity page to continue to aim at it.
     if (_pageIndex == oldIndex) {
       _pageIndex = newIndex;
     } else if (oldIndex < _pageIndex && newIndex >= _pageIndex) {
@@ -1472,9 +1453,8 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  // ------------------------------------------------------------------
-  // Imágenes
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Images
+  // --------------------------------------------------------------------------------------------------
 
   void addImage(ImageItem item) {
     if (_isLayerLocked(item.layerIndex)) return;
@@ -1495,8 +1475,8 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Actualiza la posición/tamaño de una imagen en vivo (durante el arrastre)
-  /// sin empujar acciones de deshacer por cada frame.
+  /// Upgrade the position / size of a live image (while trawling) without pushing actions to undo
+  /// for each frame.
   void updateImageLive(ImageItem updated) {
     if (_isLayerLocked(updated.layerIndex)) return;
     final index = page.images.indexWhere((i) => i.id == updated.id);
@@ -1505,8 +1485,8 @@ class CanvasController extends _CanvasCore
     _touchLive();
   }
 
-  /// Confirma el cambio de una imagen al soltar el dedo: reemplaza el item y
-  /// registra una única acción de deshacer ([before] → [after]).
+  /// Confirm an image change at finger release: Replace item and record a single undo action
+  /// ([before] → [after]).
   void commitImageChange(ImageItem before, ImageItem after) {
     if (_isLayerLocked(before.layerIndex)) return;
     final index = page.images.indexWhere((i) => i.id == after.id);
@@ -1531,19 +1511,18 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  // ------------------------------------------------------------------
-  // TextItems (cajas de texto)
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ TextItems (text boxes)
+  // ----------------------------------------------------------------------------------
 
   String? _editingTextId;
 
-  /// Estado de la caja al empezar a editarla (null = caja nueva). Con él se
-  /// empuja UNA acción de deshacer al terminar, no una por tecla.
+  /// The status of the box at first (null = new box) and with it we push an action to undo at end,
+  /// and we do not have one per key.
   TextItem? _editingTextBefore;
 
   String? get editingTextId => _editingTextId;
 
-  /// Caja de texto visible y editable bajo [worldPoint] (la de más arriba).
+  /// Visible and low editable text box [worldPoint] (above).
   TextItem? textItemAt(Offset worldPoint) {
     for (final t in page.textItems.reversed) {
       if (_isLayerVisible(t.layerIndex) &&
@@ -1555,8 +1534,8 @@ class CanvasController extends _CanvasCore
     return null;
   }
 
-  /// Crea una caja vacía y la pone en edición. No entra en deshacer hasta
-  /// que [commitEditingText] confirme que tiene contenido.
+  /// He creates an empty box and puts it into editing. He doesn't come into undo till
+  /// [commitEditingText] confirm that it has contents.
   void addTextItem(Offset worldPoint) {
     final item = TextItem(
       id: newId('txt'),
@@ -1573,7 +1552,7 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Pone una caja existente en edición.
+  /// Put an existing box in editing.
   void beginEditingText(TextItem item) {
     if (_isLayerLocked(item.layerIndex)) return;
     commitEditingText();
@@ -1586,13 +1565,13 @@ class CanvasController extends _CanvasCore
     final index = page.textItems.indexWhere((t) => t.id == item.id);
     if (index >= 0) {
       page.textItems[index] = item;
-      // Repinta; el guardado se agenda con el debounce normal (no por tecla).
+      // Reprint and the saved with the regular debounce (and not with a key).
       _touch();
     }
   }
 
-  /// Termina la edición en curso: una caja vacía se descarta y el resto
-  /// empuja una sola acción de deshacer (añadir o reemplazar). Idempotente.
+  /// Finish the issue currently under way: an empty box is discarded and the rest push a single
+  /// action to undo (add or replace). Unpowerful.
   void commitEditingText() {
     final id = _editingTextId;
     if (id == null) return;
@@ -1616,7 +1595,7 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Elimina la caja en edición (o la indicada).
+  /// Eliminates the box (or the box).
   void removeTextItem(TextItem item) {
     if (_isLayerLocked(item.layerIndex)) return;
     final before = _editingTextId == item.id ? _editingTextBefore : item;
@@ -1630,17 +1609,16 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  // ------------------------------------------------------------------
-  // Bucket fill (relleno de áreas)
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Bucket fill (area filled)
+  // --------------------------------------------------------------------------------------------------
 
-  /// Rellena el área más cercana al punto con el color actual.
+  /// Filling the area closest to the point with the current color.
   void _bucketFill(Offset worldPoint) {
     if (_isLayerLocked(_activeLayerIndex)) {
       _onLayerBlocked?.call();
       return;
     }
-    // --- Paso 1: buscar un trazo individual cuyo contorno encierre el punto ---
+    // step 1: to look for an individual step with an interface close to the point
     Stroke? enclosingStroke;
     var bestDistance = double.infinity;
 
@@ -1660,7 +1638,7 @@ class CanvasController extends _CanvasCore
     }
 
     if (enclosingStroke != null) {
-      // Rellena el trazo encontrado directamente.
+      // Fill up the figure found directly.
       final fillStroke = enclosingStroke.copyWith(
         id: newId('st'),
         fillColorValue: _color.toARGB32(),
@@ -1672,19 +1650,18 @@ class CanvasController extends _CanvasCore
       return;
     }
 
-    // --- Paso 2: buscar entre trazos agrupados (forma cerrada por
-    //     múltiples trazos). Agrupa trazos cercanos en componentes
-    //     conectados y comprueba si el punto está dentro del bounding
-    //     polygon de cada componente. ---
+    // --- Step 2: look with grouped strokes (closed shape by
+    //     The following elements are attached to the intermittent and have been attached to the
+    //     intermittent and intermittent with the intermittent and intermittent system.
     final visibleStrokes =
         page.strokes.where((s) => _isLayerVisible(s.layerIndex)).toList();
     if (visibleStrokes.isEmpty) return;
 
-    // Agrupar trazos cercanos en componentes conectados.
+    // Gather close strokes into connected components.
     final components = groupStrokesIntoComponents(visibleStrokes, 80.0);
 
     for (final component in components) {
-      // Calcular el polígono delimitador de todos los trazos del componente.
+      // Calculate the delimiter polygon of all the strokes of the component.
       final allPoints = <Offset>[];
       for (final s in component) {
         for (final p in s.points) {
@@ -1693,13 +1670,13 @@ class CanvasController extends _CanvasCore
       }
       if (allPoints.length < 3) continue;
 
-      // Convex hull como polígono aproximado.
+      // Convex hull as an approximate polygon.
       final hull = convexHull(allPoints);
       if (hull.length < 3) continue;
 
       if (pointInPolygon(worldPoint, hull)) {
-        // El punto está dentro del componente: crea un fill que cubra
-        // el área usando el polígono convexo como referencia.
+        // The point is within the component: create a film that cover the area using the convex
+        // polygon as a reference.
         final fillStroke = component.first.copyWith(
           id: newId('st'),
           fillColorValue: _color.toARGB32(),
@@ -1717,8 +1694,8 @@ class CanvasController extends _CanvasCore
   // Persistencia
   // ------------------------------------------------------------------
 
-  /// Marca el documento como modificado y agenda guardado automático
-  /// (debounced) para no perder trazos ante cierres inesperados.
+  /// Mark document as modified and save program (debiked) to avoid losing traces with unexpected
+  /// closures.
   @override
   void _touch() {
     _note.updatedAt = DateTime.now();
@@ -1728,8 +1705,8 @@ class CanvasController extends _CanvasCore
     _scheduleSave();
   }
 
-  /// Repinta la capa confirmada sin agendar guardado (arrastres en vivo).
-  /// El cambio se persiste con el `_touch()` del commit al soltar.
+  /// Returns the confirmed without saving an annex (live drag). The change persistently with the
+  /// `_touch()` from his commit at his release.
   @override
   void _touchLive() {
     _contentVersion++;
@@ -1738,12 +1715,12 @@ class CanvasController extends _CanvasCore
 
   // ---- Audio sincronizado ----
 
-  /// Inicio de la grabación en curso (la pone la UI). Mientras no es null,
-  /// cada trazo nuevo guarda su instante (`Stroke.ts`).
+  /// Start of the currently occurring recording (put by the IU). While it's null, each new figure
+  /// keeps its instant (`Stroke.ts`).
   int? recordingStartedAt;
 
-  /// Reproducción: los trazos grabados después de este instante se pintan
-  /// tenues (la escritura «se reproduce» con el audio). null = normal.
+  /// Reproduction: The prints recorded after this instant are painted tenues (the writing) and with
+  /// the audio). null = normal.
   int? get replayUntil => _replayUntil;
   int? _replayUntil;
 
@@ -1753,11 +1730,11 @@ class CanvasController extends _CanvasCore
     _touchLive();
   }
 
-  /// Toque corto del dedo sobre el lienzo (la barra de audio lo usa para
-  /// saltar al momento de un trazo). Devuelve true si lo consumió.
+  /// Touch his finger short onto his canvas (his audio bar uses him to leap at the moment of a
+  /// pounding). Reels true if he consumed his finger.
   bool Function(Offset world)? onCanvasTap;
 
-  /// Trazo bajo [world] (tolerancia constante en pantalla).
+  /// Low-end [world] (constant tolerance on screen).
   Stroke? strokeAt(Offset world) =>
       StrokeEngine.findStrokeAt(world, page.strokes, maxDistance: 12 / _scale);
 
@@ -1771,7 +1748,7 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Grabación que contiene el instante [ts] de un trazo (para saltar a él).
+  /// Input-containing registration [ts] from a figure (to leap onto).
   ({AudioRecording rec, Duration at})? recordingAtStroke(Stroke s) {
     final ts = s.ts;
     if (ts == null) return null;
@@ -1783,7 +1760,7 @@ class CanvasController extends _CanvasCore
     return null;
   }
 
-  /// Hay cambios sin guardar.
+  /// There's an unsaved change.
   bool _dirty = false;
   bool _disposed = false;
 
@@ -1791,14 +1768,14 @@ class CanvasController extends _CanvasCore
     _saveTimer?.cancel();
     _saveTimer = Timer(kSaveDebounce, () async {
       await saveNow();
-      // Replica a la nube si la UI registró un callback (sesión iniciada).
-      // La UI decide con qué frecuencia sube realmente (debounce propio).
+      // Replay to the cloud if IU registered a callback (session initiated). IU decides how often
+      // it actually goes up (own debounce).
       final sync = onRemoteSync;
       if (!_disposed && sync != null) unawaited(sync(_note));
     });
   }
 
-  /// Reemplaza el note completo (tras restaurar desde la nube).
+  /// Replace the complete note (after restoring from the cloud).
   void replaceNote(Note note, {String? notebookId}) {
     _note = note;
     if (notebookId != null) _notebookId = notebookId;
@@ -1809,8 +1786,8 @@ class CanvasController extends _CanvasCore
     _touch();
   }
 
-  /// Cambia a otra nota ya guardada (pestañas) **sin** marcarla como
-  /// modificada: su `updatedAt` decide quién gana al sincronizar con Drive.
+  /// Switch to another note already saved (tab) ** without ** mark as modified: `updatedAt` He
+  /// decides who wins by synchronizing with Drive.
   void openNote(Note note) {
     _note = note;
     _pageIndex = 0;
@@ -1823,7 +1800,7 @@ class CanvasController extends _CanvasCore
     notifyListeners();
   }
 
-  /// Compatibilidad: acepta un Document y lo convierte a Note interno.
+  /// Compatibility: accept a document and convert it to Internal Note.
   void replaceDocument(Document doc) {
     replaceNote(
       Note(
@@ -1836,8 +1813,8 @@ class CanvasController extends _CanvasCore
     );
   }
 
-  /// Guarda de inmediato si hay cambios pendientes. Seguro de llamar varias
-  /// veces: si no hay cambios no escribe nada.
+  /// Save at once if there are challenges. Security call several times: if there are no challenges
+  /// write nothing.
   Future<void> saveNow() async {
     _saveTimer?.cancel();
     if (!_dirty || _notebookId.isEmpty) return;
@@ -1846,9 +1823,9 @@ class CanvasController extends _CanvasCore
       await _storage.saveNote(_notebookId, _note);
       _saveFailing = false;
     } catch (e, st) {
-      _dirty = true; // se reintentará en el siguiente guardado
+      _dirty = true; // Retry on the next save.
       debugPrint('CanvasController.saveNow: $e');
-      // Avisa una sola vez por racha de fallos (no en cada reintento).
+      // Once notice for a run of faults (but not for every retard).
       if (!_saveFailing) {
         _saveFailing = true;
         unawaited(ErrorLog.record(e, st, context: 'guardar nota'));
@@ -1857,14 +1834,14 @@ class CanvasController extends _CanvasCore
     }
   }
 
-  /// Hay una racha de guardados fallidos (ya avisada a la UI).
+  /// A broken range of missing guardines (already referred to IU).
   bool _saveFailing = false;
 
-  /// La UI muestra el aviso cuando el guardado local falla (disco lleno…).
+  /// The IU shows the notice when local saving fails (full disc).
   void Function(Object error)? onSaveError;
 
-  /// Cancela el autoguardado pendiente y guarda lo que falte. La UI debe
-  /// esperar este Future antes de cerrar el editor.
+  /// Cancel the autosaved pending and save what's missing. The IU should wait for this Future
+  /// before closing the editor.
   Future<void> flush() => saveNow();
 
   @override
@@ -1875,9 +1852,9 @@ class CanvasController extends _CanvasCore
     _laserTicker?.cancel();
     if (_strokeSettingsTimer?.isActive ?? false) {
       _strokeSettingsTimer!.cancel();
-      _writeStrokeSettings(); // no perder el último ajuste al salir
+      _writeStrokeSettings(); // Save the last setting before exit.
     }
-    // Red de seguridad: si la UI no llamó a flush(), guardar lo pendiente.
+    // Security network: if the IU did not call flsh (), save the outstanding.
     if (_dirty) unawaited(saveNow());
     _toolContextNotifier.dispose();
     _bottomBarContextNotifier.dispose();

@@ -19,10 +19,10 @@ import '../l10n/l10n.dart';
 import '../utils/date_utils.dart' as date_util;
 import 'widgets/notebook_covers.dart';
 
-/// Pantalla que muestra la lista de apuntes (notes) dentro de un cuaderno.
+/// Display showing the list of notes (notes) inside a notebook.
 ///
-/// Permite crear, renombrar, eliminar, duplicar y reordenar notas.
-/// Al tocar una nota se navega al editor ([HomeScreen]).
+/// It allows to create, rename, remove, double and reorder notes. When playing a note, it scavenges
+/// the editor ([HomeScreen]).
 class NoteListScreen extends StatefulWidget {
   final Notebook notebook;
 
@@ -48,7 +48,7 @@ class _NoteListScreenState extends State<NoteListScreen> {
       _thumbs.putIfAbsent(note.id, () => _renderThumb(note));
 
   Future<Uint8List> _renderThumb(Note note) async {
-    if (note.pages.isEmpty) throw StateError('Sin páginas');
+    if (note.pages.isEmpty) throw StateError('No pages');
     final page = note.pages.first;
     for (final item in page.images) {
       await _imageService.ensureCached(item.localPath);
@@ -84,7 +84,7 @@ class _NoteListScreenState extends State<NoteListScreen> {
     );
     if (!mounted) return;
     await _reload();
-    // Abrir la nota recién creada
+    // Open the newly created note
     await _openNote(note);
   }
 
@@ -150,7 +150,8 @@ class _NoteListScreenState extends State<NoteListScreen> {
     await _reload();
   }
 
-  // ------------------------------------------------------------------------- Diálogos
+  // ----------------------------------------------------------------------------------- ---
+  // Dialogues
 
   Future<_CreateNoteResult?> _showCreateNoteDialog() async {
     final nameController = TextEditingController(
@@ -307,7 +308,7 @@ class _NoteListScreenState extends State<NoteListScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Miniatura de la primera página
+                // Miniature of the first page
                 Expanded(
                   child: Stack(
                     fit: StackFit.expand,
@@ -341,7 +342,7 @@ class _NoteListScreenState extends State<NoteListScreen> {
                           },
                         ),
                       ),
-                      // Menú contextual flotante
+                      // Flying context menus
                       Positioned(
                         top: Spacing.xs,
                         right: Spacing.xs,
@@ -381,7 +382,7 @@ class _NoteListScreenState extends State<NoteListScreen> {
                     ],
                   ),
                 ),
-                // Info de la nota
+                // Note information
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                       Spacing.md, Spacing.sm, Spacing.sm, Spacing.md),
@@ -421,14 +422,14 @@ class _NoteListScreenState extends State<NoteListScreen> {
 // --- Helpers ---
 
 
-/// Resultado del diálogo de creación de nota.
+/// The outcome of the note-creation dialogue.
 class _CreateNoteResult {
   final String name;
   final PageTemplate template;
   _CreateNoteResult({required this.name, required this.template});
 }
 
-/// Grid compacto de selección de plantillas.
+/// Compact Grid of select templates.
 class _CompactTemplateGrid extends StatelessWidget {
   final TemplateType selected;
   final ValueChanged<TemplateType> onSelect;

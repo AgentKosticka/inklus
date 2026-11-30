@@ -14,7 +14,7 @@ import 'theme/tokens.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/page_scaffold.dart';
 
-/// Repaso de las tarjetas de la nota que tocan hoy (repetición espaciada).
+/// Review of the note's cards that they play today (space repetition).
 class StudyScreen extends StatefulWidget {
   const StudyScreen({super.key, required this.controller, required this.imageService});
 
@@ -28,7 +28,7 @@ class StudyScreen extends StatefulWidget {
 class _StudyScreenState extends State<StudyScreen> {
   CanvasController get _c => widget.controller;
 
-  /// Cola de la sesión (ids), fijada al entrar: «Otra vez» la vuelve a poner al final.
+  /// Session height (ids), set at the entrance:) Again) put it back at the end.
   late final List<String> _queue = [
     for (final c in _c.note.flashcards)
       if (c.isDue(DateTime.now())) c.id,

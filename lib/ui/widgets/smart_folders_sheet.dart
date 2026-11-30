@@ -8,7 +8,7 @@ import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import 'page_scaffold.dart';
 
-/// Tipo de carpeta dinámica.
+/// Dynamic folder type.
 enum SmartFolderType {
   all(Icons.folder_outlined),
   recent(Icons.access_time),
@@ -20,7 +20,7 @@ enum SmartFolderType {
   final IconData icon;
   const SmartFolderType(this.icon);
 
-  /// Nombre traducido del tipo de carpeta.
+  /// Name translated from folder type.
   String label(AppLocalizations l10n) => switch (this) {
         all => l10n.libNavAll,
         recent => l10n.libNavRecent,
@@ -31,7 +31,7 @@ enum SmartFolderType {
       };
 }
 
-/// Carpeta dinámica con su filtro aplicado.
+/// Dynamic folder with its applied filter.
 class SmartFolder {
   final SmartFolderType type;
   final String? tagFilter;
@@ -51,7 +51,7 @@ class SmartFolder {
         _ => type.label(l10n),
       };
 
-  /// Filtra la lista de metas según el criterio de esta carpeta.
+  /// Filter the list of targets as per the criterion of this folder.
   List<NotebookMeta> apply(List<NotebookMeta> metas) {
     switch (type) {
       case SmartFolderType.all:
@@ -76,15 +76,15 @@ class SmartFolder {
   }
 }
 
-/// Muestra un bottom sheet con las carpetas dinámicas disponibles.
+/// Display a backtom sheet with dynamic folders available.
 ///
-/// Devuelve la carpeta seleccionada o null si se cancela.
+/// Returns select folder or null if cancelled.
 Future<SmartFolder?> showSmartFoldersSheet({
   required BuildContext context,
   required List<NotebookMeta> metas,
   required SmartFolder? currentFolder,
 }) async {
-  // Recopilar todas las etiquetas únicas de todos los cuadernos.
+  // Collect all unique labels of all notebooks.
   final allTags = <String>{};
   final allColors = <int>{};
   for (final m in metas) {

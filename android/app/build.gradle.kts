@@ -7,14 +7,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Firma de release: se lee de android/key.properties (NO versionado, ver
-// .gitignore). Formato:
+// Retirement sign: read android / key.properties (NOT versioned, see .gitignore).
 //   storePassword=...
 //   keyPassword=...
 //   keyAlias=upload
 //   storeFile=/ruta/a/upload-keystore.jks
-// En CI se genera a partir de secretos. Sin ese archivo, release se firma con
-// la clave debug (útil para `flutter run --release` local; no publicable).
+// In CI it's generated from secrets. Without that file, release is signed with the debug key
+// (useful for `flutter run --release` local and non-public).
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKey = keystorePropertiesFile.exists()
@@ -22,9 +21,9 @@ if (hasReleaseKey) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
-// Variante ligera: `flutter build apk --dart-define=INKLUS_LITE=true` deja fuera
-// el reconocimiento de escritura (ML Kit, ~18 MB). Se lee de los dart-defines
-// que Flutter pasa a Gradle, para tener una sola fuente (Dart usa la misma).
+// light variant: `flutter build apk --dart-define=INKLUS_LITE=true` and put out the write
+// recognition (ML Kit, ~ 18 MB). It's read from dart-you define that Flutter passes to Gracle, to
+// have a single source (Dart uses the same).
 val isLite = (project.findProperty("dart-defines") as String?)
     ?.split(",")
     ?.any { String(Base64.getDecoder().decode(it)) == "INKLUS_LITE=true" } == true
@@ -40,8 +39,8 @@ android {
     }
 
     defaultConfig {
-        // No cambiar: el cliente OAuth de Google Sign-In está ligado a este
-        // paquete (+ SHA-1 de la firma).
+        // Do not change: Google's OAuth sign-In client is linked to this package (+ SHA-1 from the
+        // firm).
         applicationId = "com.inklus.inklus"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.

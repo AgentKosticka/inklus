@@ -15,28 +15,16 @@ import 'file_utils.dart';
 import 'app_paths.dart';
 import 'app_errors.dart';
 
-/// Formato propietario **.inklus v2**: contenedor autocontenido de un cuaderno.
+/// Reads and writes self-contained Inklus notebook archives.
 ///
-/// Estructura ZIP optimizada:
-/// ```
-/// .inklus
-/// ├── format.json          ← version marker {"version":2}
-/// ├── notebook.json        ← metadata del cuaderno
-/// ├── notes/<note-id>.json  ← un archivo por Note (páginas, trazos, plantillas)
-/// └── images/<name>        ← imágenes embebidas
-/// ```
-///
-/// **Ventajas vs v1** (document.json monolítico):
-/// - Los Notes se guardan por separado → parseo parcial posible.
-/// - La metadata se lee sin cargar el contenido de las páginas.
-/// - Las imágenes siguen embebidas (autocontenido).
-///
-/// Se mantiene compatibilidad con v1 (document.json) para importar
-/// archivos antiguos.
+/// Version 2 stores notebook metadata in `notebook.json`, the version marker
+/// in `format.json`, individual notes under `notes/`, and embedded images
+/// under `images/`. Readers can inspect metadata without parsing every page.
+/// Version 1 archives with a single `document.json` can also be imported.
 class InklusFormat {
   InklusFormat._();
 
-  // Nombres de entrada en el ZIP
+  // Input names at ZIP
   static const _formatEntry = 'format.json';
   static const _docEntry = 'document.json'; // v1 (legacy)
   static const _notebookEntry = 'notebook.json'; // v2
@@ -49,16 +37,17 @@ class InklusFormat {
 
   static const _currentVersion = 2;
 
-  // -------------------------------------------------------------------------
-  // Exportación v2 (Notebook → bytes .inklus)
-  // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------
+  // Exportation v2 (Notebook → bytes .inklus)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Serializa un [Notebook] completo al formato .inklus v2.
+  /// Serializes a [Notebook] complete with .inklus v2 format.
   ///
-  /// Cada [Note] se serializa como un archivo JSON independiente dentro
-  /// del ZIP, y las imágenes de todas las páginas se embeben en `images/`.
+  /// Each [Note] It's serialised as an independent JSON file inside the ZIP, and images from all
+  /// pages are embedded in `images/`.
   static Future<Uint8List> exportNotebookBytes(Notebook notebook) async {
-    // 1) Recopilar imágenes de todos los notes.
+    // 1) Collect images of all notes.
     final images = <String, Future<Uint8List>>{};
     final audio = <String, Future<Uint8List>>{};
 
@@ -68,14 +57,14 @@ class InklusFormat {
       notesData[note.id] = processedNote;
     }
 
-    // 2) Construir el ZIP.
+    // 2) Building the ZIP.
     final archive = Archive();
 
     // format.json
     final formatBytes = utf8.encode(jsonEncode({'version': _currentVersion}));
     archive.addFile(ArchiveFile(_formatEntry, formatBytes.length, formatBytes));
 
-    // notebook.json (metadata sin páginas)
+    // notebook.json (MAGDIER)
     final notebookMeta = {
       'id': notebook.id,
       'title': notebook.title,
@@ -108,15 +97,15 @@ class InklusFormat {
     return ZipEncoder().encodeBytes(archive);
   }
 
-  // -------------------------------------------------------------------------
-  // Importación v2 (bytes .inklus → Notebook)
-  // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------
+  // Importation v2 (bytes .inklus → Notebook)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Detecta la versión del .inklus y delega al importer correcto.
+  /// Detects .inklus and delegate to the right import.
   ///
-  /// Se decide por `notebook.json` (v2), **no** por `format.json`: las
-  /// copias de una sola nota (Drive, "copia .inklus" del editor) son v1 y
-  /// también llevan `format.json`.
+  /// It's decided by `notebook.json` (v2), ** No ** by `format.json`: copies of a single note
+  /// (Drive, .inklus copies of the editor) are v1 and also have `format.json`.
   static Future<Object> importAuto(
     Uint8List bytes, {
     Directory? extractTo,
@@ -125,18 +114,18 @@ class InklusFormat {
     if (archive.files.any((f) => f.name == _notebookEntry)) {
       return importNotebookBytes(bytes, extractTo: extractTo);
     }
-    // v1 legacy → devuelve Document
+    // v1 legacy → returns document
     return importBytes(bytes, extractTo: extractTo);
   }
 
-  /// Importa un .inklus v2 y devuelve un [Notebook] restaurado.
+  /// It matters an .inklus v2 and returns a [Notebook] restored.
   static Future<Notebook> importNotebookBytes(
     Uint8List bytes, {
     Directory? extractTo,
   }) async {
     final archive = ZipDecoder().decodeBytes(bytes);
 
-    // Leer todas las entradas.
+    // Read all tickets.
     Uint8List? notebookBytes;
     final noteEntries = <String, Uint8List>{};
     final imageEntries = <String, Uint8List>{};
@@ -164,7 +153,7 @@ class InklusFormat {
 
     final nbJson = jsonDecode(utf8.decode(notebookBytes)) as Map<String, dynamic>;
 
-    // Crear directorio de extracción.
+    // Create extraction directory.
     final docId = nbJson['id'] as String;
     final dir = extractTo ??
         Directory(
@@ -172,11 +161,11 @@ class InklusFormat {
         );
     await dir.create(recursive: true);
 
-    // Extraer imágenes.
+    // Extract images.
     final extractedImages = <String, String>{};
     for (final entry in imageEntries.entries) {
       final fileName = safeFileName(entry.key);
-      if (fileName == null) continue; // nombre inseguro/vacío: se ignora
+      if (fileName == null) continue; // Skip unsafe or empty file names.
       final file = File('${dir.path}/$fileName');
       await writeAtomic(file, entry.value);
       extractedImages[entry.key] = file.path;
@@ -206,9 +195,10 @@ class InklusFormat {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Exportación v1 legacy (Document → bytes .inklus)
-  // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------
+  // Exportation v1 legacy (document → bytes .inklus)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
   static Future<Uint8List> exportBytes(Document document) async {
     final images = <String, Future<Uint8List>>{};
@@ -270,9 +260,10 @@ class InklusFormat {
     return ZipEncoder().encodeBytes(archive);
   }
 
-  // -------------------------------------------------------------------------
-  // Importación v1 legacy (bytes .inklus → Document)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Import v1
+  // legacy (bytes .inklus → Document)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
   static Future<Document> importBytes(
     Uint8List bytes, {
@@ -386,8 +377,8 @@ class InklusFormat {
   // Helpers internos
   // -------------------------------------------------------------------------
 
-  /// Procesa un Note para exportación: reescribe rutas de imágenes
-  /// a `inklus://images/<nombre>` y recopila los bytes de las imágenes.
+  /// Exports Note: Rewrite Image Roads to `inklus://images/<nombre>` and collects the bytes of the
+  /// images.
   static Future<Map<String, dynamic>> _processNoteForExport(
     Note note,
     Map<String, Future<Uint8List>> images,
@@ -416,7 +407,7 @@ class InklusFormat {
           template = template.copyWith(imagePath: _embedKey(name));
         }
       }
-      // Desde toJson: conserva todos los campos (marcadores, enlaces…).
+      // From toJson: preserves all fields (markers, links).
       pages.add({
         ...page.toJson(),
         'images': newImages,
@@ -437,14 +428,14 @@ class InklusFormat {
     };
   }
 
-  /// Reconstruye un Note desde su JSON + imágenes extraídas.
+  /// Reconstruct a Note from your JSON + images extracted.
   static Note _rebuildNote(
     Map<String, dynamic> json,
     Map<String, String> extractedImages,
   ) {
     final pages = (json['pages'] as List? ?? []).map((p) {
       final pageJson = p as Map<String, dynamic>;
-      // Reconstruir imágenes con rutas locales.
+      // Rebuilding images with local routes.
       final images = (pageJson['images'] as List? ?? []).map((imgJson) {
         final item = ImageItem.fromJson(imgJson as Map<String, dynamic>);
         if (item.localPath.startsWith(scheme)) {
@@ -457,7 +448,7 @@ class InklusFormat {
         return item;
       }).toList();
 
-      // Reconstruir template con ruta de imagen local.
+      // Rebuild a temperate with local image path.
       var template = PageTemplate.fromJson(
         pageJson['template'] as Map<String, dynamic>,
       );
@@ -469,7 +460,7 @@ class InklusFormat {
         }
       }
 
-      // Desde fromJson: conserva todos los campos (marcadores, enlaces…).
+      // From fromJson: preserves all fields (markers, links).
       return Page.fromJson(pageJson).copyWith(images: images, template: template);
     }).toList();
 
@@ -484,7 +475,7 @@ class InklusFormat {
     );
   }
 
-  /// Convierte una ruta `inklus://images/<nombre>` en un archivo local.
+  /// Convert a path `inklus://images/<nombre>` in a local file.
   static Future<String> _materialize(
     String path,
     Directory dir,
@@ -503,8 +494,8 @@ class InklusFormat {
 
   static String _basename(String path) => path.split('/').last;
 
-  /// Grabaciones con la ruta reescrita a `inklus://audio/<nombre>`; recoge
-  /// los bytes de los archivos que existen.
+  /// Rewritten with Rewritten Roads to `inklus://audio/<nombre>`and to collect the bytes from the
+  /// existing archives.
   static Future<List<Map<String, dynamic>>> _embedRecordings(
     List<AudioRecording> recs,
     Map<String, Future<Uint8List>> audio,
@@ -527,8 +518,8 @@ class InklusFormat {
     }
   }
 
-  /// Fichas de grabación con la ruta local del audio extraído (las que no
-  /// tienen archivo en el paquete se descartan).
+  /// Record sheets with local audio path extracted (those that have no file in the package are
+  /// downloaded).
   static List<AudioRecording> _rebuildRecordings(Object? json, Map<String, String> extracted) => [
         for (final r in json is List ? json : const [])
           if (r is Map<String, dynamic>)

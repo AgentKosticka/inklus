@@ -15,13 +15,11 @@ import '../template_library_service.dart';
 import 'marketplace_models.dart';
 import '../app_errors.dart';
 
-/// Marketplace de Inklus: catálogo público de paquetes gratuitos
-/// (plantillas, paletas, stickers) alojado en un repositorio de GitHub y
-/// servido por CDN. Ver `marketplace/README.md` para publicar paquetes.
+/// Inklus's Markplace: public catalogue of free packages (templates, paddles, stickers) housed in a
+/// repository of GitHub and served by CDN. See `marketplace/README.md` To publish packages.
 ///
-/// Seguridad: solo se descargan archivos listados en el catálogo, con ruta
-/// relativa bajo `packs/`, tamaño limitado y **sha256 verificado** antes de
-/// guardarlos. Nunca se ejecuta nada descargado.
+/// Security: only files listed in the catalogue with relative low route are downloaded `packs/`,
+/// limited size and ** sha256 verified ** before saving them. Nothing's been downloaded.
 class MarketplaceService extends ChangeNotifier {
   MarketplaceService({
     http.Client? client,
@@ -31,8 +29,7 @@ class MarketplaceService extends ChangeNotifier {
   })  : _client = client ?? http.Client(),
         _storage = storage ?? StorageService.instance;
 
-  /// Repositorio oficial (servido por jsDelivr, CDN gratuito con caché).
-  /// Instancia compartida por toda la app (catálogo e instalados).
+  /// Official repository (served by jsDelivrfree CDN with cache).
   static final MarketplaceService instance =
       MarketplaceService(templateLibrary: TemplateLibraryService());
 
@@ -48,14 +45,14 @@ class MarketplaceService extends ChangeNotifier {
   final String baseUrl;
   final http.Client _client;
   final StorageService _storage;
-  /// Dónde se registran las plantillas con imagen ("Mis plantillas").
+  /// Where are the templates with an image ("My templates").
   final TemplateLibraryService? templateLibrary;
 
   List<MarketplacePack> _catalog = [];
   final Map<String, InstalledPack> _installed = {};
   bool _installedLoaded = false;
 
-  /// De dónde salió el catálogo mostrado.
+  /// Where did the catalogue come from?
   CatalogSource source = CatalogSource.builtIn;
 
   List<MarketplacePack> get catalog => List.unmodifiable(_catalog);
@@ -67,12 +64,12 @@ class MarketplaceService extends ChangeNotifier {
     return Directory('${base.path}/marketplace');
   }
 
-  // -------------------------------------------------------------------------
-  // Catálogo
-  // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Descarga el catálogo; si falla usa la copia guardada y, si no hay,
-  /// el catálogo inicial incluido en la app. Nunca lanza.
+  /// Download the catalogue and if you miss, use the saved copies and if there isn't an initial
+  /// catalogue included in the app.
   Future<void> loadCatalog() async {
     await _loadInstalled();
     final dir = await _dir();
@@ -99,7 +96,7 @@ class MarketplaceService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Parsea y valida un catálogo: los paquetes inválidos se descartan.
+  /// Parsema and valid a catalogue: invalid packages are discarded.
   static List<MarketplacePack> parseCatalog(String raw) {
     final json = jsonDecode(raw) as Map<String, dynamic>;
     if (json['schema'] != schemaVersion) {
@@ -122,8 +119,8 @@ class MarketplaceService extends ChangeNotifier {
     return packs;
   }
 
-  /// Reglas que debe cumplir un paquete (las mismas que valida la CI del
-  /// repositorio del marketplace). Devuelve la lista de errores.
+  /// The rules that have to fulfill a package (the same as that valid the CI of the repository of
+  /// the market place). Returns the list of errors.
   static List<String> validatePack(MarketplacePack p) {
     final errors = <String>[];
     if (!RegExp(r'^[a-z0-9][a-z0-9-]{2,63}$').hasMatch(p.id)) {
@@ -161,9 +158,9 @@ class MarketplaceService extends ChangeNotifier {
     return errors;
   }
 
-  // -------------------------------------------------------------------------
-  // Instalación
-  // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------------------------------
+  // ---
 
   Future<void> _loadInstalled() async {
     if (_installedLoaded) return;
@@ -181,9 +178,8 @@ class MarketplaceService extends ChangeNotifier {
     }
   }
 
-  /// Instala un paquete: descarga y verifica cada archivo; registra sus
-  /// plantillas con imagen en "Mis plantillas". Lanza si algo no cuadra
-  /// (y no deja nada a medias).
+  /// Install a package: download and check each file and register your image templates with "My
+  /// templates." Reg if something doesn't match (and leave nothing half).
   Future<void> install(MarketplacePack pack) async {
     await _loadInstalled();
     final errors = validatePack(pack);
@@ -227,15 +223,15 @@ class MarketplaceService extends ChangeNotifier {
     final res = await _client
         .get(Uri.parse('$baseUrl${f.path}'))
         .timeout(const Duration(seconds: 30));
-    if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode} en ${f.path}');
+    if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode} for ${f.path}');
     final bytes = res.bodyBytes;
-    if (bytes.length != f.size) throw StateError('Tamaño inesperado en ${f.path}');
+    if (bytes.length != f.size) throw StateError('Unexpected file size for ${f.path}');
     final hash = await sha256Hex(bytes);
-    if (hash != f.sha256) throw StateError('Huella sha256 incorrecta en ${f.path}');
+    if (hash != f.sha256) throw StateError('SHA-256 checksum mismatch for ${f.path}');
     return bytes;
   }
 
-  /// sha256 en hexadecimal (minúsculas).
+  /// sham56 in hexadecimal (minor).
   static Future<String> sha256Hex(List<int> bytes) async {
     final h = await Sha256().hash(bytes);
     return h.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -263,9 +259,10 @@ class MarketplaceService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // -------------------------------------------------------------------------
-  // Contenido instalado (lo consume el resto de la app)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Content
+  // installed (consumes the rest of the app)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
   Future<List<({String name, PageTemplate template})>> installedTemplates() async {
     await _loadInstalled();
@@ -292,9 +289,10 @@ class MarketplaceService extends ChangeNotifier {
     ];
   }
 
-  // -------------------------------------------------------------------------
-  // Catálogo inicial (sin red, sin archivos: solo parámetros y colores)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Initial
+  // catalogue (without network, without archives: parameters and colors only)
+  // ---------------------------------------------------------------------------------------------------
+  // ---
 
   static final List<MarketplacePack> builtInCatalog = [
     const MarketplacePack(
@@ -417,5 +415,5 @@ class MarketplaceService extends ChangeNotifier {
   ];
 }
 
-/// Origen del catálogo que se está mostrando.
+/// Origin of the catalogue that's being shown.
 enum CatalogSource { network, cache, builtIn }

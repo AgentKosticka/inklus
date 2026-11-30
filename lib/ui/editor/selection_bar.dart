@@ -13,11 +13,10 @@ import 'anchored_popover.dart';
 import 'tool_popovers.dart';
 import '../../l10n/l10n.dart';
 
-/// Barra flotante de acciones para la selección del lazo (o para pegar).
+/// Loading bar of actions for the selection of the loop (or for gluing).
 ///
-/// Aparece arriba del lienzo solo cuando hay algo que hacer, en lugar de
-/// ocupar una barra fija. Acciones: copiar, duplicar, color, grosor,
-/// convertir a texto (Android/iOS) y eliminar.
+/// It appears up to the canvas only when there's something to do, rather than sitting a fixed bar.
+/// actions: copy, double, color, thickness, convert to text (Android /iOS) and to eliminate.
 class SelectionBar extends StatelessWidget {
   const SelectionBar({
     super.key,
@@ -79,8 +78,8 @@ class SelectionBar extends StatelessWidget {
     );
   }
 
-  /// [hasStrokes]: color, grosor y convertir a texto solo aplican a trazos;
-  /// copiar, duplicar, mover, escalar/rotar y eliminar, a toda la selección.
+  /// [hasStrokes]: color, thickness and text conversion only apply to strokes and copies, double,
+  /// move, scale and rotate and remove, to the full selection.
   List<Widget> _selectionActions(
     BuildContext context,
     int count,
@@ -160,8 +159,8 @@ class SelectionBar extends StatelessWidget {
     ),
   ];
 
-  /// Tarjeta: la primera selección es la pregunta; luego se elige si la
-  /// respuesta es otra zona (segunda selección) o no hace falta.
+  /// Card: The first selection is the question and then you choose if the answer is another area
+  /// (second selection) or you do not have to.
   Future<void> _flashcard(BuildContext context) async {
     if (canvas.flashcardFromSelection()) {
       onMessage(context.l10n.cardCreated);
@@ -189,7 +188,7 @@ class SelectionBar extends StatelessWidget {
     }
   }
 
-  /// Enlaza la selección con una página (número); vacío = quitar el enlace.
+  /// Loan selection with a page (number) and empty = remove the link.
   Future<void> _link(BuildContext context) async {
     final text = await showTextPrompt(
       context,
@@ -213,7 +212,7 @@ class SelectionBar extends StatelessWidget {
         onMessage(context.l10n.selNoText);
         return;
       }
-      // Permitir corregir antes de sustituir la escritura.
+      // Allow to correct before replacing the write.
       final text = await showTextPrompt(
         context,
         title: context.l10n.selToText,

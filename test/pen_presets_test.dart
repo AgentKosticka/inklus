@@ -26,7 +26,7 @@ void main() {
     tmp.deleteSync(recursive: true);
   });
 
-  test('cada pluma recuerda su propio color', () {
+  test('Each pen recalls its own color', () {
     presets.activate(0, canvas);
     canvas.setColor(const Color(0xFF00AA00));
     presets.activate(1, canvas);
@@ -36,7 +36,7 @@ void main() {
     expect(canvas.color, const Color(0xFF00AA00));
   });
 
-  test('el resaltador tiene color y grosor propios', () {
+  test('The highlight has its own color and thickness', () {
     presets.activate(PenPresetsController.highlighterSlot, canvas);
     expect(canvas.tool, ToolType.highlighter);
     expect(canvas.color, PenPresetsController.defaultHighlighter.color);
@@ -44,14 +44,14 @@ void main() {
     expect(canvas.tool, ToolType.pen);
   });
 
-  test('cambiar el tipo de pluma se guarda en la ranura', () {
+  test('change the pen type to be saved in the slot', () {
     presets.activate(2, canvas);
     canvas.setTool(ToolType.brush);
     expect(presets.presetAt(2).tool, ToolType.brush);
     expect(presets.isShowing(2, ToolType.brush), isTrue);
   });
 
-  test('colores recientes sin duplicados y con límite', () {
+  test('Recent colors with no duplication and with limitation', () {
     for (var i = 0; i < 12; i++) {
       presets.addRecentColor(Color(0xFF000000 + i));
     }

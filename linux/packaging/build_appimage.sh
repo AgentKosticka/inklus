@@ -1,6 +1,6 @@
 #!/bin/sh
-# Empaqueta build/linux/x64/release/bundle como Inklus-x86_64.AppImage.
-# Uso (desde la raíz): flutter build linux --release && linux/packaging/build_appimage.sh
+# Pack build / linux / x64 / release / bundle as Inklus-x86_64.AppImage. Use (from the root):
+# flutter build linux --release & & linux/packaging/build_appimage.sh
 set -eu
 BUNDLE=build/linux/x64/release/bundle
 OUT=${1:-Inklus-x86_64.AppImage}

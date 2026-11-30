@@ -4,18 +4,17 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
-/// Utilidades de E/S compartidas por los servicios de persistencia.
+/// Retirement and maintenance services share E / S benefits.
 
 int _tmpCounter = 0;
 
-/// Sufijo aleatorio de los temporales: [writeJsonAtomic] escribe desde
-/// isolates nuevos, donde [_tmpCounter] vuelve a empezar en 0.
+/// Random assumption of the temporates: [writeJsonAtomic] write from new isolates, where
+/// [_tmpCounter] Restart at 0.
 final Random _tmpRandom = Random();
 
-/// Escribe [data] (String o `List<int>`) en [file] de forma **atómica**:
-/// primero en un temporal junto al destino y luego `rename`. Si la app se
-/// cierra a mitad de escritura, el archivo original queda intacto (nunca
-/// truncado).
+/// Write [data] (String or `List<int>`) [file] and how to ** * atomic **: first at a time by the
+/// destination and then `rename`If the app's closed at half write, the original file remains intact
+/// (never truncated).
 Future<void> writeAtomic(File file, Object data) async {
   await file.parent.create(recursive: true);
   final tmp = File(
@@ -28,11 +27,11 @@ Future<void> writeAtomic(File file, Object data) async {
     } else if (data is List<int>) {
       await tmp.writeAsBytes(data, flush: true);
     } else {
-      throw ArgumentError('writeAtomic: tipo no soportado ${data.runtimeType}');
+      throw ArgumentError('writeAtomic: unsupported type ${data.runtimeType}');
     }
     await tmp.rename(file.path);
   } catch (e) {
-    // No dejar temporales huérfanos.
+    // Do not leave temporary orphans.
     try {
       if (await tmp.exists()) await tmp.delete();
     } catch (_) {}
@@ -40,11 +39,10 @@ Future<void> writeAtomic(File file, Object data) async {
   }
 }
 
-/// Une [base] con una ruta relativa [relative] procedente de un archivo
-/// externo (p. ej. una entrada de ZIP) **rechazando** rutas absolutas o que
-/// escapen de [base] con `..` (protección contra *zip-slip*).
+/// Une [base] with a relative route [relative] from an outside file (e.g. an entry of ZIP) **
+/// rejecting ** absolute or escape routes from [base] with `..` (protection from * zip-slip *).
 ///
-/// Devuelve null si la ruta no es segura.
+/// Returns null if the route isn't secure.
 String? safeJoin(String base, String relative) {
   if (relative.isEmpty ||
       relative.startsWith('/') ||
@@ -61,34 +59,33 @@ String? safeJoin(String base, String relative) {
   return '$base/$relative';
 }
 
-/// Nombre de archivo simple (sin directorios) seguro para escribir dentro de
-/// una carpeta propia. Devuelve null para '', '.', '..'.
+/// Simple (without directories) file name secure to write into a folder itself. Returns null for
+/// ','. '.,'.. '.
 String? safeFileName(String path) {
   final name = path.split('/').last.split('\\').last;
   if (name.isEmpty || name == '.' || name == '..') return null;
   return name;
 }
 
-/// Umbral a partir del cual el JSON se decodifica en otro isolate para no
-/// bloquear la UI (notas grandes con miles de trazos).
+/// The first step from which JSON decodifies itself into another isolate to avoid blocking the IU
+/// (large notes with thousands of strokes).
 const int kIsolateJsonThreshold = 128 * 1024;
 
-/// Puntos de trazo a partir de los cuales una nota se guarda en otro isolate
-/// (~20k puntos ≈ 600 KB de JSON: por debajo, lanzar el isolate cuesta más
-/// de lo que ahorra).
+/// Pig points from which a note is saved at another isolate (~ 20k JSON's points pounding 600 KB:
+/// under, throwing the isolate costs more than saving).
 const int kBackgroundSavePoints = 20000;
 
-/// Decodifica JSON; si es grande, lo hace en un isolate aparte. El resultado
-/// vuelve con `Isolate.exit` (transferencia sin copia profunda).
+/// Decodifies JSON and if great, does so at a separate isolate. The result goes back with
+/// `Isolate.exit` (transfer without a profound copy).
 Future<Object?> decodeJsonAsync(String raw) async {
   if (raw.length < kIsolateJsonThreshold) return jsonDecode(raw);
   return Isolate.run(() => jsonDecode(raw));
 }
 
-/// Serializa [json] (mapas/listas ya construidos, p. ej. `note.toJson()`) y
-/// lo escribe con [writeAtomic]. Con [background] la codificación y la
-/// escritura ocurren en otro isolate: el hilo de UI solo paga la copia del
-/// mapa, no `jsonEncode` (lo caro en notas con miles de trazos).
+/// Serializes [json] (maps / lists already built, for example) `note.toJson()`) and writes with
+/// [writeAtomic]with. [background] The coding and writing occur at another isolate: the IUI thread
+/// only pays for the copies of the map, but does not `jsonEncode` (expensive with hundreds of
+/// pieces).
 Future<void> writeJsonAtomic(
   File file,
   Object json, {
@@ -99,14 +96,14 @@ Future<void> writeJsonAtomic(
   return Isolate.run(() => writeAtomic(File(path), jsonEncode(json)));
 }
 
-/// Ejecuta tareas asíncronas de una en una (mutex simple basado en Futures).
-/// Evita que dos lecturas-modificación-escritura del mismo archivo se pisen.
+/// It runs asynchronous tasks from one to one (simple mutex based on Futations). It prevents two
+/// leapes--modition--writing from the same file from stepping on.
 class SerialQueue {
   Future<void> _tail = Future.value();
 
   Future<T> run<T>(Future<T> Function() task) {
     final result = _tail.then((_) => task());
-    // La cola continúa aunque la tarea falle.
+    // The tail goes on though the task goes wrong.
     _tail = result.then((_) {}, onError: (_) {});
     return result;
   }

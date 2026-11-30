@@ -8,8 +8,8 @@ import 'package:inklus/models/stroke.dart';
 import 'package:inklus/models/template.dart';
 import 'package:inklus/services/export_service.dart';
 
-/// Regresión: la exportación debe incluir contenido en coordenadas negativas
-/// (la hoja está centrada en el origen del mundo).
+/// Retirement: export should include content at negative coordinates (the sheet focused on the
+/// world's origin).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -30,7 +30,7 @@ void main() {
     return count;
   }
 
-  /// Píxeles que no son papel blanco, con la plantilla incluida.
+  /// Pixels that are not white paper with template included.
   Future<int> inkPixels(Page page) async {
     final png = await ExportService.renderPagePng(
       page,
@@ -57,21 +57,21 @@ void main() {
         size: 6,
       );
 
-  testWidgets('hoja finita: un trazo arriba a la izquierda se exporta', (tester) async {
+  testWidgets('finite leaf: an upper left strap is exported', (tester) async {
     final page = Page.blank(template: const PageTemplate(type: TemplateType.sheet))
       ..strokes.add(line(-300));
     final n = await tester.runAsync(() => opaquePixels(page));
     expect(n, greaterThan(100));
   });
 
-  testWidgets('lienzo infinito: contenido en negativo se exporta', (tester) async {
+  testWidgets('Infinite canvas: negative content exported', (tester) async {
     final page = Page.blank(template: const PageTemplate(type: TemplateType.blank))
       ..strokes.add(line(-300));
     final n = await tester.runAsync(() => opaquePixels(page));
     expect(n, greaterThan(100));
   });
 
-  testWidgets('hojas con estructura: son finitas y se exportan con su rayado', (tester) async {
+  testWidgets('sheets with structure: they are finite and exported with their scrape', (tester) async {
     for (final type in [...kStructuredTemplates, TemplateType.millimeter]) {
       final page = Page.blank(
           template: PageTemplate(type: type, infiniteFill: type == TemplateType.millimeter));

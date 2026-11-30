@@ -5,7 +5,7 @@ import 'package:inklus/l10n/l10n.dart';
 import 'package:inklus/ui/create_notebook_screen.dart';
 import 'package:inklus/ui/marketplace_screen.dart';
 
-/// Las pantallas siguen el idioma: en inglés no queda texto en español.
+/// The screens are followed by the language: Spanish text remains.
 void main() {
   Widget app(Locale locale, Widget home) => MaterialApp(
         locale: locale,
@@ -14,7 +14,7 @@ void main() {
         home: home,
       );
 
-  testWidgets('crear cuaderno en inglés y en español', (tester) async {
+  testWidgets('create notebook in English and Spanish', (tester) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -31,14 +31,14 @@ void main() {
     expect(find.text('Tu imagen'), findsOneWidget);
   });
 
-  testWidgets('marketplace en inglés', (tester) async {
+  testWidgets('market place in English', (tester) async {
     await tester.pumpWidget(app(const Locale('en'), const MarketplaceScreen()));
     await tester.pump();
     expect(find.text('Discover and customize'), findsOneWidget);
     expect(find.text('Descubre y personaliza'), findsNothing);
   });
 
-  testWidgets('crear cuaderno con texto del sistema al 200 % no desborda', (tester) async {
+  testWidgets('create notebook with system text at 200% unbailed', (tester) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

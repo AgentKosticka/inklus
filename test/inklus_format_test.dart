@@ -69,7 +69,7 @@ void main() {
   }
 
   group('InklusFormat', () {
-    test('roundtrip: exporta e importa el cuaderno con sus imágenes', () async {
+    test('roundtrip: export and import the notebook with its images', () async {
       final bytes = await InklusFormat.exportBytes(buildNotebook());
       expect(bytes, isNotEmpty);
 
@@ -80,21 +80,21 @@ void main() {
       expect(doc.pages.length, 1);
       expect(doc.pages.first.strokes.length, 1);
 
-      // La imagen se extrae a un archivo local real y conserva el contenido.
+      // The image is extracted to a local real file and retains its contents.
       final img = doc.pages.first.images.first;
       expect(img.localPath, isNot(contains('inklus://')));
       final extracted = File(img.localPath);
       expect(extracted.existsSync(), isTrue);
       expect(extracted.readAsBytesSync(), imageFile.readAsBytesSync());
 
-      // La plantilla propia también se restaura.
+      // The own template also resets.
       final tplPath = doc.pages.first.template.imagePath;
       expect(tplPath, isNotNull);
       expect(File(tplPath!).existsSync(), isTrue);
       expect(File(tplPath).readAsBytesSync(), templateFile.readAsBytesSync());
     });
 
-    test('los archivos inexistentes se dejan con su ruta original', () async {
+    test('The nonexistent files are left with their original path', () async {
       final bytes = await InklusFormat.exportBytes(buildNotebook(missingImage: true));
       final doc = await InklusFormat.importBytes(bytes, extractTo: extractDir);
 
@@ -102,7 +102,7 @@ void main() {
       expect(img.localPath, '/no/existe.png');
     });
 
-    test('bytes inválidos lanzan FormatException', () async {
+    test('Invalid bytes launch FormatException', () async {
       expect(
         () => InklusFormat.importBytes(
           Uint8List.fromList([1, 2, 3, 4]),
@@ -112,7 +112,7 @@ void main() {
       );
     });
 
-    // --- A12: Tests de Note ---
+    // --- A12: Note Tests ---
 
     test('exportNoteBytes/importNoteBytes roundtrip preserva contenido', () async {
       final page = Page.blank(name: 'Nota P1');
@@ -155,14 +155,14 @@ void main() {
       expect(restored.pages.first.strokes.length, 1);
       expect(restored.pages.first.strokes.first.tool, ToolType.calligraphy);
 
-      // Imagen se restaura a archivo local
+      // Image Returns to Local File
       final img = restored.pages.first.images.first;
       expect(img.localPath, isNot(contains('inklus://')));
       expect(File(img.localPath).existsSync(), isTrue);
     });
 
-    test('exportNoteBytes genera un .inklus válido para importBytes (compat)', () async {
-      // Un Note exportado debe poder importarse también con importBytes (Document)
+    test('exportNoteBytes generates an .inklus valid for importBytes (compat)', () async {
+      // Exported Note should be capable of being imported with importBytes (Document)
       final note = Note(
         id: 'note_compat',
         title: 'Compat',
@@ -174,14 +174,14 @@ void main() {
       final bytes = await InklusFormat.exportNoteBytes(note);
       final doc = await InklusFormat.importBytes(bytes, extractTo: extractDir);
 
-      // El Document importado tiene el mismo id y contenido
+      // The imported document has the same id and content
       expect(doc.id, 'note_compat');
       expect(doc.title, 'Compat');
       expect(doc.pages.length, 1);
     });
   });
 
-  test('una copia cifrada no se abre como .inklus: FormatException', () async {
+  test('an encrypted copy does not open as .inklus: FormatException', () async {
     final bytes = await InklusFormat.exportNoteBytes(Note.newBlank(title: 'x'));
     final encrypted = await BackupCrypto.encrypt(bytes, 'secreta');
     await expectLater(
@@ -190,7 +190,7 @@ void main() {
     );
   });
 
-  test('audio, marcadores y enlaces viajan en .inklus (nota y cuaderno)', () async {
+  test('audio, markers and links travel at .inklus (note and notebook)', () async {
     final audio = File('${tempDir.path}/rec_1.m4a')..writeAsBytesSync(List.filled(16, 3));
     final page = Page.blank()..bookmarked = true;
     page.links.add(const PageLink(Rect.fromLTWH(1, 2, 3, 4), 'p2'));

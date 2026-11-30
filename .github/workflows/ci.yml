@@ -10,12 +10,12 @@ on:
     branches: [main]
 
 env:
-  # Misma versión que exige pubspec.yaml (sdk ^3.13 → Flutter 3.47).
+  # The same version that requires pubspec.yaml (sdk ^ 3.13 → Flutter 3.47).
   FLUTTER_VERSION: '3.50.x'
 
 jobs:
-  # Falla si algún commit (o su historial) contiene claves, tokens o
-  # credenciales. Los client IDs de OAuth y las SHA-1 son públicos y no cuentan.
+  # Failed if some commit (or his or her history) contains keys, tokens or credentials. OAuth's
+  # client ids and SHA-1 are public and do not count.
   secret-scan:
     name: Scan for secrets
     runs-on: ubuntu-latest
@@ -96,8 +96,8 @@ jobs:
       - name: Build Linux (release)
         run: flutter build linux --release
 
-      # Flujos críticos de punta a punta (bienvenida → cuaderno → lápiz →
-      # guardado) sobre la app de escritorio, con pantalla virtual.
+      # Critical high and high-end flows (welcome → notebook → pencil → saved) onto the desktop app
+      # with virtual screen.
       - name: Integration tests (Linux + Xvfb)
         run: xvfb-run -a -s "-screen 0 1920x1080x24" flutter test integration_test -d linux
 
@@ -105,8 +105,8 @@ jobs:
     name: Publish signed release
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     concurrency: release-publication
-    # No depende de build-linux: su test de integración con Xvfb es sensible al
-    # entorno de CI y no debe impedir publicar la release.
+    # It does not depend on build-linux: its integration with Xvfb test is sensitive to the CI
+    # environment and should not prevent them from publishing the release.
     needs: [analyze-and-test, secret-scan]
     runs-on: ubuntu-latest
     permissions:
@@ -125,7 +125,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      # Secretos necesarios: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+      # Required secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
       # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
       - name: Prepare Android signing keystore
         env:
@@ -150,8 +150,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # El tag debe coincidir con la versión de pubspec.yaml, y las notas de
-      # la release son la sección de esa versión en CHANGELOG.md.
+      # The tag should coincide with the version of pubspec.yamland the release notes are the
+      # section of that version at CHANGELOG.md.
       - name: Resolve release version
         id: version
         run: |
@@ -182,33 +182,33 @@ jobs:
           cat >> release_notes.md <<'NOTES'
 
           ---
-          ## Descargas / Downloads
+          ## Downloads
 
-          | Plataforma / Platform | Archivo / File |
+          | Platform | File |
           |---|---|
-          | Android: si dudas, usa este (32+64 bits) / If unsure, use this one (32+64-bit, works everywhere) | `app-release.apk` |
-          | Android (casi todas las tablets y teléfonos) / Android (almost all tablets and phones) | `app-arm64-v8a-release.apk` |
-          | Android ligero: ~17 MB menos, sin reconocimiento de escritura / Lite: ~17 MB smaller, no handwriting recognition | `inklus-lite-arm64-v8a.apk` |
-          | Android antiguos de 32 bits / Old 32-bit Android | `app-armeabi-v7a-release.apk` |
-          | Android x86_64 / emuladores / emulators | `app-x86_64-release.apk` |
+          | Android (ARM, 32-bit and 64-bit) | `app-release.apk` |
+          | Android (64-bit ARM) | `app-arm64-v8a-release.apk` |
+          | Android Lite (64-bit ARM, no handwriting recognition) | `inklus-lite-arm64-v8a.apk` |
+          | Android (32-bit ARM) | `app-armeabi-v7a-release.apk` |
+          | Android (x86_64 emulators) | `app-x86_64-release.apk` |
           | Linux (portable) | `Inklus-x86_64.AppImage` |
-          | Linux Debian/Ubuntu | `inklus_<versión>_amd64.deb` (`sudo apt install ./inklus_*.deb`) |
-          | Linux (carpeta / folder) | `inklus-linux-x64.tar.gz` |
+          | Linux Debian/Ubuntu | `inklus_<version>_amd64.deb` (`sudo apt install ./inklus_*.deb`) |
+          | Linux (archive) | `inklus-linux-x64.tar.gz` |
 
-          **Android:** abre el APK; Android pedirá permiso para instalar apps de origen desconocido. Se instala encima de la versión anterior sin perder las notas. / Open the APK; Android will ask permission to install from unknown sources. It installs over the previous version without losing your notes.
+          **Android:** Open the APK and follow Android’s installation prompts. In-place updates require the same signing key.
           **Linux:** `chmod +x Inklus-x86_64.AppImage && ./Inklus-x86_64.AppImage`.
           NOTES
 
       - name: Build APK + AAB (release)
         run: |
-          # Variante ligera (sin reconocimiento de escritura, ~17 MB menos). Se
-          # construye la primera y se renombra: todas las demás escriben app-release.apk.
+          # Light variant (without write recognition, ~ 17 MB less). First one built and renombed:
+          # all other write app-release.apk.
           flutter build apk --release --target-platform android-arm64 --dart-define=INKLUS_LITE=true
           mkdir -p dist && mv build/app/outputs/flutter-apk/app-release.apk dist/inklus-lite-arm64-v8a.apk
           flutter build apk --release --split-per-abi
           cp build/app/outputs/flutter-apk/app-{armeabi-v7a,arm64-v8a,x86_64}-release.apk dist/
-          # Universal 32+64 bits: para móviles con userland de 32 bits sobre CPU arm64
-          # (el APK arm64 se rechaza con "app ya no disponible para esta versión de Android")
+          # Universal 32 + 64 bits: for mobile with 32-bit userland over CPU arm64 (the APK arm64 is
+          # rejected with "app no longer available for this Android version")
           flutter build apk --release --target-platform android-arm,android-arm64
           cp build/app/outputs/flutter-apk/app-release.apk dist/
           flutter build appbundle --release
@@ -219,7 +219,7 @@ jobs:
           BUNDLE=build/linux/x64/release/bundle
           tar -C "$BUNDLE" -czf inklus-linux-x64.tar.gz .
           linux/packaging/build_appimage.sh
-          # El .deb es opcional: si falla, que no bloquee el resto de la release.
+          # .deb is optional: if you miss, do not block the rest of the release.
           linux/packaging/build_deb.sh || echo "::warning::Could not build the Debian package"
 
       - uses: softprops/action-gh-release@v3

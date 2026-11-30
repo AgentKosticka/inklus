@@ -9,8 +9,8 @@ import 'theme/tokens.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/page_scaffold.dart';
 
-/// Pantalla de papelera: muestra los cuadernos eliminados y permite
-/// recuperarlos o eliminarlos definitivamente.
+/// Staple display: displays the deleted notebooks and allows them to be retrieved or definitively
+/// deleted.
 class TrashScreen extends StatefulWidget {
   final StorageService storage;
 
@@ -163,8 +163,8 @@ class _TrashScreenState extends State<TrashScreen> {
   }
 }
 
-/// Miniatura simple en la papelera (sin renderizar la página): el color de
-/// portada del cuaderno si lo tiene.
+/// Simple miniature in the bin (without rendering the page): cover color of the notebook if you
+/// have.
 class _TrashThumb extends StatelessWidget {
   final TrashEntry meta;
 

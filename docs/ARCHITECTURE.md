@@ -1,210 +1,147 @@
-# 🏗️ Arquitectura de Inklus
+# Inklus architecture
 
-Guía técnica para quien vaya a contribuir. Inklus es una app de escritura a mano para tablets con stylus (tipo GoodNotes), **Flutter 3.50 / Dart 3.13**, Material 3, UI y comentarios en **español**. Targets: **Android** (principal) + **Linux desktop** (desarrollo).
+Inklus is a Flutter handwriting notebook for Android tablets and Linux desktops. It uses Flutter 3.50, Dart 3.13 or later, and Material 3. Use the English catalog for new messages.
 
-> Cómo contribuir: [`CONTRIBUTING.md`](../CONTRIBUTING.md) · Sistema de diseño: [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) · Traducir: [`TRANSLATING.md`](TRANSLATING.md) · Publicar versiones: [`RELEASING.md`](RELEASING.md) · Próximos pasos: [`ROADMAP.md`](../ROADMAP.md)
+## Development commands
 
-## Comandos
-
-```bash
+```sh
 flutter pub get
-flutter analyze            # debe quedar en 0 issues
-flutter test               # test/*.dart: modelos, storage, backup, cifrado, lienzo, historial, l10n
-flutter test integration_test -d linux   # flujos de punta a punta (también en CI con xvfb)
-flutter gen-l10n           # tras editar lib/l10n/*.arb (también lo hace pub get/build)
-flutter run -d linux       # desarrollo en escritorio
-flutter run                # tablet Android conectada
-flutter build apk --debug  # APK → build/app/outputs/flutter-apk/
-dart run flutter_launcher_icons   # regenerar iconos desde assets/icon/
+flutter analyze
+flutter test
+flutter test integration_test -d linux
+flutter gen-l10n
+flutter run -d linux
+flutter build apk --debug
+dart run flutter_launcher_icons
 ```
 
-## Arquitectura (lib/)
+## Source map
 
-```
-models/      Notebook → Note → Page → Stroke/ImageItem/TextItem; PageTemplate, Layer,
-             id.dart (newId: reloj+contador+aleatorio). Document = SOLO legacy/migración.
-             Stroke es INMUTABLE: editar = crear otra instancia (copyWith/translated);
-             cachea pointBounds/paintBounds y guarda thinning/smoothing/streamline (null = defaults)
-             Page.bookmarked; TextItem con formato (bold/italic/underline/align/fontFamily)
-logic/
-  canvas_controller.dart   ★ Estado central ChangeNotifier (+ `part`: canvas_view = zoom/pan y
-                             desplazamiento continuo, canvas_selection = lazo/portapapeles/transformar,
-                             canvas_layers = capas; mixins sobre `_CanvasCore`, que declara lo compartido):
-                             herramienta/color/tamaño, vista,
-                             trazo activo, deshacer, páginas (+marcadores), guardado, capas,
-                             selección del lazo (trazos + imágenes + textos), figuras
-                             (ShapeMode: off/hold/always), láser, regla, borrador (EraserMode)
-  pen_presets.dart         plumas favoritas (3 + resaltador) con color/grosor propios, persistentes
-  palm_rejection.dart      política pura de rechazo de palma (lápiz apoyado/cerca, hover, contacto)
-  ruler.dart               geometría pura de regla/transportador (tamaño fijo en pantalla, imán)
-  stroke_engine.dart       perfect_freehand: polígono/Path por trazo cacheados con Expando
-  eraser.dart              borrado parcial: parte el trazo en fragmentos (conserva orden)
-  undo_stack.dart          CanvasAction (+ strokeDiff con índices) y applyOrderedSwap (z-order)
-  lasso.dart / bucket_fill.dart / shape_detector.dart / snap_guides.dart  geometría pura
-services/
-  storage_service.dart     ★ índice v2 + notebooks/ + notes/; escrituras atómicas, cola del
-                             índice, recuperación de índice corrupto, backup completo, favoritos
-  app_paths.dart           ★ ÚNICA fuente de `<appSupport>/inklus` y subcarpetas (rootOverride en tests)
-  error_log.dart           registro LOCAL de errores (main.dart lo alimenta; Configuración lo comparte)
-  file_utils.dart          writeAtomic, writeJsonAtomic (isolate para notas grandes), safeJoin/
-                             safeFileName, decodeJsonAsync, SerialQueue
-  backup_crypto.dart       AES-256-GCM + PBKDF2 en isolate
-  search_service.dart      índice de búsqueda v2 por nota (título, texto tecleado, escritura
-                             reconocida); sin acentos; SearchService.instance compartido
-  version_history_service.dart  historial local: versions/<noteId>/<ms>.json.gz (máx. 20)
-  marketplace/             ★ marketplace_models.dart + marketplace_service.dart: catálogo por CDN
-                             (caché y catálogo incluido sin red), instalación con sha256,
-                             plantillas/paletas/stickers instalados
-  image_service.dart       copia archivos a la app + BoundedImageCache (LRU); el lienzo decodifica
-                             a ≤ kCanvasImageMaxSide (2560 px); exportar usa imagesForExport
-  export_service.dart      PNG/PDF/PPTX/SVG fuera de pantalla (reusa paintWorld)
-  inklus_format.dart       ★ formato .inklus (ZIP autocontenido)
-  drive_sync_service.dart  ★ Google Drive offline-first (drive.file)
-  pdf_import_service.dart  importPages: una página de la nota por página del PDF
-  import_service.dart      importación única: detecta por CONTENIDO .inklus v1/v2 o respaldo
-                             completo (acepta .inklus.zip renombrados por Android)
-  template_library_service.dart  "Mis plantillas" (imágenes propias)
-  audio_service.dart       grabar/reproducir audio de notas (singleton; AAC en Android, WAV en Linux);
-                             archivos en AppPaths.audio(noteId), rutas absolutas en Note.recordings
-  update_service.dart      aviso de nueva release de GitHub (1/día, apagable; INKLUS_NO_UPDATE_CHECK
-                             lo quita en builds de tienda); solo enlaces de github.com
-ui/
-  theme/                   ★ app_theme.dart (ThemeData claro/oscuro), inklus_colors.dart
-                             (ThemeExtension + context.inklus/colors/text/isDark), tokens.dart
-                             (Spacing, Radii, Motion, Sizes, Breakpoints)
-  editor/                  editor_toolbar (barra única), tool_popovers (pluma/borrador/color),
-                             version_history_sheet (copias locales + revisiones de Drive),
-                             anchored_popover, selection_bar, pages_panel, editor_shortcuts,
-                             tool_visuals (icono+nombre por herramienta)
-  notebook_library.dart    inicio: navegación lateral (Todos/Recientes/Favoritos/Carpetas/
-                             Marketplace), búsqueda (+ en contenido), cuadrícula/lista
-  marketplace_screen.dart  explorar / instalar paquetes
-  home_screen.dart         editor: EditorToolbar + lienzo + SelectionBar + PagesPanel + zoom/páginas
-  canvas/                  drawing_canvas (entrada), world_painter (pintado compartido con export),
-                             canvas_overlays (regla, lupa)
-  widgets/                 controller_selector, dialogs (showTextPrompt, showConfirmDialog, runWithLoading),
-                             search_sheet, custom_color_dialog, text_edit_overlay, inklus_logo,
-                             page_scaffold (InklusPage, PageHeader, SectionCard, SettingsTile,
-                             EmptyState, SheetHeader: base de las pantallas secundarias)…
-l10n/ (lib/l10n)           ARB (app_es = fuente, app_en) → AppLocalizations; `context.l10n.clave`.
-                             Texto nuevo → a los ARB (test/l10n_test.dart exige paridad). La app sigue el idioma
-                             del sistema (`kAppLocale` solo para capturas/tests). Errores visibles: lanzar
-                             `AppError(código)` y mostrar con `userError(l10n, e)`; servicios nunca devuelven texto
-                             de UI (usar enums/`message(l10n)`). Tras `await`, en un State usar `_l10n`.
-integration_test/          flujos de punta a punta (`flutter test integration_test -d linux|tablet`)
-docs/                      privacy.md (política, enlazada en la app), testing.md (guion en dispositivo)
-tool/screenshots/          capturas de la UI real sin dispositivo (fuera de la suite de tests)
-tool/stress/               genera build/inklus_stress.inklus (5.100 trazos + 10 fotos) para perfilar
-marketplace/               plantilla del repo inklus-marketplace (validador + CI + ejemplos)
-```
+| Location | Responsibility |
+| --- | --- |
+| `lib/models/` | Notebooks, notes, pages, layers, ink, text, images, templates, geometry, and legacy documents. |
+| `lib/logic/canvas_controller.dart` | Editor state and gestures, per-page undo, page navigation, selection, layers, and saving. |
+| `lib/logic/` | Stroke rendering, shape detection, point snapping, palm rejection, ruler geometry, erasing, and pen presets. |
+| `lib/services/storage_service.dart` | Notebook and note files, serialized index updates, atomic writes, trash, and recovery. |
+| `lib/services/` | Import and export, encrypted backups, search, reminders, OCR, Google Drive, audio, and version history. |
+| `lib/services/marketplace/` | Bundled and remote catalogs, pack installation, and file integrity checks. |
+| `lib/ui/canvas/` | Canvas input, painting, live overlays, and geometric construction tools. |
+| `lib/ui/editor/` | Toolbars, tool settings, selection controls, page navigation, and audio controls. |
+| `lib/ui/notebook_library.dart` | Library navigation, search, folders, favorites, grid and list views. |
+| `lib/ui/home_screen.dart` | Notebook editor and its toolbar, canvas, selection bar, and pages panel. |
+| `lib/l10n/` | Message catalogs and generated localization classes. |
+| `tool/screenshots/`, `tool/stress/` | UI captures and notebooks for performance testing. |
+| `marketplace/` | Pack sources, validator, and catalog build workflow. |
 
-## 🎨 Reglas de interfaz
+See the [design system](DESIGN_SYSTEM.md), [translation guide](TRANSLATING.md), [release guide](RELEASING.md), and [roadmap](../ROADMAP.md).
 
-Resumen en [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
+## Interface rules
 
-## ★ Flujos críticos (no romper sin tests)
+Summary [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
 
-### 1. Stylus y rechazo de palma — `drawing_canvas.dart` + `logic/palm_rejection.dart`
-- Un `Listener` **crudo** recibe TODOS los eventos (no participa en la gesture arena), incluido `onPointerHover` (el hover del lápiz marca "lápiz cerca").
-- `PalmRejection` (pura, testeada): un toque se descarta si hay lápiz apoyado, flotando cerca, levantado hace <400 ms, o si `radiusMajor` es grande. El hover **solo** bloquea si el dedo puede editar (dibujo con dedo, selección o texto) o con `strictPalmRejection`; en solo lápiz el dedo navega aunque el lápiz flote (#11: TCL T-Pen envía hover desde lejos y sin pausa). Al apoyar el lápiz, `_rejectPalmInProgress()` cancela el trazo/pan que estuviera haciendo un dedo.
-- El estado del lápiz se actualiza **al principio** de `_onPointerUp/_onPointerCancel` (antes de cualquier `return`): si no, se quedaba "apoyado" para siempre.
-- `invertedStylus` o `kSecondaryStylusButton` (botón del S-Pen) = borrador para ese trazo. **No** hay atajos destructivos con el lápiz.
-- `controller.onStylusDetected()`: la primera vez pasa a *solo lápiz* (`fingerDrawingEnabled=false`, persistido); entonces **un dedo desplaza** la página (`_oneFingerPans`) y dos dedos hacen zoom. El zoom es incremental (sin saltos al entrar/salir dedos).
-- Regla (`logic/ruler.dart`): tamaño fijo en pantalla; un dedo sobre ella la arrastra y un segundo dedo la rota (`_rulerPointers`); el trazo se engancha a un borde solo si **empieza** a <26 px de él (`RulerGeometry.snapFor/project`).
-- Hoja fija: `_setView` acota el pan con `clampToWorldRect` (la hoja —y sus vecinas apiladas— no se
-  pierden de vista); lienzo infinito sin límite.
-- **Desplazamiento continuo** (`continuousScroll`, pref persistente): las hojas fijas se apilan
-  (`_neighbor(±1)`, separación `pageGap`); `CanvasPainter.neighbors` las pinta (solo la primera hoja
-  pinta el escritorio: `paintWorld(paintDesk:)`). Cuando el centro de la vista entra en una vecina,
-  `_enterNeighborPage` la hace actual desplazando `translate` lo mismo (sin salto); `beginStroke`
-  adopta la vecina si el trazo empieza en ella. El deshacer es **por página** (`_undoStacks[page.id]`).
-- Conversión: `world = (local - translate) / scale` (métodos `viewportToWorld`/`worldToViewport` del controlador). La hoja fija está **centrada en el origen** del mundo (`fitView`, `paintWorld`, exportación y regla lo asumen).
+## Critical editor workflows
 
-### 2. Capas de pintado — `drawing_canvas.dart` (CanvasPainter / ActiveLayerPainter)
-- **Capa confirmada** (plantilla+imágenes+trazos) dentro de `RepaintBoundary`. Su `shouldRepaint` compara `contentVersion` (se incrementa en `_touch()`) + `scale`/`translate`/`sheetSize`/`imageCache`: si solo cambia el trazo activo, NO repinta (ahí está la optimización).
-- **Pan/zoom por composición**: mientras `_viewGesture` (pan/zoom) está activo, `CanvasPainter` dibuja una `ViewSnapshot` (`toImageSync` de la vista al empezar) transformada y pinta en vivo solo las franjas destapadas (`uncoveredStrips`); la vuelve a tomar si cambia el contenido o el zoom varía ×1,6, y la libera al soltar (repintado nítido). Cualquier otro gesto que mueva la vista de forma continua debe activar `_transforming`.
-- **Capa activa** (trazo en curso, cursor borrador, selección) encima, `shouldRepaint => true` siempre. El trazo en curso usa una lista de puntos mutable (añadir = O(1)); al soltar se congela (`List.unmodifiable`).
-- `page` se muta en sitio (nunca se reemplaza la instancia), por eso el versionado es por contador, no por identidad. `_touch()` = cambio real (repinta + agenda guardado); `_touchLive()` = arrastre en vivo (solo repinta; se guarda en el commit).
-- `paintWorld` hace **culling** con `stroke.paintBounds` y aplica opacidad de capa con un `saveLayer` por tramo de capa (`_LayerPainter`). La caché de imágenes expone `version` para que `CanvasPainter` repinte al terminar de decodificar.
-- El editor NO reconstruye la pantalla en cada punto: `ControllerSelector` + notificadores granulares (`toolContextNotifier`/`bottomBarContextNotifier`, que `notifyListeners()` dispara solo si cambió lo que muestran).
+### 1. Stylus and palm rejection `drawing_canvas.dart` + `logic/palm_rejection.dart`
+- A `Listener` ** raw ** receives ALL events (does not participate in the management sand), including `onPointerHover` (the pint's pint sign "pint close").
+- `PalmRejection` (pure, tested): a touch is ruled out if there's a stick, floating close, up about < 400 ms, or if `radiusMajor` The lover ** only ** blocks if the finger can edit (finger drawing, selection or text) or with `strictPalmRejection`The finger sails with a single pencil but the pencil goes up (# 11: TCL T-Pen sends a lover from far and without pause). `_rejectPalmInProgress()` Cancel the sign / bread that's fingering.
+- The status of the pencil is updated ** at the beginning ** of `_onPointerUp/_onPointerCancel` (before any `return`): otherwise, she remained "supported" forever.
+- `invertedStylus` or `kSecondaryStylusButton` (S-Pen button) = draft for that figure. ** No ** there are destructive shortcuts with the pencil.
+- `controller.onStylusDetected()`: first time goes to * just pencil * (`fingerDrawingEnabled=false`, persisting); then ** a finger moves ** the page (`_oneFingerPans`) and two fingers do zoom. The zoom is incremental (with no leaping as fingers come in and out).
+- Rule (`logic/ruler.dart`): a fixed size on screen, a finger onto it drags and a second finger broken (`_rulerPointers`) and the strap's attached to an edge only if ** starts ** at < 26 px from it (`RulerGeometry.snapFor/project`).
+- Fixed sheet: `_setView` clamp with `clampToWorldRect` (The leaf and its neighbours stacked)
+  lose sight) and an infinite canvas with no limit.
+- **Continuous displacement ** (`continuousScroll`, persistent): the fixed leaves are stacked
+  (`_neighbor(±1)`, separation `pageGap`); `CanvasPainter.neighbors` pines (only first sheet)
+  pics the desk: `paintWorld(paintDesk:)`). When the centre of the sight enters a neighbor,
+  `_enterNeighborPage` and makes them currently moving `translate` same (without a leap) `beginStroke`
+  takes the neighbor if the sign starts with her. Undo is ** by page ** (`_undoStacks[page.id]`).
+- Conversion: `world = (local - translate) / scale` (methods `viewportToWorld`/`worldToViewport` The fixed sheet is ** focused on the origin ** of the world (`fitView`, `paintWorld`and rule).
 
-### 3. Deshacer/rehacer — `undo_stack.dart` + `canvas_controller._applyAction`
-- Cada operación empuja un `CanvasAction` con `strokesAdded/Removed` + `imagesAdded/Removed` + `textItemsAdded/Removed`. `_applyAction` usa `applyOrderedSwap`: si un añadido tiene el mismo id que un quitado se reemplaza **en su posición**; si la acción trae `strokesRemovedAt/AddedAt` (borrador, eliminar selección → `CanvasAction.strokeDiff`) se reinserta por índice. Nunca `addAll` al final (cambiaría el z-order). Imágenes: `updateImageLive` durante el arrastre (sin acción) y `commitImageChange(before, after)` al soltar (una sola acción).
-- Al crear trazos derivados usar SIEMPRE `copyWith`/`translated` (conservan capa, figura, relleno y ajustes); `Stroke(...)` a mano pierde atributos.
+### 2. Canvas paint layers `drawing_canvas.dart` (CanvasPainter / ActiveLayerPainter)
+- **Reconfirmed cape ** (template + images + strokes) inside `RepaintBoundary`His. `shouldRepaint` Comparison `contentVersion` (increased) `_touch()`) + `scale`/`translate`/`sheetSize`/`imageCache`: if you only change the active figure, Do NOT recite (there's optimization).
+- **Bread / zoom by composition **: while `_viewGesture` (bread / zoom) is active, `CanvasPainter` draw a `ViewSnapshot` (`toImageSync` from the viewing at first) transformed and paints only the outpitted fringes (`uncoveredStrips`) and re-takes it if the content changes or the zoom varies by × 1.6 and free it as it drops (clear repainted). Any other gesture that moves the view continuously should be activated `_transforming`.
+- **Active cape ** (currently in progress, draft cursor, selection) above `shouldRepaint => true` The current figure uses a list of mutable points (add = O (1)) and as you drop them, it freezes (`List.unmodifiable`).
+- `page` It moves into place (the instance never replaced), so the versioner's by an accountant, and not an identity. `_touch()` = actual change (recapes + saved agenda) `_touchLive()` = live drag (only reprints and keeps in the commit).
+- `paintWorld` does ** culling ** with `stroke.paintBounds` and applying layer opacity with a `saveLayer` by phase (`_LayerPainter`). The cache of images exposes `version` so that `CanvasPainter` Repint after complete decode.
+- The editor does NOT rebuild the screen at every point: `ControllerSelector` + granular (`toolContextNotifier`/`bottomBarContextNotifier`That's what I'm talking about. `notifyListeners()` and only if they have been shown).
 
-### 4. Exportación — `export_service.dart`
-- `paintWorld` (en `world_painter.dart`) pinta plantilla+imágenes+trazos en un rect dado; el lienzo la llama con el rect visible transformado y la exportación con el rect del contenido → lo que ves = lo que exportas.
-- `renderPagePng` DEBE hacer `canvas.translate(-bounds.left, -bounds.top)`: los límites empiezan en negativo (hoja centrada). Hay test de regresión (`test/export_test.dart`).
-- `paintWorld(viewScale:)`: grosor de líneas de plantilla constante en pantalla y nivel de detalle (`_lodSpacing`) para patrones infinitos al alejar el zoom.
+### 3. Undo / Redo `undo_stack.dart` + `canvas_controller._applyAction`
+- Each operation pushes a `CanvasAction` with `strokesAdded/Removed` + `imagesAdded/Removed` + `textItemsAdded/Removed`. `_applyAction` use `applyOrderedSwap`:: if an added has the same id that a remove will be replaced ** in its position ** and if the action brings `strokesRemovedAt/AddedAt` (draft, remove selection → `CanvasAction.strokeDiff`) Reinserted by index. `addAll` at the end (change the z-order). Images: `updateImageLive` during trawling (without action) and `commitImageChange(before, after)` as they have been released (a single action).
+- When creating derivative strokes use ALSO `copyWith`/`translated` (retain cape, figure, pilling and adjustments) `Stroke(...)` He's a man with his own bad and bad.
 
-### 5. Editor, plumas y selección
-- `EditorToolbar`: tocar una herramienta la activa; tocarla **otra vez** abre su popover.
-- `PenPresetsController.activate()` aplica pluma (con guarda `_applying` para no copiar el color de la
-  anterior); `HomeScreen` escucha `bottomBarContextNotifier` y llama a `syncFrom` para guardar cambios.
-- Lazo: trazos por instancia, imágenes y textos **por id**; mover/escalar/rotar guardan instantánea al
-  primer frame y `commitMoveStrokes`/`commitTransformSelection` empujan una única acción con los tres
-  tipos (los textos no rotan: solo se mueven). Copiar/pegar/duplicar: los tres tipos. Color y grosor:
-  solo trazos. Las asas salen de `selectionHandles` (misma fuente para pintar y detectar).
-- Papelera (`StorageService.loadTrash` → `TrashEntry`): cuadernos (sus notas van en `noteIds`, no
+### 4. Exportation `export_service.dart`
+- `paintWorld` (g) `world_painter.dart`) paints template and images and strokes into a given rect and the canvas calls with the transformed rect and export with the rect of the contents → what you see = what you export.
+- `renderPagePng` I have to do `canvas.translate(-bounds.left, -bounds.top)`: boundaries start at negative (focused sheet).`test/export_test.dart`).
+- `paintWorld(viewScale:)`: constant template line thickness at display and level of detail (`_lodSpacing`) for infinite patterns as you get away from the zoom.
+
+### 5. Editor, pens and selection
+- `EditorToolbar`: play a tool and play it ** again ** open its pound.
+- `PenPresetsController.activate()` apply pen (with storage `_applying` to avoid copying the color of
+  previous); `HomeScreen` Listen `bottomBarContextNotifier` and call `syncFrom` to save changes.
+- Lace: strokes by instance, images and text ** by id ** and move / scale / rotate keep instant at
+  first frame and `commitMoveStrokes`/`commitTransformSelection` push a single action with the three
+  (text doesn't rotate: only move). Copy / paste / double: all three types. Color and thickness:
+  Just strokes. `selectionHandles` (same source for painting and detection).
+- Paper (`StorageService.loadTrash` → `TrashEntry`): notebooks (his notes go in `noteIds`No.
   sueltas), notas sueltas (marca `_trash.notebookId` → vuelven a su cuaderno) y legacy; `_trash.deletedAt`
-  (o la fecha del archivo) y purga automática a los 30 días.
+  (or date of file) and purge automatic 30 days.
 
-### 5b. Texto enriquecido (cajas de texto)
-- `TextItem.runs` (`TextRun` en `models/text_item.dart`): formato por tramos `[start,end)` sobre el de la caja; `applyRunStyle`/`adjustRunsForEdit` son puras (testeadas). `models/text_layout.dart` = **única fuente** de estilo/altura (`textItemStyle`, `buildTextItemSpan`, `measureTextItemHeight`): lienzo, exportación y editor la comparten. Fuentes empaquetadas en `assets/fonts` (OFL en `third_party_licenses/`).
-- `TextEditOverlay` es **hermano** (no hijo) del `Listener` del lienzo en `DrawingCanvas`: si se hace hijo, tocar su barra llega a la página (bug original). Es un `TextField` real con `RichTextController` (reajusta tramos en cada cambio de texto); la barra actúa sobre la selección (o toda la caja sin selección) y vive en `TextFieldTapRegion` + `ExcludeFocus`. Borde superior fijo mientras se teclea (`_topWorld`).
-- Deshacer: `addTextItem` no empuja acción; `commitEditingText()` (idempotente) empuja UNA (añadir/reemplazar/quitar). Con la herramienta texto, tocar una caja existente la edita (`textItemAt`).
-- Figuras: el resaltador solo endereza rectas (`ShapeDetector.detect(lineOnly:)`, tolerancia mayor); toda recta casi horizontal/vertical se ajusta al eje (±4°, resaltador ±8°).
+### 5b. Rich text boxes
+- `TextItem.runs` (`TextRun` in `models/text_item.dart`): by instalment `[start,end)` about that of the box, `applyRunStyle`/`adjustRunsForEdit` are pura (tested). `models/text_layout.dart` = ** unique source ** of style / height (`textItemStyle`, `buildTextItemSpan`, `measureTextItemHeight`): canvas, export and editor share. `assets/fonts` (OFL) `third_party_licenses/`).
+- `TextEditOverlay` ** brother ** (no son) of `Listener` of the canvas `DrawingCanvas`: if you become a child, touch your bar gets to the original bug. `TextField` with `RichTextController` (Refixes sections at each text change) and the bar acts on selection (or the whole box without selection) and lives with `TextFieldTapRegion` + `ExcludeFocus`. Fixed top strap while typing (`_topWorld`).
+- Undo: `addTextItem` Do not push action. `commitEditingText()` (idempowerful) push A (add / replace / remove). with text tool, touch an existing box the edit (`textItemAt`).
+- Figures: the only straight and straight (`ShapeDetector.detect(lineOnly:)`, greater tolerance), every nearly horizontal / vertical line conforms to the axis (± 4 °, highlight ± 8 °).
 
-### 6. Marketplace y búsqueda
-- `MarketplaceService.validatePack` = reglas de `marketplace/bin/build_catalog.dart` (mantener iguales).
-- Instalar: descargar → comprobar tamaño y sha256 → `writeAtomic`; si algo falla se borra el paquete.
-- `SearchService.indexNote` al abrir/salir de una nota; la escritura reconocida (OCR, "Indexar
-  escritura", "Convertir a texto") se guarda con `setHandwriting` y se conserva al reindexar.
+### 6. Marketplace and search
+- `MarketplaceService.validatePack` = rules of `marketplace/bin/build_catalog.dart` (keep them).
+- Install: download → check size and sham56 → `writeAtomic`If something goes wrong, the package will be deleted.
+- `SearchService.indexNote` as they open and leave a note and have been recognised (OCR, "Indexate
+  write, "" Convert to text ") is saved with `setHandwriting` and remains at regresdexing.
 
-### 7. Sincronización — `drive_sync_service.dart` (Google Drive, offline-first)
-- **Singleton** `DriveSyncService.instance` (`ChangeNotifier`): la sesión se comparte entre biblioteca y editor; el ☁️ escucha con `Listenable.merge([controller, service])`.
-- `signIn()`: `GoogleSignIn.instance.authenticate(scopeHint: [drive.file])`. El **access token NO viene en `authentication`** (v7 solo trae idToken): se pide con `account.authorizationClient.authorizeScopes([drive.file])` (interactivo) o `authorizationForScopes` (silencioso, puede devolver null).
-- Toda llamada a `GoogleSignIn.instance` va precedida de `await _ensureInitialized()` (`initialize(serverClientId:)` una sola vez; reintentable si falla).
-- `restoreSession()` (silenciosa, One Tap) se llama al arrancar en `NotebookLibraryScreen`.
-- `restoreLibrary(storage)` (Configuración → "Restaurar desde Drive"): last-write-wins por nota; las que no existen en local van a un cuaderno nuevo "Recuperado de Drive". `_BearerClient` aplica timeout de 60 s.
-- Backup: `Inklus/<Cuaderno>/<Nota>.inklus` en Drive (carpeta por cuaderno y archivo por nota, ambos identificados por `appProperties` `notebookId`/`noteId`, no por nombre: renombrar solo renombra; las copias antiguas `<id>.inklus` de la raíz se localizan y se recolocan al subir). `restoreLibrary` devuelve cada nota a su cuaderno según la carpeta. Estado ☁️ por nota **y** por cuaderno. `lastSignInIssue` guarda el detalle cuando Android informa "cancelado" (suele ser SHA-1 sin registrar) y la UI lo muestra. Upsert, no duplica en el formato propio `InklusFormat` (documento + **imágenes embebidas** → el backup es autocontenido). Restore: lista la carpeta, importa cada `.inklus` (extrae imágenes a `<appSupport>/inklus/restored/<id>/`) y elige la más reciente por `updatedAt`. `googleapis` 16 (`drive/v3.dart`): `files.create/update` con `uploadMedia: commons.Media`; descarga con GET `alt=media` vía `_BearerClient` (http).
-- Backup automático = silencioso (si el scope no está autorizado se omite, el local ya protege); 'Subir ahora' usa `promptForConsent: true` (puede mostrar consentimiento).
-- La UI se entera vía `controller.onRemoteSync` (callback en cada guardado local; `HomeScreen` lo agrupa: máx. una subida cada 20 s + al salir) y `controller.replaceNote(note)` tras restaurar.
-- Salir del editor: `_goBack()`/`PopScope` hacen `await controller.flush()` antes del `pop` (la biblioteca lee el índice ya actualizado); `HomeScreen.dispose` hace `controller.dispose()`.
-- Exportación (menú ⋮ del editor): página PNG/PDF, **cuaderno PDF** (`renderNotebookPdf`) y **copia .inklus** (`InklusFormat.exportBytes` → `FilePicker.saveFile`).
+### 7. sync `drive_sync_service.dart` (Google Drive, offlinesfirst)
+- **Singleton ** `DriveSyncService.instance` (`ChangeNotifier`): the session is shared between library and editor and the pic) listen with `Listenable.merge([controller, service])`.
+- `signIn()`: `GoogleSignIn.instance.authenticate(scopeHint: [drive.file])`The ** access token does NOT come at `authentication`** (v7 only brings idToken): requested with `account.authorizationClient.authorizeScopes([drive.file])` (interactive) or `authorizationForScopes` (silent, can come back null).
+- Any call to `GoogleSignIn.instance` been `await _ensureInitialized()` (`initialize(serverClientId:)` once only and retiring if it fails).
+- `restoreSession()` (silent, One Tap) is called as they start up `NotebookLibraryScreen`.
+- `restoreLibrary(storage)` (Setup → "Rewind from Drive"): last-write-wins per note, those that do not exist at local level go to a new "Drive Recovery" notebook. `_BearerClient` 60 r timeout
+- Backup: `Inklus/<Cuaderno>/<Nota>.inklus` at Drive (folder per notebook and file per note, both identified by `appProperties` `notebookId`/`noteId`, and by name: rename only renombra, old copies `<id>.inklus` from the root are found and re-placed as they come up). `restoreLibrary` returns every note to his notebook as per his folder. `lastSignInIssue` keeps the details when Android reports "cancelled" (usually SHA-1 without registration) and the IU shows them. Upsert does not double in its own format `InklusFormat` (document + ** embodying images ** → backup is autocontained). Rewind: list folder, matter every `.inklus` (Expand images to `<appSupport>/inklus/restored/<id>/`) and select the most recent by `updatedAt`. `googleapis` 16 (`drive/v3.dart`): `files.create/update` with `uploadMedia: commons.Media`and with PET `alt=media` track `_BearerClient` (http).
+- Automatic Backup = silent (if the scope isn't authorized to be omitted, the place already protects); 'Up Now' uses `promptForConsent: true` (may show consent).
+- The IU's been found by `controller.onRemoteSync` (callback at each local storage place) `HomeScreen` It brings it together: max. an up every 20 s + as you leave) and `controller.replaceNote(note)` after we have restored.
+- Retiring from the editor: `_goBack()`/`PopScope` Do `await controller.flush()` before `pop` (library reads up to date) `HomeScreen.dispose` Do `controller.dispose()`.
+- Exportation (an editor's menu): PNG / PDF page, ** PDF notebook ** (`renderNotebookPdf`) and ** .inklus ** (`InklusFormat.exportBytes` → `FilePicker.saveFile`).
 
-## 🔐 Secretos
+## Secrets
 
-- Nunca leer/imprimir/escribir contraseñas de `android/key.properties`, ni `client_secret*.json`. Para huellas usar `keytool -list` pasando la contraseña por sustitución de comandos y filtrando solo `SHA1`.
-- Client IDs OAuth y SHA-1 son públicos. El Manifest fija `allowBackup=false` y `usesCleartextTraffic=false` (todo es https). La CI tiene el job `secret-scan` (gitleaks).
+- Never read / print / write passwords from `android/key.properties`or `client_secret*.json`. For prints use `keytool -list` passing the password by replacing commands and filtering only `SHA1`.
+- The client ids OAuth and SHA-1 are public. `allowBackup=false` and `usesCleartextTraffic=false` The CI has a job. `secret-scan` (Gitleaks).
 
-## 🚨 Gotchas de versiones (ya resueltas, no revertir)
+## Version-specific behavior
 
-- **file_picker 13**: API estática — `FilePicker.pickFiles()` → `List<PlatformFile>` (multi-selección por defecto; `allowMultiple`/`withData` ya no existen), `FilePicker.pickFile()` → `PlatformFile?`, `FilePicker.saveFile({fileName, bytes})` → `Uri?`. **No existe** `FilePicker.platform`.
-- **Flutter 3.50 / `material_ui`**: se importa `package:material_ui/material_ui.dart` (no `flutter/material.dart`). Delegados: **`kLocalizationsDelegates`** (`lib/l10n/l10n.dart`), nunca `AppLocalizations.localizationsDelegates` (gen-l10n genera los de `flutter_localizations`, que no sirven a `material_ui`: la app salía sin textos de Material). `l10n.yaml` silencia el aviso en el código generado. AGP ≥ 9.1.1.
-- **google_sign_in 7**: exige `GoogleSignIn.instance.initialize(serverClientId: <cliente web>)` **una vez y esperado** antes de cualquier otra llamada (si no: "serverClientId must be provided"). `GoogleSignIn.instance.authenticate({scopeHint})` / `attemptLightweightAuthentication()` (One Tap). `authentication` solo trae `idToken`; el access token se pide con `authorizationClient.authorizeScopes/authorizationForScopes`. `default_web_client_id` está **manualmente** en `android/app/src/main/res/values/strings.xml` (ya no lo genera google-services; no usar Firebase).
-- **googleapis 16 / `_discoveryapis_commons`**: `drive.DriveApi(client)` con `uploadMedia: commons.Media(Stream.value(bytes), len, contentType:)`; `files.update(File request, String fileId, ...)` (¡el request va primero!). googleapis_auth no exporta su `AuthenticatedClient` → usar `_BearerClient` propio sobre `http`.
-- **No Firebase**: la app no inicializa ni depende de Firebase (se eliminó). Si se reintroduce, `main.dart` debe llamar a `Firebase.initializeApp()` antes de tocar `FirebaseAuth.instance` (causa del crash al arrancar).
-- **perfect_freehand 2.5.2**: `getStroke(List<PointVector>, options:)` → `List<Offset>` (polígono). `StrokeOptions` tiene `size/thinning/smoothing/streamline/simulatePressure/start/end/isComplete` (sin `roughness`). En `stroke_engine.dart` se importa con `hide StrokePoint` (colisión con nuestro modelo).
+- **file_picker 13 **: Static API `FilePicker.pickFiles()` → `List<PlatformFile>` (multi- select by default) `allowMultiple`/`withData` ), `FilePicker.pickFile()` → `PlatformFile?`, `FilePicker.saveFile({fileName, bytes})` → `Uri?`♪ No ♪ `FilePicker.platform`.
+- **Flutter 3.50 / `material_ui`**: mattered `package:material_ui/material_ui.dart` (No `flutter/material.dart`). Delegates: **`kLocalizationsDelegates`** (`lib/l10n/l10n.dart`), never `AppLocalizations.localizationsDelegates` (gen-l10N generates those of `flutter_localizations`and they do not serve `material_ui`: the app was without text from Material). `l10n.yaml` Silves the notice in the code generated. AGP ≥ 9.1.1.
+- **google_sign_in 7 **: requires `GoogleSignIn.instance.initialize(serverClientId: <cliente web>)` ** once and after ** before any other call (if not: "serverClientId have to be provided "). `GoogleSignIn.instance.authenticate({scopeHint})` / `attemptLightweightAuthentication()` (One Tap). `authentication` Just get `idToken`and access token are requested with `authorizationClient.authorizeScopes/authorizationForScopes`. `default_web_client_id` is ** manually ** `android/app/src/main/res/values/strings.xml` (lt's no longer generated by Google-services and does not use Firebase).
+- **Googleapis 16 / `_discoveryapis_commons`**: `drive.DriveApi(client)` with `uploadMedia: commons.Media(Stream.value(bytes), len, contentType:)`; `files.update(File request, String fileId, ...)` (request goes first!) googleapis_auth does not export its `AuthenticatedClient` → use `_BearerClient` and its `http`.
+- **No Firebase **: The app does not initialise or depend on Firebase (it was deleted). If reintroduced, `main.dart` you have to call `Firebase.initializeApp()` before we play `FirebaseAuth.instance` (cause of crash at startup).
+- **perfect_freehand 2.5.2**: `getStroke(List<PointVector>, options:)` → `List<Offset>` (polygon). `StrokeOptions` has `size/thinning/smoothing/streamline/simulatePressure/start/end/isComplete` (without `roughness`). `stroke_engine.dart` care about `hide StrokePoint` (collision with our model).
 - **pdf 3.x**: `pw.Document`, `pw.Page(pageFormat: PdfPageFormat...)`, `pw.MemoryImage(pngBytes)`.
-- **Google Drive API** debe estar habilitada en el proyecto Google Cloud (`inklus`) y el scope `drive.file` en la pantalla de consentimiento OAuth; sin eso, sign-in da error `403 accessNotConfigured`.
-- `MaterialApp` de Flutter exporta `Page` (navigator): donde se importe nuestro `models/page.dart` junto a material, usar `hide Page`.
+- **Google Drive API ** should be enabled in the Google Cloud project (`inklus`) and scope `drive.file` on the OAuth consent screen and without that sign-in gives error `403 accessNotConfigured`.
+- `MaterialApp` Flutter export `Page` (navigation): where our `models/page.dart` with material, use `hide Page`.
 
-## Modelo de datos (JSON)
+## Data model (JSON)
 
-`Notebook{id,title,noteIds[],color,coverStyle,coverImagePath,tags}` → `Note{id,title,createdAt,updatedAt,pages[],recordings[{id,path,startedAt,durationMs}],flashcards[{id,page,front,back,due,iv,ease,reps}]}` → `Page{id,name,template,strokes[],images[],textItems[],layers[],bookmarked,links[{x,y,w,h,to}]}` → `Stroke{id,tool,color,size,points[{x,y,p}],fillColor,layer,shape,th,sm,sl,ts}` (`ts` = instante si se grababa audio; `tool: tape` = cinta, `shape: tapeOpen` destapada), (`Document` = formato legacy, solo migración), `ImageItem{id,path,x,y,w,h,rotation,layer}`, `TextItem{id,x,y,w,text,fontSize,color,layer}`, `PageTemplate{type,lineColor,spacing,imagePath,infiniteFill,customW,customH}`, `Layer{name,visible,locked}`. Trazos e imágenes en **coordenadas de mundo**; las capas filtran visibilidad.
+`Notebook{id,title,noteIds[],color,coverStyle,coverImagePath,tags}` → `Note{id,title,createdAt,updatedAt,pages[],recordings[{id,path,startedAt,durationMs}],flashcards[{id,page,front,back,due,iv,ease,reps}]}` → `Page{id,name,template,strokes[],images[],textItems[],layers[],bookmarked,links[{x,y,w,h,to}]}` → `Stroke{id,tool,color,size,points[{x,y,p}],fillColor,layer,shape,th,sm,sl,ts}` (`ts` = instant if audio was recorded `tool: tape` = tape, `shape: tapeOpen` Unfilled), (`Document` = legacy format, migration only), `ImageItem{id,path,x,y,w,h,rotation,layer}`, `TextItem{id,x,y,w,text,fontSize,color,layer}`, `PageTemplate{type,lineColor,spacing,imagePath,infiniteFill,customW,customH}`, `Layer{name,visible,locked}`. Stretch and images at ** world coordinates ** and layers leak visibility.
 
-## Reglas de negocio
+## Business rules
 
-- La **biblioteca** (`NotebookLibraryScreen`) es la pantalla de inicio → `NoteListScreen` → `HomeScreen(note:, notebookId:)`, que recibe el `Note` ya cargado (no lo lee de disco). Al volver se refrescan índice y miniaturas.
-- `StorageService`: `index.json` (`formatVersion: 2`, metadatos por `updatedAt`) + `notebooks/<id>.json` (solo `noteIds`) + `notes/<id>.json`. Toda escritura pasa por `writeAtomic`; toda modificación del índice por `_updateIndex` (cola serializada). Cambios de un cuaderno que no tocan el contenido (crear/renombrar/duplicar/borrar nota, título, color, etiquetas) van por `_editNotebook` (solo `notebooks/<id>.json` + índice, **sin** cargar ni reescribir las notas); `saveNotebook` reescribe todas y es solo para cuadernos nuevos/importados. `saveNote` hace `touch()` **antes** de escribir (`touch: false` para copias restauradas: conservan su fecha). `.inklus`: v2 = tiene `notebook.json`; v1/nota suelta = `document.json` (también lleva `format.json`, no usarlo para detectar). Las imágenes viven en `inklus/images/` compartido; `collectOrphanedImages` borra las no referenciadas (notas activas, papelera y versiones) con 10 min de gracia.
-- Migración: `current_document.json` o un índice v1 (`documents/`) se convierten a Notebook+Note automáticamente.
-- Lienzo infinito: plantillas `blank/ruled/grid/custom+infiniteFill`; hoja finita: `sheet/custom sin relleno` (contenido recortado a la hoja).
-- `fitView` centra la hoja finita o pone zoom 1.0 en infinitas.
+- The ** library ** (`NotebookLibraryScreen`) is the start screen → `NoteListScreen` → `HomeScreen(note:, notebookId:)`and that receives `Note` Loaded (doesn't read them from disc). Reforms and miniatures are refreshed.
+- `StorageService`: `index.json` (`formatVersion: 2`, metadata by `updatedAt`) + `notebooks/<id>.json` (only) `noteIds`) + `notes/<id>.json`. Any writing goes through `writeAtomic`and any changes to the `_updateIndex` (Retirement tail). Changes of a notebook that do not touch the content (create / rename / double / delete note, title, color, labels) go by `_editNotebook` (only) `notebooks/<id>.json` + index, ** without * Loading and Rewriting) `saveNotebook` Rewrite all and it's just for new / imported notebooks. `saveNote` Do `touch()` ** before ** to write (`touch: false` for restored copies: they have their date). `.inklus`: v2 = has `notebook.json`and / or v1 / note = `document.json` (also leads) `format.json`The images live in `inklus/images/` shared `collectOrphanedImages` clear the nonreferred (active notes, paper and versions) with 10 min of grace.
+- Migration: `current_document.json` or an index v1 (`documents/`) they become Notebook + Note automatically.
+- Infinite canvas: templates `blank/ruled/grid/custom+infiniteFill`with a finite leaf: `sheet/custom sin relleno` (cut to leaf).
+- `fitView` The finite leaf focuses or puts an infinity of 1.0 zoom.
 
-## Decisiones de diseño (tomadas; abre un issue antes de proponer cambiarlas)
+## Design decisions (made and open an issue before propose to change them)
 
-- **Todo gratis, sin premium.** Inklus es open source y no tendrá funciones de pago. Las features premium de GoodNotes/Samsung Notes/Notability se implementan aquí de forma gratuita.
-- **Conflictos de Drive: last-write-wins**. Cuando dos dispositivos editan el mismo cuaderno, el documento con `updatedAt` más reciente gana. Es más simple que merge por página y evita pérdida de contenido no intencionada. El usuario puede ver todas las versiones en Drive (menú ☁️ → "Ver versiones") y restaurar la que quiera.
-- **Cifrado de backup: AES-256-GCM + PBKDF2-HMAC-SHA256 (100k)** con `cryptography` (reemplazó al XOR original). Formato `[salt 16][nonce 12][ciphertext][tag 16]`, en `BackupCrypto`. La clave se deriva de los bytes UTF-8 de la contraseña; el descifrado reintenta con `codeUnits` para abrir backups antiguos.
-- **Sync selectiva**: `NotebookMeta.syncEnabled` (null = true por defecto para compatibilidad). El backup automático solo sube cuadernos con sync habilitado.
+- **All free, without premium. ** Inklus is open source and will have no pay functions. GoodNotes/ Samsung Notes / Notability are implemented here free of charge.
+- **Drive conflicts: last-write-win.** When two devices edit the same notebook, the document with `updatedAt` more recent wins. It's easier to get worse and avoid loss of unintended content. The user can watch all versions in Drive (menu) and restore them as they wish.
+- **Backup matching: AES-256-GCM + PBKDF2-HMAC-SHA256 (100k) ** with `cryptography` (replaced the original XOR). `[salt 16][nonce 12][ciphertext][tag 16]`, `BackupCrypto`The key is derived from the UTF-8 bytes of the password and the decipher reacts with `codeUnits` To open old backups.
+- **Selective Sync **: `NotebookMeta.syncEnabled` (null = true by default for compatibility). The automatic backup only uploads notebooks with enabled sync.

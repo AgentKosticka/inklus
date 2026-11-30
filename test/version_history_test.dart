@@ -35,7 +35,7 @@ void main() {
     return note;
   }
 
-  test('snapshot + load devuelve el mismo contenido', () async {
+  test('snapshot + load returns the same content', () async {
     final note = noteWith(2);
     expect(await versions.snapshot(note), isTrue);
     final list = await versions.list(note.id);
@@ -45,7 +45,7 @@ void main() {
     expect(loaded.pages.first.strokes.length, 2);
   });
 
-  test('respeta el intervalo mínimo salvo con force', () async {
+  test('respects minimum range with force', () async {
     final note = noteWith(1);
     expect(await versions.snapshot(note), isTrue);
     expect(await versions.snapshot(note), isFalse);
@@ -53,14 +53,14 @@ void main() {
     expect((await versions.list(note.id)).length, 2);
   });
 
-  test('conserva solo las maxVersions más recientes', () async {
+  test('only conserves maxVersions more recent', () async {
     final note = noteWith(0);
     for (var i = 0; i < 5; i++) {
       await versions.snapshot(noteWithId(note.id, i), force: true);
     }
     final list = await versions.list(note.id);
     expect(list.length, 3);
-    // La más reciente primero.
+    // The most recent first.
     final newest = await versions.load(list.first);
     expect(newest.pages.first.strokes.length, 4);
   });

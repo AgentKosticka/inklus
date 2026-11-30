@@ -8,8 +8,8 @@ import 'package:inklus/models/stroke.dart';
 import 'package:inklus/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Pruebas aleatorias (semillas fijas, reproducibles) del lienzo:
-/// invariantes tras miles de operaciones mezcladas.
+/// Randomical (fixed, reproducible) testing of the canvas: invariants after thousands of mixed
+/// operations.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
@@ -19,7 +19,7 @@ void main() {
     ToolType.marker, ToolType.calligraphy,
   ];
 
-  /// Firma comparable del contenido (orden y atributos).
+  /// A comparable sign of the content (order and attributes).
   List<String> sig(CanvasController c) => [
         for (final s in c.page.strokes)
           '${s.id}|${s.tool.name}|${s.colorValue}|${s.layerIndex}|'
@@ -98,7 +98,7 @@ void main() {
       }
     });
 
-    test('semilla $seed: deshacer todo vacía y rehacer todo restaura', () {
+    test('seed $seed: Undo everything empty and re-do everything restored', () {
       final tmp = Directory.systemTemp.createTempSync('inklus_fuzz_');
       final c = CanvasController(StorageService(baseDir: tmp))
         ..setHapticEnabled(false)

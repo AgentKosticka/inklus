@@ -1,22 +1,7 @@
-# Security policy / Política de seguridad
+# Security policy
 
-## Reporting a vulnerability / Reportar una vulnerabilidad
+Report a vulnerability privately through GitHub. Include the affected version, reproduction steps, and impact. The volunteer maintainers aim to acknowledge reports within a week. [Report a vulnerability](https://github.com/Pedroj-64/inklus/security/advisories/new)
 
-**Please do not open a public issue.** Use GitHub's private reporting:
-[Security → Report a vulnerability](https://github.com/Pedroj-64/inklus/security/advisories/new).
+The policy covers local storage, backup and import (including ZIP handling and encryption), Google Drive sync, and marketplace package installation. Inklus has no analytics or server of its own. [Privacy policy](docs/privacy.md)
 
-**No abras un issue público.** Usa el reporte privado de GitHub (enlace arriba).
-
-Include / Incluye: affected version, steps to reproduce, impact. / versión afectada, pasos para reproducir, impacto.
-
-You can expect an acknowledgement within about a week; this is a volunteer project, so fixes are best-effort. / Responderemos en aproximadamente una semana; es un proyecto voluntario, los arreglos son «mejor esfuerzo».
-
-## Scope / Alcance
-
-In scope: local storage, backup/import (zip handling, encryption), Google Drive sync, marketplace package installation. / Dentro del alcance: almacenamiento local, respaldo e importación (ZIP, cifrado), sincronización con Drive, instalación de paquetes del marketplace.
-
-Inklus has no analytics and no server of its own; see [`docs/privacy.md`](docs/privacy.md). / Inklus no tiene analítica ni servidor propio; ver `docs/privacy.md`.
-
-## Supported versions / Versiones soportadas
-
-Only the latest release receives fixes. / Solo la última versión recibe arreglos.
+Only the latest release receives fixes.

@@ -9,10 +9,9 @@ import '../theme/tokens.dart';
 import 'page_scaffold.dart';
 import '../../l10n/l10n.dart';
 
-/// Panel de opciones de escritura: ajusta los parámetros de presión,
-/// suavizado y streamline de la herramienta actual.
+/// Write Options Panel: sets the pressure, smoothing and Streamline parameters of the current tool.
 ///
-/// Se abre como bottom sheet desde la barra inferior.
+/// It opens as a bottom sheet from the bottom bar.
 Future<void> showStrokeOptionsSheet(
   BuildContext context, {
   required CanvasController controller,
@@ -188,7 +187,7 @@ class _OptionSlider extends StatelessWidget {
   }
 }
 
-/// Fila de tamaños rápidos (presets por herramienta).
+/// Fast size ratio (presets per tool).
 class _QuickSizeRow extends StatelessWidget {
   final double currentSize;
   final ValueChanged<double> onSelected;

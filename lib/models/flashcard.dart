@@ -2,16 +2,16 @@
 import 'dart:math';
 import 'dart:ui';
 
-/// Tarjeta de estudio: una zona de una página es la pregunta y otra
-/// (opcional) la respuesta, ambas en coordenadas de mundo.
+/// Study card: an area of a page is the question and another (optional) answer, both at world
+/// coordinates.
 class Flashcard {
   final String id;
   final String pageId;
   final Rect front;
   final Rect? back;
 
-  // Repetición espaciada (tipo SM-2).
-  final int due; // ms desde epoch: cuándo toca repasarla
+  // Spatted repeat (SM-2).
+  final int due; // Review due time in milliseconds since the epoch.
   final int intervalDays;
   final double ease;
   final int reps; // aciertos seguidos
@@ -67,17 +67,17 @@ class Flashcard {
       };
 }
 
-/// Respuesta del usuario al repasar una tarjeta.
+/// User response after a card review.
 enum ReviewGrade { again, good, easy }
 
-/// Siguiente estado de [card] tras responder [grade] en [now] (SM-2
-/// simplificado, como Anki con tres botones). Pura: se prueba sin UI.
+/// Next status [card] after response [grade] in [now] (SM-2 simplified as Anki with three buttons).
+/// Pure: Test without IU.
 Flashcard reviewCard(Flashcard card, ReviewGrade grade, DateTime now) {
   const day = Duration.millisecondsPerDay;
   final t = now.millisecondsSinceEpoch;
   switch (grade) {
     case ReviewGrade.again:
-      // Vuelve en 10 minutos y cuesta un poco más la próxima vez.
+      // He's back in ten minutes and costs a little more next time.
       return card.copyWith(
           reps: 0, intervalDays: 0, ease: max(1.3, card.ease - 0.2), due: t + 10 * 60 * 1000);
     case ReviewGrade.good:

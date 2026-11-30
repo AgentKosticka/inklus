@@ -15,13 +15,13 @@ import '../models/stroke.dart';
 import 'export_service.dart';
 import 'image_service.dart';
 
-/// Resultado del reconocimiento de texto de una página.
+/// The result of a text recognition of a page.
 class OcrResult {
-  /// Texto completo reconocido (todas las líneas concatenadas con saltos).
+  /// Full text recognised (all lines focused with leaping).
   final String text;
 
-  /// Bloques de texto reconocidos, cada uno con su texto y bounding box
-  /// en coordenadas de imagen (px, no mundo).
+  /// Recognized text blocks, each with its text and bounding box at px (non-world) image
+  /// coordinates.
   final List<OcrBlock> blocks;
 
   const OcrResult({required this.text, required this.blocks});
@@ -29,7 +29,7 @@ class OcrResult {
   bool get isEmpty => text.isEmpty;
 }
 
-/// Un bloque de texto reconocido con su posición aproximada.
+/// A recognised text block with its approximate position.
 class OcrBlock {
   final String text;
   final double x; // izquierda (px)
@@ -46,20 +46,19 @@ class OcrBlock {
   });
 }
 
-/// Servicio de OCR on-device (solo Android/iOS).
+/// OCR service on-device (Android only)iOS).
 ///
-/// **Estrategia principal**: usa `google_mlkit_digital_ink_recognition` que
-/// trabaja directamente con los trazos vectoriales (coordenadas de mundo),
-/// sin necesidad de renderizar a bitmap. Esto da mejor precisión y permite
-/// reconocer texto por trazos individuales.
+/// ** Main strategy **: uses `google_mlkit_digital_ink_recognition` That works directly with
+/// vector strokes (world coordinates) without renderizing to bitmap. That gives better precision
+/// and allows to recognize text by individual strokes.
 ///
-/// **Fallback**: si no hay trazos disponibles o el reconocimiento de tinta
-/// falla, usa `google_mlkit_text_recognition` sobre un bitmap renderizado.
+/// ** Fallback **: if no strokes are available or ink recognition fails, use
+/// `google_mlkit_text_recognition` about a rendered bitmap.
 class OcrService {
   const OcrService._();
 
-  /// Idioma BCP-47 para reconocimiento de tinta.
-  /// 'es' = español; se puede ampliar a otros idiomas.
+  /// The BCP-47 language for ink recognition. 'es' = Spanish and can be extended to other
+  /// languages.
   static const String _inkLanguageCode = 'es';
 
   /// Plataformas soportadas (Android/iOS).
@@ -68,17 +67,17 @@ class OcrService {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  // -------------------------------------------------------------------------
-  // Modelo de tinta (descarga y cache)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Ink model
+  // (download and cache)
+  // ---------------------------------------------------------------------------------------------------
+  // ---
 
   static bool _modelDownloaded = false;
 
-  /// Verifica y descarga el modelo de reconocimiento de tinta si es necesario.
+  /// Check and download the ink recognition model if necessary.
   ///
-  /// Llamar antes de `recognizeStrokes()` para garantizar que el modelo
-  /// esté disponible. Es silencioso: si la descarga falla, se devuelve false
-  /// para que el caller pueda usar el fallback de bitmap.
+  /// Call before `recognizeStrokes()` To ensure that the model is available. It's quiet: if the
+  /// download fails, Fasse will be returned so that the caller can use the Bitmap fallback.
   static Future<bool> ensureInkModel() async {
     if (!isSupported) return false;
     if (_modelDownloaded) return true;
@@ -99,18 +98,18 @@ class OcrService {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Método principal: reconocimiento de tinta vectorial (preferred)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Main
+  // method: vector ink recognition (preferred)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Reconoce texto a partir de trazos vectoriales directamente.
+  /// It recognizes text from vector strokes directly.
   ///
-  /// [strokes] son los trazos de la página en coordenadas de mundo.
-  /// Convierte cada trazo al formato `Ink` de ML Kit, que espera
-  /// `StrokePoint(x, y, t)` — los timestamps se sintetizan a partir
-  /// del orden de los puntos.
+  /// [strokes] are the strokes of the page to world coordinates. Convert every stroke to the format
+  /// `Ink` ML Kit, you're expecting `StrokePoint(x, y, t)` The timprints are synthesized from the
+  /// order of the points.
   ///
-  /// Devuelve el texto reconocido con sus bloques posicionados.
+  /// Returns the recognized text with its locations.
   static Future<OcrResult> recognizeStrokes(
     List<Stroke> strokes, {
     required ui.Size sheetSize,
@@ -120,19 +119,18 @@ class OcrService {
     }
     if (strokes.isEmpty) return const OcrResult(text: '', blocks: []);
 
-    // Asegurar que el modelo de tinta esté descargado.
+    // Ensure that the ink model is downloaded.
     final modelReady = await ensureInkModel();
     if (!modelReady) {
-      // Fallback: renderizar a bitmap y usar text recognition.
+      // Fallback: give up bitmap and use text recognition.
       return _recognizeFallback(strokes, sheetSize: sheetSize);
     }
 
-    // Convertir nuestros Stroke al formato Ink de ML Kit.
+    // Convert our Stroke to ML Kit Ink format.
     final inkStrokes = _convertToInkStrokes(strokes);
     final inkData = ink.Ink()..strokes = inkStrokes;
 
-    // Contexto de reconocimiento: usa el tamaño de la hoja como área
-    // de escritura para mejorar la precisión.
+    // Retirement context: uses the leaf's size as a writing area to improve accuracy.
     final context = ink.DigitalInkRecognitionContext(
       writingArea: ink.WritingArea(
         width: sheetSize.width,
@@ -154,7 +152,7 @@ class OcrService {
         return const OcrResult(text: '', blocks: []);
       }
 
-      // El mejor candidato (mayor score).
+      // The best candidate (highest score).
       final best = candidates.first;
       final text = best.text;
 
@@ -162,9 +160,8 @@ class OcrService {
         return const OcrResult(text: '', blocks: []);
       }
 
-      // Para la tinta vectorial, no tenemos bounding boxes precisos
-      // por bloque de texto (ML Kit solo devuelve el texto completo).
-      // Estimamos la posición basándonos en los puntos de los trazos.
+      // For vector ink, we have no bounding boxes precise by text block (ML Kit only returns full
+      // text). We estimate the position using the points of the strokes.
       final bounds = _estimateTextBounds(strokes);
 
       final blocks = [
@@ -183,14 +180,14 @@ class OcrService {
     }
   }
 
-  /// Reconoce texto de TODA la página usando tinta vectorial.
+  /// It recognizes text from ALL the page using vector ink.
   ///
-  /// Convenience method que toma una [Page] completa y extrae todos sus trazos.
+  /// Convenience method that takes a [Page] complete and clear all his strokes.
   static Future<OcrResult> recognizePageInk(
     Page page, {
     required ui.Size sheetSize,
   }) async {
-    // Filtrar trazos visibles (no borrador, no herramientas especiales).
+    // Replate visible strokes (non-draft, non-special tools).
     final inkStrokes = page.strokes
         .where((s) =>
             s.tool != ToolType.eraser &&
@@ -203,16 +200,15 @@ class OcrService {
     return recognizeStrokes(inkStrokes, sheetSize: sheetSize);
   }
 
-  // -------------------------------------------------------------------------
-  // Método legacy: reconocimiento por bitmap (fallback)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Legacy
+  // method: recognition by bitmap (fallback)
+  // -----------------------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Reconoce el texto de una página renderizada como imagen (fallback).
+  /// It recognizes text from a rendered page as a fallback.
   ///
-  /// Se usa cuando:
-  /// 1. El modelo de tinta no está disponible.
-  /// 2. Se necesita reconocimiento de texto impreso (no escrito a mano).
-  /// 3. Hay imágenes en la página que contienen texto.
+  /// It's used when: 1. The ink model isn't available. 2. It's necessary to have text recognition
+  /// (unwritten). 3. Images have been found on the text-containing page.
   static Future<OcrResult> recognizeText(
     Page page, {
     required ui.Size sheetSize,
@@ -223,7 +219,7 @@ class OcrService {
       throw UnsupportedError('OCR is only available on Android and iOS.');
     }
 
-    // 1) Renderizar la página a PNG temporal.
+    // 1) To give back to temporary PNG.
     final pngBytes = await ExportService.renderPagePng(
       page,
       sheetSize: sheetSize,
@@ -231,7 +227,7 @@ class OcrService {
       options: const ExportOptions(maxDimension: kOcrResolution),
     );
 
-    // 2) Guardar en archivo temporal.
+    // 2) Save in temporary file.
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/inklus_ocr_temp.png');
     await file.writeAsBytes(pngBytes);
@@ -263,28 +259,29 @@ class OcrService {
       );
     } finally {
       await textRecognizer.close();
-      // Limpiar archivo temporal.
+      // Clean up temporary file.
       try {
         await file.delete();
       } catch (_) {}
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Método unificado: inteligentemente elige la mejor estrategia
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Unified
+  // method: Intelligently select best
+  // --------------------------------------------------------------------------------------------------------------------best
+  // strategy
 
-  /// Reconoce el texto de una página usando la mejor estrategia disponible.
+  /// Recognize text from a page using best available strategy.
   ///
-  /// Intenta primero el reconocimiento de tinta vectorial (más preciso
-  /// para escritura a mano). Si no hay trazos o falla, cae al bitmap.
+  /// First try vector ink recognition (more precise for handwriting). If there are no strokes or
+  /// malfunctions, fall into the bitmap.
   static Future<OcrResult> recognizeSmart(
     Page page, {
     required ui.Size sheetSize,
     required Map<String, ui.Image> imageCache,
     ImageService? imageService,
   }) async {
-    // Filtrar trazos de escritura (no borradores ni herramientas especiales).
+    // Filtering write strokes (with no special tools and tools).
     final inkStrokes = page.strokes
         .where((s) =>
             s.tool != ToolType.eraser &&
@@ -294,22 +291,22 @@ class OcrService {
             s.tool != ToolType.text)
         .toList();
 
-    // Si hay trazos vectoriales, intentar reconocimiento de tinta.
+    // If there's a vector strap, try ink recognition.
     if (inkStrokes.isNotEmpty) {
       try {
         final inkResult = await recognizeStrokes(
           inkStrokes,
           sheetSize: sheetSize,
         );
-        // Si la tinta devolvió texto, usarlo.
+        // If the ink returned text, use it.
         if (!inkResult.isEmpty) return inkResult;
       } catch (e) {
         debugPrint('OcrService.recognizeSmart (ink): $e');
-        // Continuar con fallback.
+        // Continue with fallback.
       }
     }
 
-    // Fallback: bitmap (captura también texto impreso e imágenes).
+    // Fallback: bitmap (capture also printed text and images).
     return recognizeText(
       page,
       sheetSize: sheetSize,
@@ -318,15 +315,15 @@ class OcrService {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Helpers de conversión
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Converter
+  // Files
+  // ---------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Convierte nuestros [Stroke] al formato `ink.Stroke` de ML Kit.
+  /// Become our [Stroke] to format `ink.Stroke` from ML Kit.
   ///
-  /// Sintetiza timestamps crecientes (1ms por punto) ya que nuestro modelo
-  /// no almacena tiempo. El orden de los puntos preserva la secuencia
-  /// temporal del trazo original.
+  /// Returns growing timprints (1 ms per point) as our model does not save time. The order of
+  /// points preserves the time sequence of the original figure.
   static List<ink.Stroke> _convertToInkStrokes(List<Stroke> strokes) {
     final result = <ink.Stroke>[];
     var baseTime = 0; // timestamp base creciente entre trazos.
@@ -335,7 +332,7 @@ class OcrService {
       final inkPoints = <ink.StrokePoint>[];
       for (var i = 0; i < stroke.points.length; i++) {
         final p = stroke.points[i];
-        // Timestamp sintético: 1ms por punto, con 50ms entre trazos.
+        // synthetic tiestamp: 1 ms per point with 50 ms between strokes.
         final t = baseTime + i;
         inkPoints.add(ink.StrokePoint(
           x: p.x,
@@ -347,17 +344,16 @@ class OcrService {
         final inkStroke = ink.Stroke()..points = inkPoints;
         result.add(inkStroke);
       }
-      // Siguiente trazo empieza con un gap de 50ms.
+      // Next step starts with a 50-mg gap.
       baseTime += stroke.points.length + 50;
     }
 
     return result;
   }
 
-  /// Estima los límites del texto basándose en los puntos de los trazos.
+  /// He thought about the boundaries of the text, and his points were his.
   ///
-  /// Devuelve un [Rect] que contiene todos los puntos de los trazos,
-  /// con un margen para el grosor del trazo.
+  /// Returns a [Rect] with a range of points for the thickness of the strap.
   static ui.Rect _estimateTextBounds(List<Stroke> strokes) {
     if (strokes.isEmpty) return ui.Rect.zero;
 
@@ -378,7 +374,7 @@ class OcrService {
       if (stroke.size > maxSize) maxSize = stroke.size;
     }
 
-    // Incluir el grosor del trazo más ancho.
+    // Include the thickness of the wider figure.
     final margin = maxSize;
     return ui.Rect.fromLTRB(
       left - margin,
@@ -388,15 +384,15 @@ class OcrService {
     );
   }
 
-  /// Fallback: renderiza solo los trazos dados a un PNG temporal y ejecuta
-  /// text recognition por bitmap.
+  /// Fallback: only give up the strokes given to a temporary PNG and run text recognition by
+  /// bitmap.
   static Future<OcrResult> _recognizeFallback(
     List<Stroke> strokes, {
     required ui.Size sheetSize,
   }) async {
     if (strokes.isEmpty) return const OcrResult(text: '', blocks: []);
 
-    // Crear una página temporal solo con estos trazos.
+    // To create a temporary page with these strokes only.
     final tempPage = Page.blank(name: 'ocr_temp');
     tempPage.strokes.addAll(strokes);
 

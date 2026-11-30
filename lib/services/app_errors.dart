@@ -2,11 +2,10 @@
 import '../l10n/l10n.dart';
 import 'drive_sync_service.dart';
 
-/// Errores de la app que el usuario puede ver. Llevan un **código** (no un
-/// texto): la UI los traduce con [userError].
+/// The users can see an app error. They have a ** code * (but with a text): The IU translates them
+/// with [userError].
 ///
-/// Extiende [FormatException] para que los `on FormatException` y los tests
-/// existentes sigan funcionando.
+/// Extend [FormatException] and `on FormatException` and the existing tests are still functioning.
 enum AppErrorCode { notInklus, notInklusFile, notInklusV2, catalogTooLarge, catalogVersion, micPermission }
 
 class AppError extends FormatException {
@@ -28,7 +27,7 @@ class AppError extends FormatException {
       };
 }
 
-/// Texto traducido de un error para mostrar al usuario.
+/// Text translated from an error to display to the user.
 String userError(AppLocalizations l10n, Object e) => switch (e) {
       AppError() => e.text(l10n),
       NotSignedInException() => l10n.errNotSignedIn,

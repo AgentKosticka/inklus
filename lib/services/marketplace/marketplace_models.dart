@@ -3,23 +3,23 @@ import 'dart:ui' show Color;
 
 import '../../models/template.dart';
 
-/// Tipos de paquete del marketplace (v1).
+/// The market package (v1).
 enum PackType {
-  /// Plantillas de página: paramétricas (rayado, cuadrícula…) o con imagen.
+  /// Page templates: parametric (raided, grid) or with an image.
   template,
 
-  /// Paleta de colores para las plumas.
+  /// Color paddle for pens.
   palette,
 
-  /// Stickers PNG para insertar en la página.
+  /// PNG stick to be inserted into the page.
   stickers,
 }
 
-/// Archivo descargable de un paquete, con su huella para verificarlo.
+/// A package's downloadable file with its fingerprint to check.
 class PackFile {
   const PackFile({required this.path, required this.sha256, required this.size});
 
-  /// Ruta relativa en el repositorio del marketplace (`packs/<id>/…`).
+  /// relative path at the market repository (`packs/<id>/…`).
   final String path;
   final String sha256;
   final int size;
@@ -33,7 +33,7 @@ class PackFile {
   Map<String, dynamic> toJson() => {'path': path, 'sha256': sha256, 'size': size};
 }
 
-/// Una plantilla dentro de un paquete: paramétrica ([params]) o con imagen.
+/// A template inside a package: parametric ([params]) or with an image.
 class PackTemplate {
   const PackTemplate({required this.name, this.params, this.image, this.infinite = false});
 
@@ -56,7 +56,7 @@ class PackTemplate {
         if (infinite) 'infinite': true,
       };
 
-  /// Plantilla de página a partir de los parámetros (tipos integrados).
+  /// Page template from parameters (integrated types).
   PageTemplate? toPageTemplate() {
     final p = params;
     if (p == null) return null;
@@ -70,7 +70,7 @@ class PackTemplate {
   }
 }
 
-/// Paquete publicado en el catálogo.
+/// Package published in the catalogue.
 class MarketplacePack {
   const MarketplacePack({
     required this.id,
@@ -94,17 +94,17 @@ class MarketplacePack {
   final PackType type;
   final String author;
 
-  /// Licencia SPDX del contenido (p. ej. CC0-1.0, CC-BY-4.0).
+  /// The SPDX license of the contents (e.g. CC0-1.0, CC-BY-4.0).
   final String license;
   final String version;
   final List<String> tags;
 
-  /// Imagen de vista previa (ruta relativa; opcional).
+  /// A preview (relative and optional).
   final String? preview;
   final List<PackTemplate> templates;
   final List<Color> palette;
 
-  /// Rutas relativas de los stickers (deben estar también en [files]).
+  /// relative routes of stickers (they should also be [files]).
   final List<String> stickers;
   final List<PackFile> files;
 
@@ -151,7 +151,7 @@ class MarketplacePack {
       };
 }
 
-/// Paquete instalado: el paquete + dónde quedaron sus archivos.
+/// Package installed: package + where your files remained.
 class InstalledPack {
   const InstalledPack({
     required this.pack,
@@ -161,11 +161,10 @@ class InstalledPack {
 
   final MarketplacePack pack;
 
-  /// Ruta relativa del catálogo → ruta local.
+  /// relative range of catalogue → local route.
   final Map<String, String> localFiles;
 
-  /// Plantillas con imagen añadidas a "Mis plantillas" (para quitarlas al
-  /// desinstalar).
+  /// Retirement with an image added to "My templates" (to remove them after Uninstall).
   final List<String> libraryTemplateIds;
 
   factory InstalledPack.fromJson(Map<String, dynamic> j) => InstalledPack(
@@ -183,7 +182,7 @@ class InstalledPack {
       };
 }
 
-/// `#RRGGBB` / `#AARRGGBB` → Color (null si no es válido).
+/// `#RRGGBB` / `#AARRGGBB` → Color (null if not valid).
 Color? parseHexColor(String? hex) {
   if (hex == null) return null;
   final h = hex.replaceFirst('#', '');

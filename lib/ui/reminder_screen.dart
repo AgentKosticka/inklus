@@ -9,10 +9,10 @@ import 'widgets/dialogs.dart';
 import 'widgets/page_scaffold.dart';
 import '../l10n/l10n.dart';
 
-/// Pantalla de recordatorios.
+/// Reminismatory display.
 ///
-/// Muestra los recordatorios pendientes y pasados, y permite crear nuevos
-/// vinculados a un cuaderno específico.
+/// It shows outstanding and old reminders and allows to create new ones linked to a specific
+/// notebook.
 class ReminderScreen extends StatefulWidget {
   const ReminderScreen({super.key});
 

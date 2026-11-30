@@ -2,30 +2,30 @@
 import 'note.dart';
 import 'id.dart';
 
-/// Un cuaderno que contiene uno o más apuntes (notes).
+/// A notebook containing one or more notes.
 ///
-/// Es el nivel superior de la jerarquía de datos:
-/// `Notebook` → `Note` → `Page` → `Stroke/ImageItem/TextItem`.
+/// That's the top level of the data hierarchy: `Notebook` → `Note` → `Page` →
+/// `Stroke/ImageItem/TextItem`.
 ///
-/// Se serializa como JSON en `<appSupport>/inklus/notebooks/<id>.json`.
-/// Los notes se guardan como archivos individuales en `notes/<id>.json`.
+/// It's serialised as JSON's `<appSupport>/inklus/notebooks/<id>.json`. The notes are saved as
+/// individual files at `notes/<id>.json`.
 class Notebook {
   final String id;
   String title;
 
-  /// Color de portada del cuaderno (ARGB). null = sin color asignado.
+  /// Flow cover color (ARGB). null = no color assigned.
   int? colorValue;
 
-  /// Estilo de portada (simple, circle, waves, dots, lines, custom).
+  /// Fold style (simple, circle, waves, dotes, lines, custom).
   String coverStyle;
 
-  /// Ruta de imagen personalizada para portada (estilo 'custom').
+  /// Custom-style custom photo path.
   String? coverImagePath;
 
-  /// Etiquetas del cuaderno (para organización y filtrado).
+  /// Loretnote labels (for organization and filtering).
   List<String> tags;
 
-  /// Lista de apuntes que contiene este cuaderno.
+  /// A list of notes that contains this notebook.
   final List<Note> notes;
 
   Notebook({
@@ -39,17 +39,17 @@ class Notebook {
   })  : tags = tags ?? [],
         notes = notes ?? [];
 
-  /// Crea un cuaderno vacío con un note en blanco.
+  /// He creates an empty notebook with a blank note.
   factory Notebook.newBlank({String? id, String? title}) => Notebook(
         id: id ?? newId('nb'),
         title: title ?? 'Mi cuaderno',
         notes: [Note.newBlank()],
       );
 
-  /// Primer note del cuaderno (el que se abre por defecto).
+  /// First note of the notebook (the one that will be opened by default).
   Note? get firstNote => notes.isEmpty ? null : notes.first;
 
-  /// Fecha de última actualización basada en el note más reciente.
+  /// Last update date based on most recent note.
   DateTime get updatedAt {
     if (notes.isEmpty) return DateTime(2020);
     return notes
@@ -57,7 +57,7 @@ class Notebook {
         .reduce((a, b) => a.isAfter(b) ? a : b);
   }
 
-  /// Fecha de creación del cuaderno (el note más antiguo).
+  /// The date of creation of the notebook (the oldest note).
   DateTime get createdAt {
     if (notes.isEmpty) return DateTime(2020);
     return notes
@@ -65,10 +65,10 @@ class Notebook {
         .reduce((a, b) => a.isBefore(b) ? a : b);
   }
 
-  /// Crea un Notebook a partir de un JSON (formato de archivo individual).
+  /// Create a Notebook from a JSON (individual file format).
   ///
-  /// [loadedNotes] son los Note ya cargados desde sus archivos individuales.
-  /// Si no se proveen, se crea una lista vacía (el caller debe cargarlos).
+  /// [loadedNotes] are the Note already loaded from your individual files. If they are not
+  /// provided, an empty list (the call should load them) will be created.
   factory Notebook.fromJson(
     Map<String, dynamic> json, {
     List<Note>? loadedNotes,
@@ -85,11 +85,10 @@ class Notebook {
         notes: loadedNotes ?? [],
       );
 
-  /// Serializa el Notebook a JSON.
+  /// Serializes the Notebook to JSON.
   ///
-  /// **No incluye los Notes completos** — solo los IDs. Los Notes se
-  /// guardan como archivos individuales para minimizar el tamaño del
-  /// archivo del notebook y permitir sync selectiva por note.
+  /// ** Do not include complete Notes **) only IDs. The Notes are saved as individual files to
+  /// minimize the size of the notebook file and allow select sync by note.
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
@@ -100,8 +99,8 @@ class Notebook {
         if (tags.isNotEmpty) 'tags': tags,
       };
 
-  /// Serializa el Notebook con los metadatos básicos de cada note
-  /// (para el índice, sin cargar todo el contenido).
+  /// Serializes the Notebook with the basic metadata of each note (for the index, without charging
+  /// all contents).
   Map<String, dynamic> toIndexJson() => {
         'id': id,
         'title': title,

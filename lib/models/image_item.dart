@@ -2,26 +2,26 @@
 import 'dart:math';
 import 'dart:ui';
 
-/// Imagen insertada sobre el lienzo (subida del dispositivo).
+/// Input image on the canvas (device uploading).
 ///
-/// La imagen se copia a la carpeta de datos de la app y aquí solo se guarda
-/// la referencia [localPath] más su posición/tamaño/rotación en el "mundo".
+/// The image copies to the data folder of the app and here only the reference is saved [localPath]
+/// and its position / size / rotation in the "world."
 class ImageItem {
   final String id;
   final String localPath;
 
-  /// Centro del item en coordenadas de mundo.
+  /// The centre of the item at world coordinates.
   double x;
   double y;
 
-  /// Ancho y alto en unidades de mundo (aspect ratio real de la imagen).
+  /// Wide and high in world units (true dimension ratio of the image).
   double width;
   double height;
 
-  /// Rotación en radianes (sentido horario).
+  /// Rotation in radian (time sense).
   double rotation;
 
-  /// Índice de la capa a la que pertenece esta imagen (0 = capa por defecto).
+  /// Index of the layer to which this image belongs (0 = default layer).
   final int layerIndex;
 
   ImageItem({
@@ -42,7 +42,7 @@ class ImageItem {
       );
 
   bool contains(Offset worldPoint) {
-    // Para rotación: transforma el punto al espacio local de la imagen.
+    // For rotation: transformed the point into local space of the image.
     if (rotation == 0) return rect.inflate(6).contains(worldPoint);
     final cosA = cos(-rotation);
     final sinA = sin(-rotation);

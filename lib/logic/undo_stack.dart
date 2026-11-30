@@ -4,16 +4,15 @@ import '../models/image_item.dart';
 import '../models/stroke.dart';
 import '../models/text_item.dart';
 
-/// Una acción reversible sobre la página.
+/// A reversible action about the page.
 ///
-/// Deshacer = quitar [strokesAdded]/[imagesAdded]/[textItemsAdded] y restaurar
-/// [strokesRemoved]/[imagesRemoved]/[textItemsRemoved]. Rehacer = operación inversa.
+/// Undo = remove [strokesAdded]/[imagesAdded]/[textItemsAdded] and restore
+/// [strokesRemoved]/[imagesRemoved]/[textItemsRemoved]Redo = inverse operation.
 ///
-/// El **orden** (z-order) se conserva:
-/// - si un elemento añadido tiene el mismo id que uno quitado (mover,
-///   transformar, editar imagen), se reemplaza en su misma posición;
-/// - [strokesRemovedAt]/[strokesAddedAt] (opcionales) guardan las posiciones
-///   originales para reinsertar en su sitio (borrador, eliminar selección).
+/// The ** order ** (z-order) remains: - if an added item has the same id as a removed item (move,
+///   To transform, edit), replaced with its same place.
+/// - [strokesRemovedAt]/[strokesAddedAt] (optional) they keep their positions
+///   to re-insert (draft, remove selection).
 class CanvasAction {
   final List<Stroke> strokesAdded;
   final List<Stroke> strokesRemoved;
@@ -22,10 +21,11 @@ class CanvasAction {
   final List<TextItem> textItemsAdded;
   final List<TextItem> textItemsRemoved;
 
-  /// Índices de [strokesRemoved] en la lista ANTES de la acción.
+  /// Indices of [strokesRemoved] The list of actions and their contents and their contents and
+  /// their contents and their contents and their contents and their contents.
   final List<int>? strokesRemovedAt;
 
-  /// Índices de [strokesAdded] en la lista DESPUÉS de la acción.
+  /// Indices of [strokesAdded] The list after the action.
   final List<int>? strokesAddedAt;
 
   final List<Construction>? geometryBefore, geometryAfter;
@@ -42,9 +42,8 @@ class CanvasAction {
     this.strokesAddedAt,
   });
 
-  /// Construye la acción que lleva [before] a [after] (misma lista de
-  /// trazos antes y después), guardando solo lo que cambió y sus posiciones.
-  /// O(n) usando identidad de instancia.
+  /// Building the action that leads [before] a [after] (same list of strokes before and after),
+  /// saving only what changed and their positions. Or (N) using instance identity.
   factory CanvasAction.strokeDiff(List<Stroke> before, List<Stroke> after) {
     final beforeSet = Set<Stroke>.identity()..addAll(before);
     final afterSet = Set<Stroke>.identity()..addAll(after);
@@ -81,7 +80,7 @@ class CanvasAction {
       textItemsRemoved.isEmpty;
 }
 
-/// Pila de deshacer/rehacer con tope de acciones.
+/// Redo / Redo with stock top.
 class UndoStack {
   final List<CanvasAction> _undo = [];
   final List<CanvasAction> _redo = [];
@@ -119,12 +118,12 @@ class UndoStack {
   }
 }
 
-/// Quita [remove] de [list] y coloca [add] conservando el orden:
-/// - con [addAt]: cada elemento se inserta en su índice (ascendente);
-/// - sin [addAt]: un elemento con el mismo id que uno quitado ocupa su
-///   posición; el resto se añade al final.
+/// Take it off. [remove] of [list] and puts [add] keeping order: - with [addAt]: each item shall be
+/// inserted into its (ascending) index, - without [addAt]: an item with the same id that a removed
+/// person occupies his or her
+///   The remaining place and place are added at the end.
 ///
-/// La comparación de [remove] es por identidad de instancia.
+/// The comparison of [remove] That's an instance name.
 void applyOrderedSwap<T extends Object>(
   List<T> list, {
   required List<T> remove,
@@ -153,7 +152,7 @@ void applyOrderedSwap<T extends Object>(
     }
   }
   if (removeSet.isNotEmpty) list.removeWhere(removeSet.contains);
-  // Añade los que no reemplazaron nada, en su orden original.
+  // He adds those who did not replace anything, in his original order.
   for (final a in add) {
     if (pending.containsKey(idOf(a))) list.add(a);
   }

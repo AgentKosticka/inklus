@@ -8,17 +8,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants.dart';
 
-/// Versión publicada más nueva que la instalada.
+/// Reg more new published version than put up.
 class UpdateInfo {
   final String version; // sin la «v» del tag
-  final String downloadUrl; // APK de esta variante, o la página de la release
+  final String downloadUrl; // APK for this variant or the release page.
   const UpdateInfo(this.version, this.downloadUrl);
 }
 
-/// Avisa de nuevas versiones consultando la última release de GitHub (la
-/// app se distribuye por GitHub Releases). Sin cuenta ni datos: solo un GET
-/// público. Se apaga en Configuración o al compilar con
-/// `--dart-define=INKLUS_NO_UPDATE_CHECK=true` (tiendas como F-Droid).
+/// A new version of the text and a new version of the text and its latest release from GitHub (the
+/// app is distributed by GitHub Returns). No account and no data: only a public PET. It's turned
+/// off in Configure or while compiling with `--dart-define=INKLUS_NO_UPDATE_CHECK=true` (stores as
+/// F-Droid).
 abstract final class UpdateService {
   static const _latestUrl = 'https://api.github.com/repos/Pedroj-64/inklus/releases/latest';
   static const _prefEnabled = 'update_check';
@@ -47,10 +47,10 @@ abstract final class UpdateService {
     return false;
   }
 
-  /// Archivo de la release que corresponde a esta instalación.
+  /// Reprint file that corresponds to this installation.
   @visibleForTesting
   static String? assetFor(List<({String name, String url})> assets, {required bool android, required bool lite}) {
-    if (!android) return null; // escritorio: página de la release (AppImage/.deb/tar)
+    if (!android) return null; // Desktop uses the release page for AppImage, DEB, and tar downloads.
     final wanted = lite ? 'inklus-lite-arm64-v8a.apk' : 'app-release.apk';
     for (final a in assets) {
       if (a.name == wanted) return a.url;
@@ -58,8 +58,8 @@ abstract final class UpdateService {
     return null;
   }
 
-  /// Consulta GitHub. [force] ignora el límite de una vez al día y la versión
-  /// descartada. null = no hay nada nuevo (o no se pudo comprobar).
+  /// Consultation GitHub. [force] He ignores the once a day and the download. null = there's
+  /// nothing new (or cannot be checked).
   static Future<UpdateInfo?> check({bool force = false, http.Client? client}) async {
     if (!available) return null;
     final prefs = await SharedPreferences.getInstance();
@@ -91,7 +91,7 @@ abstract final class UpdateService {
       ];
       final page = json['html_url'] as String? ?? '$kSourceCodeUrl/releases/latest';
       final url = assetFor(assets, android: Platform.isAndroid, lite: kLiteBuild) ?? page;
-      // Solo enlaces de GitHub: la respuesta no debe poder mandar a otro sitio.
+      // Just links to GitHub: The answer should be unable to send somewhere else.
       final host = Uri.tryParse(url)?.host ?? '';
       if (host != 'github.com' && !host.endsWith('.github.com')) return null;
       return UpdateInfo(tag, url);
@@ -103,7 +103,7 @@ abstract final class UpdateService {
     }
   }
 
-  /// El usuario cerró el aviso de [version]: no se vuelve a mostrar sola.
+  /// The user closed the notice of [version]: does not show itself again.
   static Future<void> dismiss(String version) async =>
       (await SharedPreferences.getInstance()).setString(_prefDismissed, version);
 }

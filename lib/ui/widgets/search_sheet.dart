@@ -6,11 +6,9 @@ import '../../services/search_service.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 
-/// Hoja de búsqueda de contenido (texto tecleado, escritura reconocida y
-/// títulos). Se usa en el editor (solo la nota abierta, [onlyNoteId]) y en
-/// la biblioteca (todas las notas).
+/// Section and information sheet (text and text). [onlyNoteId]) and at the library (all notes).
 ///
-/// Al tocar una coincidencia llama a [onOpen] con la nota y la página.
+/// When playing a coincidence call [onOpen] with note and page.
 Future<void> showSearchSheet(
   BuildContext context, {
   String initialQuery = '',

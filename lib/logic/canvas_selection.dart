@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 part of 'canvas_controller.dart';
 
-/// Selección del [CanvasController]: lazo (trazos, imágenes y textos),
-/// portapapeles, mover/escalar/rotar y selección por toque.
+/// Selection of [CanvasController]: link (strokes, images and text), clipboard, move / scale /
+/// rotate and select by touch.
 mixin _CanvasSelection on _CanvasCore {
-  // ---- Selección con lazo ----
+  // ---- Loan selection -- --
   List<Offset> _lassoPath = [];
   List<Stroke> _selectedStrokes = [];
 
-  // ---- Portapapeles de trazos (copy/paste) ----
+  // ---- Pig paper (copy / past) -- --
   List<Stroke> _clipboardStrokes = [];
   List<ImageItem> _clipboardImages = [];
   List<TextItem> _clipboardTexts = [];
@@ -16,26 +16,26 @@ mixin _CanvasSelection on _CanvasCore {
   List<Offset> get lassoPath => List.unmodifiable(_lassoPath);
   List<Stroke> get selectedStrokes => List.unmodifiable(_selectedStrokes);
 
-  // ---- Selección del lazo: imágenes y cajas de texto ----
-  // Se guardan por id: sus instancias se reemplazan al moverlas.
+  // ---- Retiring: images and text boxes ---- They are saved by id: their instances are replaced by
+  // moving them.
   Set<String> _selectedImageIds = {};
   Set<String> _selectedTextIds = {};
 
-  /// Imágenes seleccionadas con el lazo (instancias actuales de la página).
+  /// Images selected with the link (current instances of the page).
   List<ImageItem> get selectedImages =>
       page.images.where((i) => _selectedImageIds.contains(i.id)).toList();
 
-  /// Cajas de texto seleccionadas con el lazo.
+  /// Selected text boxes with the loop.
   List<TextItem> get selectedTexts =>
       page.textItems.where((t) => _selectedTextIds.contains(t.id)).toList();
 
-  /// Número total de elementos seleccionados con el lazo.
+  /// The total number of elements selected with the loop.
   int get selectionCount =>
       _selectedStrokes.length + _selectedImageIds.length + _selectedTextIds.length;
 
   bool get hasLassoSelection => selectionCount > 0;
 
-  /// Rectángulo que envuelve toda la selección (trazos, imágenes y textos).
+  /// A rectangle that engulfs all selection (strokes, images and texts).
   Rect get selectionBoundsAll {
     Rect? r = _selectedStrokes.isEmpty ? null : selectionBounds(_selectedStrokes);
     for (final i in selectedImages) {
@@ -54,17 +54,16 @@ mixin _CanvasSelection on _CanvasCore {
     _moveTextsBefore = null;
   }
 
-  /// Estado de imágenes/textos al empezar a mover la selección.
+  /// Image status / text as you start to move the selection.
   List<ImageItem>? _moveImagesBefore;
   List<TextItem>? _moveTextsBefore;
 
-  /// Estado de imágenes/textos al empezar a escalar/rotar la selección.
+  /// Image status / text as you start climbing and rotating the selection.
   List<ImageItem>? _transformImagesBefore;
   List<TextItem>? _transformTextsBefore;
 
-  /// Asas del recuadro de selección en coordenadas de mundo: escala (esquina
-  /// inferior derecha) y rotación (sobre el centro superior). **Única
-  /// fuente** para pintarlas y para detectar el toque.
+  /// Ases of selection box at world coordinates: scale (lower right corner) and rotation (above top
+  /// centre). ** The only source ** to paint and detect touch.
   ({Rect frame, Offset scale, Offset rotate, double radius}) get selectionHandles {
     final frame = selectionBoundsAll.inflate(8 / _scale);
     final r = 11 / _scale;
@@ -76,9 +75,8 @@ mixin _CanvasSelection on _CanvasCore {
     );
   }
 
-  // ------------------------------------------------------------------
-  // Selección con lazo
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Selection with
+  // --------------------------------------------------------------------------------------------------
 
   void beginLasso(Offset worldPoint) {
     _lassoPath = [worldPoint];
@@ -92,13 +90,13 @@ mixin _CanvasSelection on _CanvasCore {
     notifyListeners();
   }
 
-  /// Termina el lazo y selecciona los trazos que caen dentro.
+  /// Finish the loop and select the strokes that fall inside.
   ///
-  /// Usa una estrategia de 3 niveles para una selección precisa:
-  /// 1. **Punto dentro**: al menos un punto del trazo está dentro del polígono.
-  /// 2. **Borde cruzado**: el contorno del trazo cruza el borde del lazo.
-  /// 3. **Bounding box**: el rectángulo delimitador del trazo está completamente
-  ///    dentro del lazo (para trazos grandes que no tienen puntos dentro).
+  /// Use a 3 level strategy for an exact selection: 1. ** Section inside **: at least one point
+  /// of the pull is inside the tidal range. 2. ** Cross border **: the contour of the pull
+  /// crosses the edge of the loop. 3. ** Bounding box **: the tipping rectangle of the pull is
+  /// completely
+  ///    inside the loop (for large strokes that have no points inside).
   void endLasso() {
     if (_lassoPath.length < 3) {
       _lassoPath = [];
@@ -109,7 +107,7 @@ mixin _CanvasSelection on _CanvasCore {
     final lassoBounds = polygonBounds(lassoPolygon);
 
     _selectedStrokes = page.strokes.where((stroke) {
-      // Ignorar trazos en capas ocultas.
+      // Ignore traces of hidden layers.
       if (stroke.layerIndex < page.layers.length &&
           !page.layers[stroke.layerIndex].visible) {
         return false;
@@ -123,8 +121,8 @@ mixin _CanvasSelection on _CanvasCore {
       return isStrokeInLasso(stroke, lassoPolygon, lassoBounds);
     }).toList();
 
-    // Imágenes y cajas de texto: entran si su centro está dentro del lazo
-    // (capas ocultas o bloqueadas se ignoran).
+    // Images and text boxes: they come in if your centre is inside the loop (hidden or blocked
+    // layers are ignored).
     bool selectable(int layer) => _isLayerVisible(layer) && !_isLayerLocked(layer);
     _selectedImageIds = {
       for (final i in page.images)
@@ -136,7 +134,7 @@ mixin _CanvasSelection on _CanvasCore {
     };
 
     _lassoPath = [];
-    // Auto-cambiar a herramienta select para poder mover/redimensionar.
+    // Auto-shift to select tool to be able to move / resize.
     if (hasLassoSelection) {
       _tool = ToolType.select;
     }
@@ -145,7 +143,7 @@ mixin _CanvasSelection on _CanvasCore {
     notifyListeners();
   }
 
-  /// Selecciona todo lo visible y desbloqueado de la página (Ctrl+A).
+  /// Select all visible and unlocked from the page (Ctrl + A).
   void selectAll() {
     bool ok(int layer) => _isLayerVisible(layer) && !_isLayerLocked(layer);
     _selectedStrokes = [
@@ -164,7 +162,7 @@ mixin _CanvasSelection on _CanvasCore {
     notifyListeners();
   }
 
-  /// Corta: copia la selección y la elimina (una sola acción deshacible).
+  /// Cut: copies and removes selection (a single unbeatable action).
   void cutSelectedStrokes() {
     copySelectedStrokes();
     deleteSelectedStrokes();
@@ -177,9 +175,9 @@ mixin _CanvasSelection on _CanvasCore {
     notifyListeners();
   }
 
-  /// Restaura los trazos seleccionados a su estado original (sin mover).
+  /// Returns select strokes to their original (unmoved) status.
   ///
-  /// Se usa al cancelar un gesto de movimiento.
+  /// It's used by canceling a gesture of movement.
   void restoreStrokeSelection(List<Stroke> originals) {
     for (final original in originals) {
       final idx = page.strokes.indexWhere((s) => s.id == original.id);
@@ -188,7 +186,7 @@ mixin _CanvasSelection on _CanvasCore {
       }
     }
     _selectedStrokes = List<Stroke>.from(originals);
-    // Imágenes y textos vuelven a donde estaban al empezar a mover.
+    // Images and texts come back to where they were at the start of their moves.
     for (final img in _moveImagesBefore ?? const <ImageItem>[]) {
       final idx = page.images.indexWhere((i) => i.id == img.id);
       if (idx >= 0) page.images[idx] = img;
@@ -202,9 +200,9 @@ mixin _CanvasSelection on _CanvasCore {
     _touch();
   }
 
-  /// Elimina los trazos seleccionados con el lazo (deshacer possible).
-  /// Elimina toda la selección del lazo (trazos, imágenes y textos) en una
-  /// sola acción deshacible. Las capas bloqueadas no se tocan.
+  /// Eliminates select strokes with a strap (to undo possible). Eliminates all selection of the
+  /// strap (strokes, images and text) in a single unbeatable action. The blocked layers are not
+  /// touched.
   void deleteSelectedStrokes() {
     if (!hasLassoSelection) return;
     final removable = Set<Stroke>.identity()
@@ -232,7 +230,7 @@ mixin _CanvasSelection on _CanvasCore {
     _touch();
   }
 
-  /// Copia la selección (trazos, imágenes y textos) al portapapeles interno.
+  /// Copy selection (prints, images and texts) to internal clipboard.
   void copySelectedStrokes() {
     if (!hasLassoSelection) return;
     _clipboardStrokes = List<Stroke>.from(_selectedStrokes);
@@ -241,18 +239,17 @@ mixin _CanvasSelection on _CanvasCore {
     _notifyBottomBarContext();
   }
 
-  /// Pega el portapapeles en la página actual (en la capa activa),
-  /// desplazado [kPasteOffset] para que no quede encima del original. Lo
-  /// pegado queda seleccionado.
+  /// Fits clipboard at the current page (in the active layer), moved [kPasteOffset] That's how we
+  /// select what's glued.
   void pasteStrokes() {
     if (!hasClipboard) return;
-    // Pegar en una capa bloqueada no tiene sentido.
+    // Filling into a blocked layer doesn't make sense.
     if (_isLayerLocked(_activeLayerIndex)) {
       _onLayerBlocked?.call();
       return;
     }
     const offset = Offset(kPasteOffset, kPasteOffset);
-    // Conservan color, relleno, figura y ajustes; se pegan en la capa activa.
+    // They preserve color, fill, figure and settings and stick them to the active layer.
     final strokes = [
       for (final s in _clipboardStrokes)
         s.translated(offset).copyWith(id: newId('st'), layerIndex: _activeLayerIndex),
@@ -295,19 +292,19 @@ mixin _CanvasSelection on _CanvasCore {
       _clipboardImages.isNotEmpty ||
       _clipboardTexts.isNotEmpty;
 
-  /// Cambia el color de los trazos seleccionados (deshacible). Los trazos
-  /// rellenos conservan su relleno; solo cambia la tinta.
+  /// The color of the selected (unbeatable) strokes changes. The stuffed strokes retain their
+  /// fill and only the ink changes.
   void recolorSelection(Color color) {
     _editSelection((s) => s.copyWith(colorValue: color.toARGB32()));
   }
 
-  /// Multiplica el grosor de los trazos seleccionados (deshacible).
+  /// Multiples the thickness of the selected strokes (unbeatable).
   void scaleSelectionThickness(double factor) {
     _editSelection((s) => s.copyWith(size: (s.size * factor).clamp(0.5, 120.0)));
   }
 
-  /// Aplica [edit] a cada trazo seleccionado (salvo capas bloqueadas),
-  /// reemplazándolo en su sitio y registrando una sola acción de deshacer.
+  /// Apply [edit] to each select step (with the exception of blocked layers), replacing them at
+  /// their place and registering a single action to undo them.
   void _editSelection(Stroke Function(Stroke) edit) {
     if (_selectedStrokes.isEmpty) return;
     final positions = <String, int>{
@@ -330,14 +327,14 @@ mixin _CanvasSelection on _CanvasCore {
     }
     if (before.isEmpty) return;
     _selectedStrokes = newSelection;
-    // Mismos ids → deshacer/rehacer reemplazan en sitio (z-order intacto).
+    // The ids → Undo / Redo misplace (z-order intact).
     _undoStack.push(CanvasAction(strokesRemoved: before, strokesAdded: edited));
     _touch();
   }
 
-  /// Sustituye los trazos seleccionados por una caja de texto con [text]
-  /// (resultado del reconocimiento de escritura), en el mismo sitio y con un
-  /// tamaño de letra acorde a la altura escrita. Una sola acción de deshacer.
+  /// Replace select strokes with a text box with [text] (result of the write recognition), at the
+  /// same place and with a letter size consistent with the height of the letter. A single action to
+  /// get rid of.
   void convertSelectionToText(String text) {
     final removable = _selectedStrokes
         .where((s) => !_isLayerLocked(s.layerIndex))
@@ -370,8 +367,7 @@ mixin _CanvasSelection on _CanvasCore {
     _touch();
   }
 
-  /// Duplica la selección (copiar + pegar desplazado) sin tocar el
-  /// portapapeles del usuario.
+  /// Double selection (copy + stick moved) without touching the user's clipboard.
   void duplicateSelectedStrokes() {
     if (!hasLassoSelection) return;
     final saved = (_clipboardStrokes, _clipboardImages, _clipboardTexts);
@@ -383,20 +379,19 @@ mixin _CanvasSelection on _CanvasCore {
     _notifyBottomBarContext();
   }
 
-  // ------------------------------------------------------------------
-  // Transformar selección (escalar/rotar)
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Transform selection (scale /
+  // rotate)
+  // --------------------------------------------------------------------------------------------------
 
-  /// Aplica una transformación afín **incremental** a la selección:
-  /// [scaleFactor] y [rotationAngle] (radianes) alrededor de [pivotPoint].
+  /// Apply an incremental ** transformation to selection: [scaleFactor] and [rotationAngle]
+  /// (radiants) about [pivotPoint].
   ///
-  /// - Trazos: se transforman sus puntos (y su grosor con la escala).
-  /// - Imágenes: centro, tamaño y rotación.
-  /// - Textos: posición, ancho y tamaño de letra; se mantienen derechos
-  ///   (una caja de texto no tiene rotación).
+  /// - Stretch: their points (and their thickness with scale) are transformed. - Images: centre,
+  /// size and rotation. - Texts: position, width and letter size are held up.
+  ///   (a text box does not have rotation).
   ///
-  /// El estado inicial se guarda la primera vez para que
-  /// [commitTransformSelection] empuje una única acción de deshacer.
+  /// The initial status is saved first time so that [commitTransformSelection] I have been trying
+  /// to get a single undone action.
   void transformSelectedStrokes({
     required double scaleFactor,
     required double rotationAngle,
@@ -420,12 +415,12 @@ mixin _CanvasSelection on _CanvasCore {
         for (final p in original.points)
           StrokePoint.fromOffset(map(p.x, p.y), p.pressure),
       ];
-      // copyWith conserva capa, figura, relleno y ajustes.
+      // copyWith preserves layer, figure, fill and adjustments.
       final newStroke = original.copyWith(
         points: newPoints,
         size: original.size * scaleFactor,
       );
-      // Reemplaza el trazo en la página (misma posición = mismo z-order).
+      // Replace the figure onto the page (same place = same z-order).
       final idx = page.strokes.indexWhere((s) => s.id == original.id);
       if (idx >= 0) page.strokes[idx] = newStroke;
       final selIdx = _selectedStrokes.indexOf(original);
@@ -464,8 +459,8 @@ mixin _CanvasSelection on _CanvasCore {
     _touchLive();
   }
 
-  /// Confirma la transformación de la selección: una sola acción de
-  /// deshacer con trazos, imágenes y textos.
+  /// Confirm the transformation of selection: a single action to undo with strokes, images and
+  /// texts.
   void commitTransformSelection(List<Stroke> before) {
     final imagesBefore = _transformImagesBefore ?? const <ImageItem>[];
     final textsBefore = _transformTextsBefore ?? const <TextItem>[];
@@ -488,15 +483,13 @@ mixin _CanvasSelection on _CanvasCore {
     _touch();
   }
 
-  // ------------------------------------------------------------------
-  // Seleccionar trazos por hit-test (herramienta select)
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Select hyt-Test (select
+  // tool) ----------------------------------------------------------------------------------
 
-  /// Selecciona el trazo más cercano a [worldPoint].
+  /// Select the nearest step to [worldPoint].
   ///
-  /// Se usa con la herramienta select: al tocar un trazo, se selecciona
-  /// (si no había otro seleccionado) o se añade/quita de la selección.
-  /// Devuelve true si se seleccionó algún trazo.
+  /// It's used with select tool: when you play a tap, select (if there's no other select) or add /
+  /// remove from selection. Returns true if some pull was selected.
   bool selectStrokeAt(Offset worldPoint) {
     final hit = StrokeEngine.findStrokeAt(
       worldPoint,
@@ -514,17 +507,15 @@ mixin _CanvasSelection on _CanvasCore {
     return true;
   }
 
-  /// Mueve todos los trazos seleccionados por un [delta] total desde [before].
+  /// Retiring all the strokes select by a [delta] total from [before].
   ///
-  /// [before] es el estado original de los trazos antes de empezar a mover.
-  /// Se traslada cada trazo original por el delta completo (no incremental)
-  /// para evitar acumulación durante el arrastre.
+  /// [before] is the original state of the strokes before starting to move. Each original tripple
+  /// is moved by the complete (non incremental) delta to avoid accumulation while trawling.
   ///
-  /// Se busca el trazo en `page.strokes` por **id** (no por identidad de
-  /// instancia) porque después del primer frame los originales ya fueron
-  /// reemplazados y `indexOf` devolvería -1.
+  /// The figure of `page.strokes` by ** id ** (but not by instance) because after the first frame
+  /// the originals have been replaced and `indexOf` I'll have to get back -1.
   void moveSelectedStrokes(Offset delta, {required List<Stroke> before}) {
-    // Imágenes y textos del lazo: se trasladan desde su estado inicial.
+    // Images and text from the loop: they move from their initial status.
     _moveImagesBefore ??=
         selectedImages.where((i) => !_isLayerLocked(i.layerIndex)).toList();
     _moveTextsBefore ??=
@@ -539,32 +530,32 @@ mixin _CanvasSelection on _CanvasCore {
         page.textItems[idx] = txt.copyWith(x: txt.x + delta.dx, y: txt.y + delta.dy);
       }
     }
-    // Filtrar trazos en capas bloqueadas: esos no se mueven.
+    // Filtering strokes into blocked layers: these do not move.
     final movable = before.where((s) => !_isLayerLocked(s.layerIndex)).toList();
     if (movable.isEmpty) {
       _touchLive();
       return;
     }
-    // Índice por id de la página (una pasada, no indexWhere por trazo).
+    // Index by id of the page (a passing, no indexWhere by step).
     final positions = <String, int>{
       for (var i = 0; i < page.strokes.length; i++) page.strokes[i].id: i,
     };
     _selectedStrokes = [];
     for (final original in movable) {
       final newStroke = original.translated(delta);
-      // Buscar por id (no por identidad) — después del primer frame,
-      // el objeto original ya no está en page.strokes.
+      // Search for id (not by identity)) after the first frame, the original object is no longer at
+      // page.strok.
       final idx = positions[original.id];
       if (idx != null) page.strokes[idx] = newStroke;
       _selectedStrokes.add(newStroke);
     }
-    // Durante el arrastre: repintar sin agendar guardado (se guarda al soltar).
+    // During trawl: Untidy repainting (saved at release).
     _touchLive();
   }
 
-  /// Confirma el movimiento de trazos seleccionados (empuja acción de deshacer).
-  /// Confirma el movimiento: una sola acción con trazos, imágenes y textos
-  /// (mismos ids → deshacer los devuelve a su sitio sin cambiar el orden).
+  /// Confirm the movement of select strokes (push action to undo). Confirm the movement: a single
+  /// action with strokes, images and text (same ids → undo them back to their place without
+  /// changing their order).
   void commitMoveStrokes(List<Stroke> before) {
     if (!hasLassoSelection) return;
     final movedIds = {for (final s in _selectedStrokes) s.id};

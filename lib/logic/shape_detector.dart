@@ -5,7 +5,7 @@ import 'dart:ui';
 import '../models/stroke.dart';
 import '../utils/geometry_utils.dart';
 
-/// Resultado de la detección de una forma en un trazo.
+/// Retirement result of a form detection in a figure.
 class DetectedShape {
   final ShapeType type;
   final List<StrokePoint> normalizedPoints;
@@ -15,11 +15,10 @@ class DetectedShape {
 
 enum ShapeType { line, rectangle, circle, arrow, triangle }
 
-/// Detecta si un trazo se aproxima a una forma geométrica simple.
+/// Detects if a figure approaches a simple geometric form.
 ///
-/// Se llama al finalizar un trazo para post-procesarlo. Si el trazo se
-/// parece a una forma, devuelve los puntos normalizados de esa forma;
-/// si no, devuelve null (el trazo se queda como está).
+/// It's called after a post-processing step. If the step looks like a form, it returns the standard
+/// points that way; if it doesn't, it returns null (the step remains as it is).
 class ShapeDetector {
   const ShapeDetector._();
 
@@ -31,11 +30,11 @@ class ShapeDetector {
   static const double _circleTolerance = 0.09;
   static const double _rectAngleThreshold = pi / 8; // ~22.5°
 
-  /// Analiza un trazo y devuelve la forma detectada o null.
+  /// Analyzes a figure and returns the found form or null.
   ///
-  /// Con [lineOnly] (resaltador) solo se reconocen rectas: el marcador se
-  /// usa para subrayar/resaltar renglones, no para dibujar figuras, y sale
-  /// más tembloroso (trazo ancho), así que la tolerancia es mayor.
+  /// with [lineOnly] (Highlights) only straight are recognised: the marker is used to highlight /
+  /// highlight lines, and does not draw figures and more shivering (broad), so tolerance is
+  /// greater.
   static DetectedShape? detect(List<StrokePoint> points, {bool lineOnly = false}) {
     if (points.length < _minPoints) return null;
 
@@ -43,28 +42,27 @@ class ShapeDetector {
     final last = points.last.offset;
     final totalLength = pathLength(points);
 
-    // ¿Es una línea recta o flecha?
+    // Is that a straight line or an arrow?
     final lineResult = _detectLine(points, first, last, totalLength, lineOnly: lineOnly);
     if (lineResult != null || lineOnly) return lineResult;
 
-    // ¿Es un rectángulo?
+    // That's a rectangle?
     final rectResult = _detectRectangle(points, totalLength);
     if (rectResult != null) return rectResult;
 
-    // ¿Es un triángulo?
+    // That's a triangle?
     final triangleResult = _detectTriangle(points, totalLength);
     if (triangleResult != null) return triangleResult;
 
-    // ¿Es un círculo/óvalo?
+    // Is that a circle / an oand?
     final circleResult = _detectCircle(points);
     if (circleResult != null) return circleResult;
 
     return null;
   }
 
-  /// Polígono cerrado con lados densificados: [perfect_freehand] necesita
-  /// varios puntos por lado para que las esquinas salgan nítidas y el
-  /// grosor sea uniforme (con solo los vértices, redondea y deforma).
+  /// Closed polygon with densified sides: [perfect_freehand] It needs several points per side to
+  /// have clear corners and a thickness (with only vertices, round and deform) come up.
   static List<StrokePoint> _closedPolygon(List<Offset> vertices, {int perSide = 12}) {
     final out = <StrokePoint>[];
     for (var i = 0; i < vertices.length; i++) {
@@ -78,17 +76,17 @@ class ShapeDetector {
     return out;
   }
 
-  /// true si el trazo termina cerca de donde empezó (figura cerrada).
+  /// true if the figure ends close to where it started (closed figure).
   static bool _isClosed(List<StrokePoint> points, double totalLength) =>
       (points.first.offset - points.last.offset).distance < totalLength * 0.15;
 
-  /// Detecta un triángulo: trazo cerrado con exactamente 3 esquinas.
+  /// Detects a triangle: closed with exactly 3 corners.
   static DetectedShape? _detectTriangle(List<StrokePoint> points, double totalLength) {
     if (points.length < 15 || !_isClosed(points, totalLength)) return null;
     final rect = boundingBoxFromPoints(points);
     if (rect.shortestSide < 30) return null;
-    // El inicio/fin del trazo suele ser un vértice que _findCorners no ve
-    // (queda en el borde de la ventana): se añade y se fusionan cercanos.
+    // The start / end of the strap is usually a vertex that _findCorners Do not see (remains at the
+    // edge of the window): it is added and merged close.
     final candidates = [points.first.offset, ..._findCorners(points)];
     final merged = <Offset>[];
     final minGap = rect.shortestSide * 0.25;
@@ -96,7 +94,7 @@ class ShapeDetector {
       if (merged.every((m) => (m - c).distance > minGap)) merged.add(c);
     }
     if (merged.length != 3) return null;
-    // Los lados deben ser rectos: la longitud dibujada ≈ perímetro.
+    // The sides have to be straight: the drawn length) perimeter.
     final perimeter = (merged[0] - merged[1]).distance +
         (merged[1] - merged[2]).distance +
         (merged[2] - merged[0]).distance;
@@ -104,7 +102,7 @@ class ShapeDetector {
     return DetectedShape(ShapeType.triangle, _closedPolygon(merged));
   }
 
-  /// Detecta si el trazo es una línea recta o una flecha.
+  /// Detects if the pull is a straight line or an arrow.
   static DetectedShape? _detectLine(
     List<StrokePoint> points,
     Offset first,
@@ -117,11 +115,10 @@ class ShapeDetector {
 
     final tolerance = lineOnly ? _highlighterLineTolerance : _lineTolerance;
 
-    // La distancia recorrida no debería ser mucho mayor que la distancia
-    // en línea recta (indicaría curvas).
+    // The distance travelled should be far more than the straight-line distance (indicates curves).
     if (totalLength > lineLength * (1 + tolerance)) return null;
 
-    // Todos los puntos deberían estar cerca de la línea recta.
+    // All points should be close to the straight line.
     final dir = (last - first) / lineLength;
     final normal = Offset(-dir.dy, dir.dx);
     final maxDeviation = lineLength * tolerance;
@@ -131,12 +128,12 @@ class ShapeDetector {
       if (dev > maxDeviation) return null;
     }
 
-    // Detecta si es una flecha: si los últimos puntos forman una punta.
+    // Detects if an arrow: if the last points form a tipple.
     final isArrow = !lineOnly && _detectArrowHead(points, first, last);
     final type = isArrow ? ShapeType.arrow : ShapeType.line;
 
-    // Casi horizontal/vertical → exactamente horizontal/vertical (subrayar
-    // un renglón sin que quede torcido). La flecha se deja como está.
+    // Almost horizontal / vertical → exactly horizontal / vertical (highlight a line without being
+    // twisted). The arrow is leave as it is.
     var end = last;
     if (!isArrow) {
       final snap = lineOnly ? _highlighterAxisSnap : _axisSnap;
@@ -156,7 +153,7 @@ class ShapeDetector {
     );
   }
 
-  /// Detecta si hay una cabeza de flecha al final del trazo.
+  /// Detects if an arrow head at the end of the figure.
   static bool _detectArrowHead(
     List<StrokePoint> points,
     Offset first,
@@ -164,8 +161,8 @@ class ShapeDetector {
   ) {
     if (points.length < 15) return false;
 
-    // Toma los últimos 20% de los puntos y verifica si forman un ángulo
-    // agudo con la dirección principal.
+    // Take the last 20% of the points and check if they form an acute angle with the main
+    // direction.
     final tailStart = (points.length * 0.8).round();
     final dir = (last - first);
     if (dir.distance < 30) return false;
@@ -181,37 +178,36 @@ class ShapeDetector {
     return deviatingPoints >= 3;
   }
 
-  /// Detecta si el trazo es un rectángulo.
+  /// Detects if the strap's a rectangle.
   static DetectedShape? _detectRectangle(
     List<StrokePoint> points,
     double totalLength,
   ) {
     if (points.length < 20) return null;
 
-    // Encuentra las 4 esquinas aproximadas (puntos de curvatura máxima).
+    // Find the 4 corners (maximum curvature points).
     final corners = _findCorners(points);
     if (corners.length < 3 || corners.length > 5) return null;
 
-    // Verifica que los lados sean rectos y los ángulos cercanos a 90°.
+    // Check that the sides are straight and angles close to 90 °.
     final rect = boundingBoxFromPoints(points);
     if (rect.width < 30 || rect.height < 30) return null;
 
-    // ¿Los corners están cerca de las esquinas del rectángulo delimitador?
+    // Are the corners close to the corners of the delimiting rectangle?
     final cornersExpected = [
       rect.topLeft,
       rect.topRight,
       rect.bottomRight,
       rect.bottomLeft,
     ];
-    // Cada esquina del rectángulo debe tener una esquina detectada (o el
-    // inicio del trazo, que _findCorners no ve): con 3 de 4 un triángulo
-    // rectángulo se confundía con un rectángulo.
+    // Each corner of the rectangle should have a detected corner (or the start of the step, that
+    // _findCorners Do not see): with 3 of 4 a rectangle triangle was confused with a rectangle.
     final candidates = [points.first.offset, ...corners];
     final matched = cornersExpected.where((expected) => candidates
         .any((c) => (c - expected).distance < rect.shortestSide * 0.2)).length;
 
     if (matched == 4) {
-      // Cerrado y con lados densificados (antes faltaba el cuarto lado).
+      // Closed and with densified sides (earlier missing the fourth side).
       return DetectedShape(
         ShapeType.rectangle,
         _closedPolygon([rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft]),
@@ -220,7 +216,7 @@ class ShapeDetector {
     return null;
   }
 
-  /// Detecta si el trazo es un círculo u óvalo.
+  /// Detects if the figure is a circle or an oat.
   static DetectedShape? _detectCircle(List<StrokePoint> points) {
     if (points.length < 20) return null;
 
@@ -231,9 +227,8 @@ class ShapeDetector {
     final rx = rect.width / 2;
     final ry = rect.height / 2;
 
-    // Elipse (no se fuerza a círculo): cada punto debería cumplir
-    // (dx/rx)² + (dy/ry)² ≈ 1. Se mide la desviación media de esa "distancia
-    // normalizada" respecto a 1.
+    // Elepse (do not force to circle): each point should meet (dx / rx) ² + (dy / ry) ² .1 The mean
+    // deviation of that "normalised distance" with respect to 1 is measured.
     var deviation = 0.0;
     for (final p in points) {
       final d = p.offset - center;
@@ -243,7 +238,7 @@ class ShapeDetector {
     deviation /= points.length;
 
     if (deviation < _circleTolerance) {
-      // Casi redonda → círculo perfecto; si no, elipse del tamaño dibujado.
+      // Almost round → perfect circle, if not ellipse with drawn size.
       final round = (rx - ry).abs() < max(rx, ry) * 0.12;
       final r = (rx + ry) / 2;
       final ellipsePoints = <StrokePoint>[];
@@ -258,11 +253,11 @@ class ShapeDetector {
     return null;
   }
 
-  /// Encuentra las esquinas (puntos de curvatura máxima) en el trazo.
+  /// Find the corners (high curvature points) at the back of the face.
   ///
-  /// Alrededor de una esquina real hay varios puntos seguidos con giro
-  /// grande: se agrupan y se toma el de **mayor** giro de cada grupo (antes
-  /// cada punto contaba como esquina y un rectángulo daba 8-12 esquinas).
+  /// Around a real corner there are several points followed with big turn: they are grouped and
+  /// taken from the ** bigger ** turn from each group (first each point counted as corner and a
+  /// rectangle gave 8-12 corners).
   static List<Offset> _findCorners(List<StrokePoint> points) {
     if (points.length < 10) return [];
 

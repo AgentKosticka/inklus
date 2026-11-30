@@ -12,16 +12,16 @@ void main() {
     palm = PalmRejection(clock: () => now);
   });
 
-  test('sin lápiz, un dedo normal se acepta', () {
+  test('Accept a normal finger touch when the stylus is idle', () {
     expect(palm.rejectTouch(), isFalse);
   });
 
-  test('con el lápiz apoyado, todo toque se descarta', () {
+  test('Reject touches while the stylus is down', () {
     palm.stylusDownEvent(1);
     expect(palm.rejectTouch(), isTrue);
   });
 
-  test('justo después de levantar el lápiz se sigue descartando', () {
+  test('Reject touches just after stylus lift', () {
     palm.stylusDownEvent(1);
     palm.stylusUpEvent(1);
     now = now.add(const Duration(milliseconds: 200));
@@ -30,20 +30,20 @@ void main() {
     expect(palm.rejectTouch(), isFalse);
   });
 
-  test('el hover del lápiz protege antes de tocar', () {
+  test('Reject palm contact when the hovering stylus approaches', () {
     palm.stylusHoverEvent();
     expect(palm.rejectTouch(), isTrue);
     now = now.add(const Duration(milliseconds: 500));
     expect(palm.rejectTouch(), isFalse);
   });
 
-  test('hoverBlocks: false deja pasar el dedo con el lápiz flotando (#11)', () {
+  test('Allow finger input during hover when hover blocking is disabled', () {
     palm.stylusHoverEvent();
     expect(palm.rejectTouch(hoverBlocks: false), isFalse);
     expect(palm.rejectTouch(), isTrue);
   });
 
-  test('hoverBlocks: false sigue bloqueando con el lápiz apoyado o recién levantado', () {
+  test('Continue rejecting touch during and immediately after stylus contact', () {
     palm.stylusDownEvent(1);
     expect(palm.rejectTouch(hoverBlocks: false), isTrue);
     palm.stylusUpEvent(1);
@@ -55,12 +55,12 @@ void main() {
     expect(palm.rejectTouch(hoverBlocks: false, radiusMajor: 40), isTrue);
   });
 
-  test('un contacto grande es palma', () {
+  test('Classify a large contact as a palm', () {
     expect(palm.rejectTouch(radiusMajor: 40), isTrue);
     expect(palm.rejectTouch(radiusMajor: 8), isFalse);
   });
 
-  test('isStylusKind', () {
+  test('Recognize stylus device kinds', () {
     expect(PalmRejection.isStylusKind(PointerDeviceKind.stylus), isTrue);
     expect(PalmRejection.isStylusKind(PointerDeviceKind.invertedStylus), isTrue);
     expect(PalmRejection.isStylusKind(PointerDeviceKind.touch), isFalse);

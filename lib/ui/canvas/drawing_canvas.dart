@@ -23,7 +23,7 @@ import 'canvas_overlays.dart';
 import 'world_painter.dart';
 import 'construction_tools.dart';
 
-// Paints reutilizados para la capa activa (evitan allocations por frame).
+// Reused pints for the active layer (avoid frame allotments).
 final Paint _eraserCursorFillPaint = Paint()
   ..color = const Color(0x40FFFFFF)
   ..style = PaintingStyle.fill;
@@ -44,24 +44,20 @@ final Paint _selectionFillPaint = Paint()
   ..color = const Color(0xFF009688).withValues(alpha: 0.25)
   ..style = PaintingStyle.fill;
 
-/// Color de selección de trazos (teal) — distinto del de imágenes (azul).
+/// Color of selection of strokes (tidal) and other than that of images (blue).
 const Color _strokeSelectionColor = Color(0xFF009688);
 
-/// ---------------------------------------------------------------------------
-/// CAPA CONFIRMADA (base)
+/// ------------------------------------------------------------------- CONFIRMADA CAPA (base)
 ///
-/// Pinta plantilla + imágenes + trazos ya confirmados. Está dentro de un
-/// [RepaintBoundary] y su `shouldRepaint` devuelve false cuando solo cambió
-/// el trazo en progreso, de modo que la GPU reutiliza la capa cacheada y no
-/// se repinta el lienzo completo en cada frame del trazo activo.
+/// Stretch paint + images + prints already confirmed. It's inside a [RepaintBoundary] and its
+/// `shouldRepaint` Fasse returns when only the figure was moved into progress, so that the GpU
+/// re-uses the pitted layer and does not repaint the complete canvas at every frame of the active
+/// figure.
 ///
-/// **Pan/zoom por composición**: con [viewGesture] activo no se vuelve a
-/// dibujar todo en cada frame (con miles de trazos eso tiraba los fps). Se
-/// toma una instantánea rasterizada ([ViewSnapshot]) al empezar el gesto y se
-/// dibuja transformada; solo se pintan en vivo las franjas que el gesto deja
-/// al descubierto. Si el zoom se aleja mucho de la instantánea se vuelve a
-/// tomar, y al soltar se repinta nítido.
-/// ---------------------------------------------------------------------------
+/// ** Pan / zoom by composition **: with [viewGesture] and with a few million strokes that was
+/// throwing up the fps).[ViewSnapshot]) at the start of the gesture and its drawing transformed and
+/// only the fringes that the gesture leaves undisclosed are painted. If the zoom moves far from the
+/// instant, it's taken again and at the release it's repelled with netititida.
 class CanvasPainter extends CustomPainter {
   final Page page;
   final int contentVersion;
@@ -72,18 +68,18 @@ class CanvasPainter extends CustomPainter {
   final Offset translate;
   final bool isDark;
 
-  /// Hay un gesto de desplazamiento/zoom en curso.
+  /// There's a move / zoom gesture currently under way.
   final bool viewGesture;
 
-  /// Instantánea compartida entre frames (vive en el State del lienzo).
+  /// Instantaneous shared with frames (lives at the State of the canvas).
   final ViewSnapshot? snapshot;
   final double devicePixelRatio;
 
-  /// Hojas vecinas apiladas (desplazamiento continuo): se pintan arriba y
-  /// abajo de la actual, desplazadas `dy` en el mundo.
+  /// Roamed neighbouring sheets (continuous displacement): they are painted up and down to today's,
+  /// moved `dy` in the world.
   final List<({Page page, double dy})> neighbors;
 
-  /// Reproducción de audio en curso (ver `paintWorld(replayUntil:)`).
+  /// Reproduction of currently occurring audio (see `paintWorld(replayUntil:)`).
   final int? replayUntil;
 
   CanvasPainter({
@@ -102,8 +98,8 @@ class CanvasPainter extends CustomPainter {
     this.neighbors = const [],
   });
 
-  /// Relación de zoom respecto a la instantánea a partir de la cual se
-  /// vuelve a tomar (más allá se nota borrosa o destapa demasiado).
+  /// Zoom ratio with respect to the instant from which it is re-taken (beyond it looks blurry or
+  /// scattering too much).
   static const double _maxSnapshotZoomDrift = 1.6;
 
   static final Paint _snapshotPaint = Paint()..filterQuality = FilterQuality.low;
@@ -150,7 +146,7 @@ class CanvasPainter extends CustomPainter {
     );
   }
 
-  /// Rasteriza la vista actual en [snap] (a la densidad de la pantalla).
+  /// Rastere the current view at [snap] (at screen density).
   void _capture(ViewSnapshot snap, int key, Size size) {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -169,7 +165,7 @@ class CanvasPainter extends CustomPainter {
     picture.dispose();
   }
 
-  /// Pinta el mundo en la zona [screenRect] de la pantalla (culling incluido).
+  /// He paints the world in the area [screenRect] from the screen (including cueling).
   void _paintLive(Canvas canvas, Rect screenRect, double scale, Offset translate) {
     canvas.save();
     canvas.translate(translate.dx, translate.dy);
@@ -180,8 +176,8 @@ class CanvasPainter extends CustomPainter {
       (screenRect.right - translate.dx) / scale,
       (screenRect.bottom - translate.dy) / scale,
     );
-    // Vecinas primero (solo si asoman), la actual encima. El escritorio lo
-    // pinta solo la primera hoja dibujada.
+    // First neighbours (only if they look), the current top. The desk paints only the first drawn
+    // sheet.
     var desk = true;
     for (final n in neighbors) {
       final nSize = n.page.template.sheetSize;
@@ -219,7 +215,7 @@ class CanvasPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Partes de [view] que no cubre [cover] (hasta 4 franjas sin solaparse).
+  /// Parties [view] that does not cover [cover] (up to 4 unoverlap).
   @visibleForTesting
   static List<Rect> uncoveredStrips(Rect view, Rect cover) {
     final c = view.intersect(cover);
@@ -250,16 +246,15 @@ class CanvasPainter extends CustomPainter {
           neighbors.map((n) => n.page).toList());
 }
 
-/// Instantánea rasterizada de la capa confirmada usada durante un gesto de
-/// pan/zoom (ver [CanvasPainter]). La conserva el State del lienzo entre
-/// frames y se libera al terminar el gesto.
+/// Rast snapshots of the confirmed layer used during a gesture of bread / zoom (see
+/// [CanvasPainter]). The State keeps it from the canvas and gets free at the end of the gesture.
 class ViewSnapshot {
   ui.Image? image;
 
-  /// Hash del contenido con que se tomó (página, versión, tema, tamaño…).
+  /// Hash of the contents with which you were taken (page, version, theme, size).
   int? key;
 
-  /// Vista con que se tomó.
+  /// A light with which she was taken.
   double scale = 1;
   Offset translate = Offset.zero;
 
@@ -283,14 +278,13 @@ class ViewSnapshot {
   }
 }
 
-/// ---------------------------------------------------------------------------
-/// CAPA ACTIVA
+/// ------------------------------------------------------------------- ACTIVE CAPA
 ///
-/// Pinta el trazo en progreso, el cursor del borrador y la selección de
-/// imágenes. Se repinta en cada frame sin invalidar la capa confirmada.
-/// ---------------------------------------------------------------------------
-/// Cursor del lápiz flotando: círculo del grosor de la pluma (o del
-/// borrador) bajo la punta, antes de tocar. Capa propia: no repinta el lienzo.
+/// Reprints the step into progress, the draft cursor and the selection of images. It reprints at
+/// every frame without invalidating the confirmed layer.
+/// ---------------------------------------------------------------------------------------------------
+/// Pencil cursor floating: pen thickness circle (or draft) under the top, before touching. own
+/// layer: does not repaint the canvas.
 class HoverCursorPainter extends CustomPainter {
   HoverCursorPainter(this.hover, this.controller) : super(repaint: hover);
 
@@ -346,8 +340,8 @@ class ActiveLayerPainter extends CustomPainter {
     canvas.translate(translate.dx, translate.dy);
     canvas.scale(scale);
 
-    // Si la plantilla es finita, recortar el trazo activo y selección
-    // al área de la hoja para que el usuario vea dónde puede escribir.
+    // If the template is finite, cut the active and select the area of the sheet so that the user
+    // sees where to write.
     final template = controller.page.template;
     if (template.isFinite) {
       final sheetRect = Rect.fromCenter(
@@ -358,12 +352,12 @@ class ActiveLayerPainter extends CustomPainter {
       canvas.clipRect(sheetRect);
     }
 
-    // Trazo en progreso.
+    // I'm up to date.
     if (active != null) {
       paintActiveStroke(canvas, active);
     }
 
-    // Enlaces a otras páginas: subrayado discreto (solo en pantalla).
+    // Links to other pages: Unfocused (screen only).
     if (controller.page.links.isNotEmpty) {
       final linkPaint = Paint()
         ..style = PaintingStyle.stroke
@@ -374,10 +368,10 @@ class ActiveLayerPainter extends CustomPainter {
       }
     }
 
-    // Puntero láser: estela roja que se desvanece (no se guarda).
+    // Laser pointer: Red stele that fades (isn't saved).
     _paintLaser(canvas, controller, scale);
 
-    // Lazo en progreso (trazo punteado del lazo).
+    // Retiring strap (tipstick strap).
     final lassoPath = controller.lassoPath;
     if (lassoPath.length >= 2) {
       final path = Path()..moveTo(lassoPath.first.dx, lassoPath.first.dy);
@@ -388,16 +382,15 @@ class ActiveLayerPainter extends CustomPainter {
       canvas.drawPath(path, _lassoPaint);
     }
 
-    // Selección del lazo: trazos resaltados + recuadro de toda la selección
-    // (también imágenes y cajas de texto).
+    // Reg selection: highlighted strokes and box of all selection (also images and text boxes).
     final selectedStrokes = controller.selectedStrokes;
     if (controller.hasLassoSelection) {
       for (final stroke in selectedStrokes) {
         if (StrokeEngine.outlineFor(stroke).length < 3) continue;
         canvas.drawPath(StrokeEngine.pathFor(stroke), _selectionFillPaint);
       }
-      // Recuadro punteado (marching ants) + asas de escala/rotación (para
-      // toda la selección: trazos, imágenes y textos).
+      // Stretch box (marching ants) and scale / rotation handles (for all selection: strokes,
+      // images and text).
       if (!controller.selectionBoundsAll.isEmpty) {
         final h = controller.selectionHandles;
         drawMarchingAnts(canvas, h.frame, scale);
@@ -415,7 +408,7 @@ class ActiveLayerPainter extends CustomPainter {
       }
     }
 
-    // Selección de imagen (borde + asa de redimensionado + asa de rotación).
+    // Image selection (Redimensioner and Rotation).
     final selectedId = controller.selectedImageId;
     if (selectedId != null) {
       for (final item in controller.page.images) {
@@ -428,7 +421,7 @@ class ActiveLayerPainter extends CustomPainter {
             ..strokeWidth = 2.5 / scale
             ..color = kAccentColor,
         );
-        // Asa de redimensionado (esquina inferior derecha).
+        // Redimensioning Asa (lower right corner).
         final handle = rect.bottomRight;
         final r = 11 / scale;
         canvas.drawCircle(
@@ -444,7 +437,7 @@ class ActiveLayerPainter extends CustomPainter {
             ..strokeWidth = 2 / scale
             ..color = Colors.white,
         );
-        // Asa de rotación (línea hacia arriba desde el centro superior).
+        // Rotation assault (line up from the upper centre).
         final rotHandle = Offset(
           rect.center.dx,
           rect.top - r * 3,
@@ -473,7 +466,7 @@ class ActiveLayerPainter extends CustomPainter {
       }
     }
 
-    // ---- Guías magnéticas (snap) — en espacio de mundo ----
+    // - - Magnetic guides (snap) - in world space.
     if (controller.snapVerticalGuides.isNotEmpty ||
         controller.snapHorizontalGuides.isNotEmpty) {
       final guidePaint = Paint()
@@ -490,21 +483,21 @@ class ActiveLayerPainter extends CustomPainter {
 
     canvas.restore();
 
-    // ---- Regla virtual (dibujada en espacio de pantalla, con su propio save/restore) ----
+    // ---- Virtual rule (drawn from screen space with its own save / restore) ----
     if (controller.rulerEnabled) {
       canvas.save();
       drawRuler(canvas, controller, size);
       canvas.restore();
     }
 
-    // ---- Lupa (dibujada en espacio de pantalla, con su propio save/restore) ----
+    // ---- Lupa (drawn from screen space with its own save / restore) ----
     if (controller.magnifierEnabled && controller.isDrawing) {
       canvas.save();
       drawMagnifier(canvas, controller, size, imageCache);
       canvas.restore();
     }
 
-    // ---- Cursor del borrador (espacio de pantalla, tamaño constante) ----
+    // ---- Draft Cursor (screen space, constant size) ----
     if (eraserPath.isNotEmpty) {
       final last = eraserPath.last;
       final screen = last * scale + translate;
@@ -512,7 +505,7 @@ class ActiveLayerPainter extends CustomPainter {
       canvas.drawCircle(screen, radius, _eraserCursorFillPaint);
       canvas.drawCircle(screen, radius, _eraserCursorStrokePaint);
     } else if (active != null && active.points.isNotEmpty) {
-      // Pequeño cursor que muestra el grosor actual de la punta.
+      // A small cursor that shows the current thickness of the tip.
       final last = active.points.last.offset;
       final screen = last * scale + translate;
       final r = (active.size * scale) / 2;
@@ -532,7 +525,7 @@ class ActiveLayerPainter extends CustomPainter {
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
 
-  /// Dibuja la estela del láser: cada segmento con opacidad según su edad.
+  /// Draw the laser stamp: each segment with opacity depending on its age.
   static void _paintLaser(Canvas canvas, CanvasController c, double scale) {
     final trail = c.laserTrail;
     if (trail.isEmpty) return;
@@ -552,27 +545,24 @@ class ActiveLayerPainter extends CustomPainter {
   }
 }
 
-/// ---------------------------------------------------------------------------
-/// LIENZO
+/// ------------------------------------------------------------------- LIENZO
 ///
-/// Arquitectura de eventos:
-/// - Un [Listener] crudo recibe TODOS los eventos de puntero y decide si
-///   dibujar (stylus, mouse o dedo si está habilitado) o ignorarlos
-///   (rechazo de palma: cualquier `touch` mientras un stylus está en
-///   contacto se descarta por completo).
-/// - Un [GestureDetector] con callbacks de escala gestiona SOLO el zoom/pan
-///   con dos dedos. Nunca interfiere con la escritura: se ignora mientras el
-///   stylus esté activo o con un solo dedo.
+/// Events architecture: - A [Listener] Fairy gets ALL the pointer events and decides if
+///   draw (stylus, mouse or finger if activated) or ignore them (palm rejection: any `touch` while
+///   a stylus is in contact it's completely discarded).
+/// - A [GestureDetector] with scale callbacks manages ONLY the zoom / bread
+///   with two fingers. Never interferes with the writing: it's ignored while the stylus's active or
+///   with a single finger.
 /// ---------------------------------------------------------------------------
 class DrawingCanvas extends StatefulWidget {
   final CanvasController controller;
   final ImageService imageService;
 
-  /// Modo nocturno de escritura: invierte la luminosidad del lienzo
-  /// (conserva el tono) solo en pantalla; la exportación no cambia.
+  /// Night write mode: inverts light from the canvas (keeps tone) only on screen and export does
+  /// not change.
   final bool nightMode;
 
-  /// Abre "Ir a página" (atajo Ctrl+G). Opcional.
+  /// Open "Go to Page" (shortcut Ctrl + G). Optional.
   final VoidCallback? onGoToPage;
   final VoidCallback? onSearch;
 
@@ -592,17 +582,16 @@ class DrawingCanvas extends StatefulWidget {
 class _DrawingCanvasState extends State<DrawingCanvas> {
   Size _viewport = Size.zero;
 
-  // Estado de punteros.
+  // Stretch status.
   int? _drawingPointer;
 
-  /// Gesto de pan/zoom en curso. Es un notificador para que la capa
-  /// confirmada cambie a la instantánea (y vuelva a nítido al soltar) sin
-  /// reconstruir toda la pantalla.
+  /// A currently occurring bread / zoom gift. It's a notifier for the confirmed layer to change to
+  /// the instant (and get back to clear at drop) without rebuilding the whole screen.
   final ValueNotifier<bool> _viewGesture = ValueNotifier(false);
   bool get _transforming => _viewGesture.value;
   set _transforming(bool value) => _viewGesture.value = value;
 
-  /// Instantánea de la capa confirmada durante el pan/zoom.
+  /// Instantaneous layer confirmed during bread / zoom.
   final ViewSnapshot _viewSnapshot = ViewSnapshot();
 
   @override
@@ -613,27 +602,27 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     super.dispose();
   }
 
-  /// Rechazo de palma (lápiz apoyado/cerca, contacto grande).
+  /// Palm Rejection (supported / close pencil, big contact).
   final PalmRejection _palm = PalmRejection();
 
-  /// Toques de dedo aceptados y toques descartados como palma.
+  /// Finger's knickers and clawks as a palm.
   final Set<int> _touchPointers = {};
   final Set<int> _rejectedPointers = {};
 
-  /// Dedos que están manipulando la regla (posición en pantalla).
+  /// Fingers that are manipulating the rule (on-screen).
   final Map<int, Offset> _rulerPointers = {};
   Map<int, Offset> _rulerGrab = {};
   Offset _rulerGrabCenter = Offset.zero;
   double _rulerGrabAngle = 0;
 
-  // Gesto de transformación (zoom/pan).
+  // Reprocessing gesture (zoom / bread).
   double _startScale = 1;
   Offset _startTranslate = Offset.zero;
   DateTime? _transformStartTime;
   int _gesturePointerCount = 0;
   double _prevGestureScale = 1;
 
-  // Interacción con imágenes (herramienta select).
+  // Image interaction (select tool).
   bool _movingImage = false;
   bool _resizingImage = false;
   bool _rotatingImage = false;
@@ -642,11 +631,11 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   Rect _imageGestureStartRect = Rect.zero;
   double _imageGestureStartRotation = 0;
 
-  // ---- Atajo: toque con dos dedos = deshacer ----
+  // shortcut: touch with two fingers = undo
   DateTime? _twoFingerStartTime;
   bool _twoFingerMoved = false;
 
-  // ---- Transformar selección ----
+  // -- -- Transform selection -- --
   bool _scalingSelection = false;
   bool _rotatingSelection = false;
   double _transformStartDist = 1;
@@ -654,18 +643,18 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   Rect _transformSelectionBounds = Rect.zero;
   List<Stroke> _transformStrokesBefore = [];
 
-  // ---- Mover trazos seleccionados (herramienta select) ----
+  // ---- To move select strokes (select tool) ----
   bool _movingStrokes = false;
   Offset _strokeMoveStartWorld = Offset.zero;
   List<Stroke> _strokesBeforeMove = [];
 
-  /// Desplazamiento total del gesto de mover selección en curso.
+  /// The complete move of the gesture to move selection currently under way.
   Offset _strokeMoveDelta = Offset.zero;
 
-  /// Primer dedo apoyado (para reconocer un toque corto).
+  /// First finger supported (to recognize a short touch).
   ({int pointer, Offset pos, DateTime at})? _tapStart;
 
-  /// Punta del lápiz flotando (coordenadas de la vista) y si borraría.
+  /// The pencil's point floating (coordinates of the vision) and if it would erase.
   final _hover = ValueNotifier<({Offset pos, bool eraser})?>(null);
 
   @override
@@ -695,8 +684,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
             onGoToPage: widget.onGoToPage,
             onSearch: widget.onSearch,
           ),
-          // El overlay de texto es HERMANO del Listener (no hijo): si no, los
-          // toques en su barra/campo llegarían también al lienzo.
+          // The text overlay is HERMANO of Listen.Otherwise, the touches at his bar / field would
+          // also get to the canvas.
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -722,7 +711,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Capa confirmada, cacheada por RepaintBoundary.
+                  // Reported plate, pitted by RepaintBoundary.
                   _nightFilter(RepaintBoundary(
                     child: ListenableBuilder(
                       listenable: Listenable.merge([widget.controller, _viewGesture]),
@@ -748,7 +737,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                       },
                     ),
                   )),
-                  // Capa activa (trazo en curso, cursor, selección).
+                  // Active layer (currently in place, cursor, selection).
                   _nightFilter(ListenableBuilder(
                     listenable: widget.controller,
                     builder: (context, _) => CustomPaint(
@@ -781,8 +770,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     );
   }
 
-  /// Invierte la luminosidad conservando el tono (inversión + rotación de
-  /// tono 180°): papel blanco → oscuro, tinta negra → clara, rojo → rojo.
+  /// Reverse light by keeping tone (inverting + tone rotation 180 °): dark → white paper, light →
+  /// black ink, red → red.
   static const ColorFilter _nightModeFilter = ColorFilter.matrix(<double>[
     0.574, -1.43, -0.144, 0, 255, //
     -0.426, -0.43, -0.144, 0, 255, //
@@ -794,8 +783,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       ? ColorFiltered(colorFilter: _nightModeFilter, child: child)
       : child;
 
-  /// Decodifica (una sola vez) las imágenes de la página y de la plantilla
-  /// para poder pintarlas. Al terminar, repinta.
+  /// Decodifies (once) the images of the page and template to be padded. At the end, it reprints.
   void _ensureImagesDecoded() {
     final c = widget.controller;
     for (final page in [c.page, for (final n in c.stackedNeighbors) n.page]) {
@@ -811,13 +799,14 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Eventos de puntero: detección de stylus + rechazo de palma
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Stylus
+  // detection and palm rejection
+  // ---------------------------------------------------------------------------------------------------
+  // ---
 
   void _onPointerHover(PointerHoverEvent event) {
-    // S-Pen / Apple Pencil reportan hover a ~1 cm de la pantalla: sabemos que
-    // el lápiz viene ANTES de que la palma se apoye.
+    // S-Pen / Apple Pencil report about 1 cm from the screen: we know that the pencil comes before
+    // the palm back up.
     if (!PalmRejection.isStylusKind(event.kind)) return;
     _palm.stylusHoverEvent();
     final eraser = event.kind == PointerDeviceKind.invertedStylus ||
@@ -825,8 +814,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     _hover.value = (pos: event.localPosition, eraser: eraser);
   }
 
-  // Escritorio: rueda (desplaza; con Ctrl hace zoom), gesto del trackpad y
-  // botón central arrastrado (desplaza). El ratón con el botón principal dibuja.
+  // Desk: wheel (shift) with ctrl zoom), trackpad gesture and central button dragged (move). Mouse
+  // with main button draws.
   int? _mousePanPointer;
   double _lastPanZoomScale = 1;
 
@@ -869,14 +858,13 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         _rejectPalmInProgress();
       }
       _drawingPointer = event.pointer;
-      // Goma física del lápiz (invertedStylus) o botón lateral del S-Pen
-      // pulsado = borrador para este trazo.
+      // Use the eraser for an inverted stylus or a configured mouse or pen button.
       final eraserButton = kind == PointerDeviceKind.invertedStylus ||
-          // Ratón: clic derecho = borrador.
+          // A right-click erases with the mouse.
           (kind == PointerDeviceKind.mouse && (event.buttons & kSecondaryMouseButton) != 0) ||
           (kind == PointerDeviceKind.stylus &&
-              // Algunos lápices (p. ej. el de la Lenovo) reportan el botón
-              // lateral como primario y otras veces como secundario.
+              // Some pencils (e.g. Lenovo) report the side button as primary and sometimes as
+              // secondary.
               (event.buttons & (kPrimaryStylusButton | kSecondaryStylusButton)) != 0);
       final pressure = PalmRejection.isStylusKind(kind) ? c.curvePressure(event.pressure) : event.pressure;
       if (eraserButton) {
@@ -891,11 +879,10 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
 
     if (kind != PointerDeviceKind.touch) return;
 
-    // Rechazo de palma: lápiz apoyado / cerca / recién levantado, o
-    // contacto demasiado grande → el toque se ignora por completo.
-    // El hover solo bloquea si el dedo puede escribir/editar; si solo
-    // navega (modo solo lápiz), desplazar y hacer zoom siguen funcionando
-    // con el lápiz flotando (#11), salvo que se pida el modo estricto.
+    // Palm Rejection: a supported / close / newly lifted pencil, or far too big contact → The touch
+    // is completely ignored. The lover only blocks if the finger can write / edit and if you just
+    // navigate (just a pencil), move and zoom continue to work with a floating pencil (# 11),
+    // unless the strict way is requested.
     final fingerEdits = c.fingerDrawingEnabled ||
         c.tool == ToolType.select ||
         c.tool == ToolType.text;
@@ -905,7 +892,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       _rejectedPointers.add(event.pointer);
       return;
     }
-    // Regla: un dedo sobre ella la arrastra; un segundo dedo la rota.
+    // The rule: a finger about her scatters her and a second finger breaks her.
     if (c.rulerEnabled && (_rulerPointers.isNotEmpty || c.hitsRuler(world))) {
       _rulerPointers[event.pointer] = event.localPosition;
       _restartRulerGesture();
@@ -920,7 +907,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       _twoFingerMoved = false;
     }
     if (_touchPointers.length > 1) {
-      // Segundo dedo = gesto (zoom/pan/deshacer): cancelar el trazo del primero.
+      // Second finger = gesture (zoom / bread / undo): cancel first step.
       if (c.isDrawing && _touchPointers.contains(_drawingPointer)) {
         c.cancelStroke();
         _drawingPointer = null;
@@ -930,15 +917,15 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     if (c.tool == ToolType.select) {
       _handleSelectDown(event.localPosition, world, event.pointer);
     } else if (c.fingerDrawingEnabled || c.tool == ToolType.text) {
-      // (la herramienta de texto responde al dedo aunque sea "solo lápiz")
+      // (text tool answers to finger if "only pencil")
       _drawingPointer = event.pointer;
       c.beginStroke(world, event.pressure, tool: c.tool);
     }
-    // Si no se dibuja con el dedo, el GestureDetector desplaza la página.
+    // If you do not draw with your finger, GestureDetector move the page.
   }
 
-  /// Un lápiz acaba de apoyarse: lo que estuviera haciendo un dedo en ese
-  /// momento era casi seguro la palma → se descarta (trazo o desplazamiento).
+  /// A pencil just leaked up: what a finger was doing at that time was almost secure the palm →
+  /// will be ruled out (sign or move).
   void _rejectPalmInProgress() {
     final c = widget.controller;
     if (_drawingPointer != null && _touchPointers.contains(_drawingPointer)) {
@@ -991,8 +978,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
 
   void _onPointerUp(PointerUpEvent event) {
     if (event.pointer == _mousePanPointer) _mousePanPointer = null;
-    // Siempre, antes de cualquier return: si no, el estado "lápiz apoyado"
-    // se quedaba atascado y la pantalla dejaba de responder al tacto.
+    // Always before any return: otherwise, the "supported pencil" status was jammed and the screen
+    // stopped responding to the touch.
     if (PalmRejection.isStylusKind(event.kind)) _palm.stylusUpEvent(event.pointer);
     _rejectedPointers.remove(event.pointer);
     if (_rulerPointers.remove(event.pointer) != null) {
@@ -1001,7 +988,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     }
     final wasTouch = _touchPointers.remove(event.pointer);
 
-    // Toque corto de un dedo que solo navega: destapa/tapa una cinta.
+    // Touch a short finger that only sails: cover / cover a tape.
     final tap = _tapStart;
     if (wasTouch && tap != null && tap.pointer == event.pointer) {
       _tapStart = null;
@@ -1015,7 +1002,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       }
     }
 
-    // ---- Atajo: toque rápido con dos dedos = deshacer ----
+    // --shortcut: quick touch with two fingers = undo --
     if (wasTouch && _touchPointers.isEmpty && _twoFingerStartTime != null) {
       final elapsed = DateTime.now().difference(_twoFingerStartTime!);
       _twoFingerStartTime = null;
@@ -1075,11 +1062,12 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     widget.controller.cancelStroke();
   }
 
-  // -------------------------------------------------------------------------
-  // Zoom / pan (dos dedos; o un dedo en modo "solo lápiz")
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Zoom /
+  // bread (two fingers) or a finger with "pencil only" mode
+  // ---------------------------------------------------------------------------------------------------
+  // ---
 
-  /// En modo solo lápiz, un dedo desplaza la página (como GoodNotes).
+  /// In pencil only mode, a finger moves the page (as GoodNotes).
   bool get _oneFingerPans =>
       !widget.controller.fingerDrawingEnabled &&
       widget.controller.tool != ToolType.select;
@@ -1087,12 +1075,13 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   bool get _gestureBlocked =>
       _palm.stylusDown || _rejectedPointers.isNotEmpty || _rulerPointers.isNotEmpty;
 
-  // -------------------------------------------------------------------------
-  // Regla: arrastrar (1 dedo) y rotar (2 dedos)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Rule:
+  // drag (1 finger) and rotate (2 finger)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Toma como referencia la posición actual de los dedos y de la regla
-  /// (al entrar o salir un dedo, para que no dé saltos).
+  /// It refers to the current position of his fingers and his rule (as his finger enters or goes
+  /// out, so that his fingers do not leapt).
   void _restartRulerGesture() {
     _rulerGrab = Map.of(_rulerPointers);
     _rulerGrabCenter = widget.controller.rulerCenter;
@@ -1111,7 +1100,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     final a0 = _rulerGrab[ids[0]]!, b0 = _rulerGrab[ids[1]]!;
     final a1 = _rulerPointers[ids[0]]!, b1 = _rulerPointers[ids[1]]!;
     final dAngle = (b1 - a1).direction - (b0 - a0).direction;
-    // Gira alrededor del punto medio de los dedos y lo sigue al desplazarse.
+    // Turn around the midpoint of your fingers and follow them as you move.
     final m0 = c.viewportToWorld((a0 + b0) / 2, _viewport);
     final m1 = c.viewportToWorld((a1 + b1) / 2, _viewport);
     final rel = _rulerGrabCenter - m0;
@@ -1143,8 +1132,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         return;
       }
     }
-    // Al entrar/salir un dedo el reconocedor reinicia su escala: se toma
-    // como nueva referencia en vez de dar un salto de zoom.
+    // When a finger enters and goes out, the recognizer restarts his scale: it's taken as a new
+    // reference rather than a zoom leap.
     if (details.pointerCount != _gesturePointerCount) {
       _gesturePointerCount = details.pointerCount;
       _prevGestureScale = details.scale;
@@ -1156,14 +1145,14 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     final newScale = (controller.scale * factor).clamp(kMinZoom, kMaxZoom);
     final ratio = newScale / controller.scale;
     final focal = details.localFocalPoint;
-    // Mantiene fijo el punto bajo los dedos y aplica el desplazamiento.
+    // Keep the point under his fingers and apply his scroll.
     final newTranslate =
         focal - (focal - controller.translate) * ratio + details.focalPointDelta;
     controller.setView(newScale, newTranslate);
   }
 
   void _beginTransform(int pointerCount) {
-    // Si había un trazo de dedo en curso, se cancela al empezar el gesto.
+    // If a finger's been put up and put into action, it's cancelled at the start of the gesture.
     if (widget.controller.isDrawing && _touchPointers.contains(_drawingPointer)) {
       widget.controller.cancelStroke();
       _drawingPointer = null;
@@ -1176,9 +1165,9 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     _startTranslate = widget.controller.translate;
   }
 
-  // -------------------------------------------------------------------------
-  // Herramienta select: mover / redimensionar imágenes
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Select
+  // tool: move / resize
+  // ------------------------------------------------------------------------------------------------------------------Images
 
   void _handleSelectDown(Offset local, Offset world, int pointer) {
     _drawingPointer = pointer;
@@ -1187,28 +1176,28 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     final selectedStrokes = controller.selectedStrokes;
     final handleWorld = 30 / controller.scale;
 
-    // 0) ¿Hay selección del lazo? Detectar asas o mover.
+    // 0) Are there a selection of the loop? Detect handles or move.
     if (controller.hasLassoSelection && selectedId == null) {
       final bounds = controller.selectionBoundsAll;
       _transformSelectionBounds = bounds;
       final handleSize = handleWorld * 1.5;
       final handles = controller.selectionHandles;
 
-      // ¿Toca el asa de rotación (sobre el centro superior)?
+      // Do you touch the rotation handle (above the upper centre)?
       if ((world - handles.rotate).distance <= handleSize) {
         _rotatingSelection = true;
         _transformStartAngle = (world - bounds.center).direction;
         _transformStrokesBefore = List<Stroke>.from(selectedStrokes);
         return;
       }
-      // ¿Toca el asa de escala (esquina inferior derecha)?
+      // Do you play the scale handle (lower right corner)?
       if ((world - handles.scale).distance <= handleSize) {
         _scalingSelection = true;
         _transformStartDist = (world - bounds.center).distance;
         _transformStrokesBefore = List<Stroke>.from(selectedStrokes);
         return;
       }
-      // Toca dentro de los límites de la selección → mover todos.
+      // Touch within the boundaries of selection → move all.
       final inflated = bounds.inflate(handleSize);
       if (inflated.contains(world)) {
         _movingStrokes = true;
@@ -1220,7 +1209,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       controller.clearLassoSelection();
     }
 
-    // 1) ¿Toca el asa de rotación de la imagen seleccionada?
+    // 1) Do you play the rotating handle of the select image?
     if (selectedId != null) {
       ImageItem? selected;
       for (final i in controller.page.images) {
@@ -1242,7 +1231,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
           _imageGestureStartRotation = selected.rotation;
           return;
         }
-        // ¿Toca el asa de redimensionado?
+        // Do you play the redimensioning handle?
         if ((world - selected.rect.bottomRight).distance <= handleWorld) {
           _resizingImage = true;
           _imageGestureOriginal = selected;
@@ -1254,7 +1243,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       }
     }
 
-    // 2) ¿Toca alguna imagen? (la de más arriba gana)
+    // 2) Do you play an image? (top wins)
     ImageItem? hit;
     for (final item in controller.page.images.reversed) {
       if (item.contains(world)) {
@@ -1272,7 +1261,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       return;
     }
 
-    // 3) ¿Toca algún trazo? Seleccionar y permitir mover.
+    // 3) Do you touch some sign? Select and allow to move.
     if (controller.selectStrokeAt(world)) {
       _movingStrokes = true;
       _strokeMoveStartWorld = world;
@@ -1280,7 +1269,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       return;
     }
 
-    // 4) No se tocó nada: deseleccionar todo.
+    // 4) Nothing was touched: to deselect everything.
     controller.selectImage(null);
     controller.clearLassoSelection();
   }
@@ -1288,13 +1277,13 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   void _handleSelectMove(Offset local) {
     final world = widget.controller.viewportToWorld(local, _viewport);
 
-    // Transformar selección de trazos (escalar/rotar incremental).
+    // Transform tripple selection (incremental tipboard / tipboard).
     if (_scalingSelection || _rotatingSelection) {
       final pivot = _transformSelectionBounds.center;
       if (_scalingSelection) {
         final currentDist = (world - pivot).distance;
         if (_transformStartDist > 1 && currentDist > 0) {
-          // Factor incremental: solo la diferencia desde el último frame.
+          // Retirement factor: only the difference from the last frame.
           final incrementalFactor = currentDist / _transformStartDist;
           widget.controller.transformSelectedStrokes(
             scaleFactor: incrementalFactor,
@@ -1311,14 +1300,14 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
           rotationAngle: delta,
           pivotPoint: pivot,
         );
-        // El pivote (centro al empezar) queda fijo: si se recalculara en
-        // cada frame, la selección rotada "derivaría".
+        // The pivot (centre at first) remains fixed: if recalculated at each frame, the rotated
+        // selection "would result."
         _transformStartAngle = currentAngle;
       }
       return;
     }
 
-    // Mover trazos seleccionados (delta total desde el inicio).
+    // To move select strokes (total delta from the start).
     if (_movingStrokes) {
       final delta = world - _strokeMoveStartWorld;
       _strokeMoveDelta = delta;
@@ -1330,7 +1319,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     if (original == null) return;
 
     if (_rotatingImage) {
-      // Rotación: calcula el ángulo desde el centro de la imagen.
+      // Rotation: computes the angle from the centre of the image.
       final center = _imageGestureStartRect.center;
       final startAngle = (world - center).direction -
           (_imageGestureStartWorld - center).direction;
@@ -1340,7 +1329,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         ),
       );
     } else if (_resizingImage) {
-      // Redimensionado manteniendo el aspect ratio.
+      // Retiered with the ratio dimension.
       final deltaW = (world.dx - _imageGestureStartWorld.dx);
       final newWidth = max(40.0, _imageGestureStartRect.width + deltaW);
       final aspect =
@@ -1357,7 +1346,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         _imageGestureStartRect.center.dx + delta.dx,
         _imageGestureStartRect.center.dy + delta.dy,
       );
-      // Snapping: ajusta a guías si está cerca.
+      // Snapping: Returns guides if you are close.
       final snap = SnapGuides.compute(
         candidateCenter: candidateCenter,
         candidateBounds: original.rect,
@@ -1369,7 +1358,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         excludeImageId: original.id,
       );
       widget.controller.setSnapGuides(snap.verticalGuides, snap.horizontalGuides);
-      // hasSnap (no `!= Offset.zero`): ajustar al centro (0,0) es un snap válido.
+      // hasSnap (No `!= Offset.zero`): To be put into centre (0.0) is a valid snap.
       final adjusted = snap.hasSnap ? snap.snappedPoint : candidateCenter;
       widget.controller.updateImageLive(
         original.copyWith(
@@ -1391,7 +1380,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     widget.controller.clearSnapGuides();
     if (original == null) return;
 
-    // Busca el item actual (modificado en vivo) para confirmar el cambio.
+    // Find the current item (modified live) to confirm the change.
     ImageItem? current;
     for (final i in widget.controller.page.images) {
       if (i.id == original.id) {
@@ -1413,7 +1402,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   }
 
   void _commitStrokeMove() {
-    // Solo registrar deshacer si hubo movimiento real.
+    // Just record Undo if there was actual movement.
     if (_strokeMoveDelta.distance > 0.5) {
       widget.controller.commitMoveStrokes(_strokesBeforeMove);
     }

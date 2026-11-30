@@ -15,19 +15,18 @@ import '../ui/canvas/world_painter.dart';
 import 'image_service.dart' show ExportImageResolver;
 import 'pptx_builder.dart';
 
-/// Opciones de exportación configurables por el usuario.
+/// User-configurable export options.
 class ExportOptions {
-  /// Dimensiones máximas del lado más largo de la imagen (px).
+  /// Maximum dimensions of the longer side of the image (px).
   final int maxDimension;
 
-  /// Rect de región a exportar (en coordenadas de mundo). null = contenido
-  /// completo de la página.
+  /// Reg from region to export (at world coordinates). null = complete content of the page.
   final Rect? region;
 
-  /// Si es true, no dibuja la plantilla (fondo) — solo imágenes + trazos.
+  /// If true, do not draw the template (background) and only images and strokes.
   final bool transparentBackground;
 
-  /// Si es true, solo dibuja los trazos (sin plantilla ni imágenes).
+  /// If true, just draw the strokes (with no template or images).
   final bool strokesOnly;
 
   const ExportOptions({
@@ -37,10 +36,10 @@ class ExportOptions {
     this.strokesOnly = false,
   });
 
-  /// Opción por defecto (1:1, contenido completo, todo visible).
+  /// The default option (1: 1, complete, all visible).
   static const defaults = ExportOptions();
 
-  /// Para miniaturas de la biblioteca.
+  /// For library miniatures.
   static const thumbnail = ExportOptions(maxDimension: 480);
 
   ExportOptions copyWith({
@@ -58,18 +57,17 @@ class ExportOptions {
       );
 }
 
-/// Exportación de la página a imagen PNG o PDF.
+/// Exportation of the page to PNG or PDF image.
 ///
-/// Renderiza fuera de pantalla con un [ui.PictureRecorder] reutilizando el
-/// mismo pintor del lienzo, por lo que el resultado es independiente del
-/// zoom/pan actual de la vista.
+/// Renews out of screen with a [ui.PictureRecorder] Reusing the same painter from the canvas, so
+/// the result is independent from the actual zoom / bread from the view.
 class ExportService {
   const ExportService._();
 
-  /// Renderiza la página completa y devuelve los bytes PNG.
+  /// Surrender the full page and return the PNG bytes.
   ///
-  /// [options] permite configurar DPI, región, fondo transparente y solo
-  /// trazos. Por defecto usa [ExportOptions.defaults].
+  /// [options] allows to configure DPI, region, clear background and only strokes.
+  /// [ExportOptions.defaults].
   static Future<Uint8List> renderPagePng(
     Page page, {
     required Size sheetSize,
@@ -99,9 +97,9 @@ class ExportService {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     if (factor < 1.0) canvas.scale(factor);
-    // El contenido está en coordenadas de mundo (la hoja va centrada en el
-    // origen, así que [bounds] empieza en negativo): llevar su esquina al
-    // (0,0) de la imagen. Sin esto solo se exportaba el cuadrante positivo.
+    // The content is at world coordinates (the sheet's focused on the source, so [bounds] starts at
+    // negative): to get his corner to (0.0) of the image. Without this only the positive quadrant
+    // was exported.
     canvas.translate(-bounds.left, -bounds.top);
     paintWorld(
       canvas,
@@ -120,7 +118,7 @@ class ExportService {
     return byteData!.buffer.asUint8List();
   }
 
-  /// Genera un PDF con la página (una página por hoja).
+  /// It generates a PDF with the page (one page per sheet).
   static Future<Uint8List> renderPagePdf(
     Page page, {
     required Size sheetSize,
@@ -157,11 +155,11 @@ class ExportService {
     return doc.save();
   }
 
-  /// Genera un PDF con **todas las páginas** del cuaderno (una hoja PDF por
-  /// página de nota). Cada página se renderiza con su propia plantilla/tamaño.
+  /// It generates a PDF with ** all pages ** of the notebook (one PDF sheet per note page). Each
+  /// page is renounced with its own template / size.
   ///
-  /// Con [imagesFor] las imágenes se resuelven página a página (solo las de
-  /// esa página en memoria, a la resolución de la exportación).
+  /// with [imagesFor] The images are solved page by page (only those from that page in memory, at
+  /// export resolution).
   static Future<Uint8List> renderNotebookPdf(
     Note note, {
     required Map<String, ui.Image> imageCache,
@@ -204,18 +202,17 @@ class ExportService {
   // SVG
   // -------------------------------------------------------------------------
 
-  /// Genera un archivo SVG con los trazos de la página.
+  /// Generates an SVG file with the strokes of the page.
   ///
-  /// Cada trazo se convierte en un `<path>` SVG usando el polígono de
-  /// `StrokeEngine.outlineFor`. El SVG resultante es un documento válido
-  /// que se puede abrir en Inkscape, Illustrator o cualquier visor SVG.
+  /// Each step becomes a `<path>` SVG using the `StrokeEngine.outlineFor`The result SVG is a valid
+  /// document that can be opened at Inkscape, Illustraor or any SVG Visor.
   ///
-  /// [strokesOnly] si es true, solo incluye trazos (sin plantilla).
+  /// [strokesOnly] if true, only includes strokes (without a template).
   static String renderPageSvg(
     Page page, {
     bool strokesOnly = false,
   }) {
-    // Calcular bounds del contenido.
+    // Calculate bounds of contents.
     final bounds = contentBounds(page, padding: 20);
 
     final buffer = StringBuffer();
@@ -235,7 +232,7 @@ class ExportService {
       );
     }
 
-    // Trazos.
+    // Reg them.
     for (final stroke in page.strokes) {
       final outline = StrokeEngine.outlineFor(stroke);
       if (outline.length < 3) continue;
@@ -244,7 +241,7 @@ class ExportService {
       final hexColor = _colorToHex(color);
       final opacity = stroke.tool == ToolType.highlighter ? 0.38 : 1.0;
 
-      // Construir el path SVG del polígono.
+      // Building the SVG path of the polygon.
       final pathData = StringBuffer('M');
       for (var i = 0; i < outline.length; i++) {
         final p = outline[i];
@@ -263,7 +260,7 @@ class ExportService {
     return buffer.toString();
   }
 
-  /// Convierte un Color a string hex (#RRGGBB).
+  /// Convert a Color to string hex (# RRGGBB).
   static String _colorToHex(Color c) {
     final r = (c.r * 255).round().clamp(0, 255);
     final g = (c.g * 255).round().clamp(0, 255);
@@ -278,18 +275,17 @@ class ExportService {
   // PowerPoint (.pptx)
   // -------------------------------------------------------------------------
 
-  /// Exporta el cuaderno completo como un archivo .pptx.
+  /// Exports the complete notebook as an .pptxfile.
   ///
-  /// Cada página se renderiza como imagen PNG y se inserta como una
-  /// diapositiva. El resultado es un archivo PPTX válido que se puede
-  /// abrir en PowerPoint, Google Slides o Keynote.
+  /// Each page is renounced as a PNG image and inserted as a slide. The result is a valid PPTX file
+  /// that can be opened at PowerPoint, Google Sliides or Keynote.
   static Future<Uint8List> renderNotebookPptx(
     Note note, {
     required Map<String, ui.Image> imageCache,
     ExportImageResolver? imagesFor,
     ExportOptions options = ExportOptions.defaults,
   }) async {
-    // Renderizar cada página como PNG.
+    // Regive every page as PNG.
     final slideImages = <Uint8List>[];
     for (final page in note.pages) {
       final png = await renderPagePng(
@@ -301,7 +297,7 @@ class ExportService {
       slideImages.add(png);
     }
 
-    // Delega al builder externo (pptx_builder.dart).
+    // Delegation to the external builder (pptx_builder.dart).
     return buildPptx(slideImages, note.title);
   }
 }

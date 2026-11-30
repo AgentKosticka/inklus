@@ -16,30 +16,29 @@ import 'inklus_format.dart';
 import 'backup_crypto.dart';
 import 'storage_service.dart';
 
-/// Avisos de Drive que la UI traduce y muestra.
+/// Drive warnings that IU translates and displays.
 enum SyncNotice { fileUploaded, noteSynced }
 
-/// Estados de sincronización de un cuaderno con Google Drive.
+/// States of synchronization of a notebook with Google Drive.
 enum SyncStatus {
-  /// Sincronizado correctamente (la copia local coincide con Drive).
+  /// The local copies are currently with Drive and have been put into a proper sync.
   synced,
 
-  /// Sincronización en curso (subiendo o descargando).
+  /// Current (up or down) synchronization.
   syncing,
 
-  /// Error en la última operación de sincronización.
+  /// Failed at the last synchronization operation.
   error,
 
-  /// Este cuaderno no está marcado para sincronización.
+  /// That notebook isn't marked for sync.
   disabled,
 
-  /// Aún no se ha intentado sincronizar.
+  /// No attempt at synchronization has been made.
   pending,
 }
 
-/// Revisión de la copia de una nota en Drive. Drive conserva las versiones
-/// anteriores de cada archivo (unos 30 días / 100 revisiones), así que cada
-/// subida de la nota deja una revisión restaurable.
+/// Review of a note's copy at Drive. Drive keeps earlier versions of each file (about 30 days / 100
+/// revisions), so every note's uploading leaves a revamp to be restored.
 class DriveRevision {
   final String fileId;
   final String revisionId;
@@ -54,34 +53,32 @@ class DriveRevision {
   });
 }
 
-/// La copia está cifrada y no se dio contraseña (o no es la correcta).
+/// The copies are encrypted and did not give password (or isn't correct).
 class EncryptedBackupException implements Exception {
   const EncryptedBackupException();
   @override
   String toString() => 'EncryptedBackupException';
 }
 
-/// Sincronización con **Google Drive** (respaldo opcional).
+/// To be synonymous with ** Google Drive ** (optional backup).
 ///
-/// Modelo **offline-first**:
-/// - Todo el contenido (trazos, páginas, plantillas e **imágenes**) vive en el
-///   dispositivo; la app funciona 100% sin red ni cuenta.
-/// - Si el usuario inicia sesión, cada guardado local replica el cuaderno a
-///   una carpeta "Inklus" en su Drive con el scope `drive.file` (la app solo
-///   ve/crea sus propios archivos; 15 GB gratis).
-/// - El respaldo usa el formato propio **.inklus** ([InklusFormat]): un único
-///   archivo autocontenido por cuaderno con el documento y sus imágenes
-///   embebidas, igual que hacen las apps del mercado (.goodnotes / .sdoc).
+/// Model ** offlines--first **: - All contents (strokes, pages, templates and ** images *) lives
+/// in the
+///   device and the app works 100% without network and account.
+/// - If the user login, each local saved person copies his or her notebook to
+///   an "Inklus" folder on your Drive with scope `drive.file` (the app only sees / creates its own
+///   files; free 15 GB).
+/// - The backup uses its own format ** .inklus ** ([InklusFormat]): a single
+///   autocontained file by notebook with document and its embossed images, as do market apps
+///   (.Goodnotes / .sdoc).
 ///
-/// La sesión de Google se restaura silenciosamente al arrancar
-/// ([restoreSession]); los tokens de acceso se piden con
-/// `authorizationForScopes` (silencioso) y solo se fuerza el consentimiento
-/// en acciones explícitas del usuario (botón ☁️ → "Subir ahora").
+/// The Google session will be restored quietly as you start ([restoreSession]) and access tokens
+/// are requested with `authorizationForScopes` (silent) and only consent is activated in explicit
+/// actions of the user (button) → "To get up now").
 class DriveSyncService extends ChangeNotifier {
   DriveSyncService._();
 
-  /// Instancia única: la sesión y el estado de sincronización se comparten
-  /// entre la biblioteca y el editor.
+  /// Unique instance: Session and status of synchronization are shared between library and editor.
   static final DriveSyncService instance = DriveSyncService._();
 
   static const _driveScope = 'https://www.googleapis.com/auth/drive.file';
@@ -89,19 +86,17 @@ class DriveSyncService extends ChangeNotifier {
   static const _folderMimeType = 'application/vnd.google-apps.folder';
   static const _inklusMimeType = 'application/x-inklus';
 
-  /// Cliente OAuth **web** del proyecto de Google Cloud (el mismo que
-  /// `default_web_client_id` en `android/app/src/main/res/values/strings.xml`).
-  /// En Android, Credential Manager lo exige como `serverClientId`; se pasa
-  /// explícito para no depender de que el recurso sobreviva al shrinker.
+  /// OAuth client ** web ** from Google Cloud project (same as `default_web_client_id` in
+  /// `android/app/src/main/res/values/strings.xml`). At Android, Creative Manager requires as
+  /// `serverClientId`and an explicit step to avoid dependent on the resort surviving the shrinker.
   static const _serverClientId =
       '895214163532-kbqh115nrc5417lbs3b1sqmsguqqeje4.apps.googleusercontent.com';
 
   GoogleSignInAccount? _account;
   bool _restoreAttempted = false;
 
-  /// google_sign_in 7 exige `initialize()` **una sola vez** y esperar a que
-  /// termine antes de cualquier otra llamada (si no, el sign-in falla con
-  /// "serverClientId must be provided").
+  /// google_sign_in 7 requires `initialize()` ** once ** and wait till I finish before any other
+  /// call (otherwise, sign-in misses with "serverClientId have to be provided ").
   Future<void>? _initFuture;
   Future<void> _ensureInitialized() => _initFuture ??= GoogleSignIn.instance
       .initialize(serverClientId: _serverClientId)
@@ -110,33 +105,33 @@ class DriveSyncService extends ChangeNotifier {
         throw e;
       });
 
-  /// Estado de sincronización por id de documento.
+  /// Status of document id synchronization.
   final Map<String, SyncStatus> _syncStatus = {};
 
-  /// Callback notificado cuando termina un backup/restore (para toast).
+  /// Reported Callback after a backup / rental (for tema).
   void Function(SyncNotice notice)? onSyncComplete;
 
   bool get isSignedIn => _account != null;
   String? get email => _account?.email;
 
-  /// La integración con Drive no requiere configuración previa (los clientes
-  /// OAuth viajan en el APK). Se conserva la propiedad para no tocar la UI.
+  /// Drive integration does not require prior configuration (OAuth customers travel with the ABK).
+  /// The property remains to avoid touching the IU.
   bool get isConfigured => true;
 
-  /// Estado de sincronización de un cuaderno.
+  /// Status of synchronization of a notebook.
   SyncStatus statusFor(String documentId) =>
       _syncStatus[documentId] ?? SyncStatus.pending;
 
-  // -------------------------------------------------------------------------
-  // Sesión
-  // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------------------------------
+  // --- Session
 
-  /// Restaura la sesión previa sin interacción (One Tap en Android) o
-  /// devuelve null si no hay sesión. Se llama al arrancar la app.
+  /// Returns the previous session without interplay (One Tap on Android) or returns null if there's
+  /// no session. It's called after starting the app.
   Future<void> restoreSession() async {
     if (_account != null || _restoreAttempted) return;
     _restoreAttempted = true;
-    // Google Sign-In no está soportado en Linux desktop.
+    // Google sign-In isn't supported at Linux desktop.
     if (defaultTargetPlatform == TargetPlatform.linux) return;
     try {
       await _ensureInitialized();
@@ -151,13 +146,13 @@ class DriveSyncService extends ChangeNotifier {
     }
   }
 
-  /// Detalle técnico del último inicio de sesión que no terminó (código y
-  /// descripción de Google). Android informa como "cancelado" tanto el cierre
-  /// del selector como un cliente OAuth mal registrado (SHA-1 de la firma de
-  /// este APK que no está en Google Cloud): la UI lo muestra para distinguirlos.
+  /// Technical Detail of the Last login that did not end (code and Google description). Android
+  /// reports as "cancelled" both the selector's closure and an poorly registered OAuth client
+  /// (SHA-1 from this ABK's signature that isn't at Google Cloud): The IU shows them to distinguish
+  /// them.
   String? lastSignInIssue;
 
-  /// Inicia sesión interactiva. Devuelve false si el usuario canceló.
+  /// Enter interactive login. Fasse back if user cancels.
   Future<bool> signIn() async {
     GoogleSignInAccount account;
     lastSignInIssue = null;
@@ -172,8 +167,8 @@ class DriveSyncService extends ChangeNotifier {
         debugPrint('DriveSyncService.signIn: $lastSignInIssue');
         return false;
       }
-      // clientConfigurationError: el OAuth client ID no coincide con
-      // la SHA-1 del keystore o no está habilitado en Google Cloud.
+      // clientConfigurationError: The OAuth client ID does not match the keystore's SHA-1 or isn't
+      // enabled at Google Cloud.
       if (e.code ==
           // ignore: lines_longer_than_80_chars
           GoogleSignInExceptionCode.clientConfigurationError) {
@@ -186,7 +181,7 @@ class DriveSyncService extends ChangeNotifier {
     return true;
   }
 
-  /// Cierra sesión y limpia el estado.
+  /// Just close up and clear up the state.
   Future<void> signOut() async {
     await _ensureInitialized();
     await GoogleSignIn.instance.signOut();
@@ -195,14 +190,13 @@ class DriveSyncService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Cambia a otra cuenta Google (cierra sesión y abre el selector).
+  /// Switch to another Google account (login and open selector).
   Future<bool> switchAccount() async {
     await signOut();
     return signIn();
   }
 
-  /// Token de acceso silencioso para Drive si ya está autorizado; null si
-  /// haría falta mostrar consentimiento.
+  /// Silent Drive Access Token if already authorized and null if consent required.
   Future<String?> _silentToken() async {
     final account = _account;
     if (account == null) return null;
@@ -216,8 +210,7 @@ class DriveSyncService extends ChangeNotifier {
     }
   }
 
-  /// Token de acceso pidiendo consentimiento si es necesario. Solo debe
-  /// llamarse desde interacción del usuario (p. ej. el botón ☁️).
+  /// Access Token with permission if necessary. Just call from user interaction (e.g. button).
   Future<String> _interactiveToken() async {
     final account = _account;
     if (account == null) throw const NotSignedInException();
@@ -226,14 +219,15 @@ class DriveSyncService extends ChangeNotifier {
     return authz.accessToken;
   }
 
-  /// Cliente HTTP con el token de acceso como cabecera de autorización.
+  /// HTTP client with an access token as an authorisation board.
   http.Client _authClient(String token) => _BearerClient(token);
 
-  // -------------------------------------------------------------------------
-  // Backup / restauración (Drive API)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Backup /
+  // restoration (Drive API)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Sube un archivo .inklus existente (exportado por el usuario) a Drive.
+  /// A .inklus file (exported by the user) to Drive uploaded.
   Future<void> uploadInklusFile(
     Uint8List bytes,
     String fileName, {
@@ -277,7 +271,7 @@ class DriveSyncService extends ChangeNotifier {
     onSyncComplete?.call(SyncNotice.fileUploaded);
   }
 
-  /// Elimina un archivo de Drive por fileId.
+  /// Eliminates a Drive file by fileId.
   Future<void> deleteFile(String fileId) async {
     if (_account == null) throw const NotSignedInException();
     final token = await _interactiveToken();
@@ -304,10 +298,10 @@ class DriveSyncService extends ChangeNotifier {
   // Helpers Drive
   // -------------------------------------------------------------------------
 
-  /// Carpetas ya resueltas en esta sesión (evita una búsqueda por subida).
+  /// Folders have been solved and have been put up with this session (avoid an uploading search).
   final Map<String, String> _folderIds = {};
 
-  /// Busca (o crea) la carpeta raíz "Inklus" y devuelve su id.
+  /// Search (or create) the root folder "Inklus" and return your id.
   Future<String> _ensureFolder(drive.DriveApi api) async {
     final cached = _folderIds[_folderName];
     if (cached != null) return cached;
@@ -326,8 +320,8 @@ class DriveSyncService extends ChangeNotifier {
     return _folderIds[_folderName] = folder.id!;
   }
 
-  /// Carpeta de un cuaderno dentro de "Inklus" (se identifica por su id, no
-  /// por el nombre: renombrar el cuaderno solo renombra la carpeta).
+  /// A notebook folder inside "Inklus" (identified by its id, and not by name: rename the notebook
+  /// only renombes the folder).
   Future<String> _ensureNotebookFolder(
     drive.DriveApi api,
     String rootId,
@@ -365,8 +359,8 @@ class DriveSyncService extends ChangeNotifier {
 
   final Map<String, String> _folderTitles = {};
 
-  /// Nombre de archivo/carpeta apto para Drive (sin separadores ni
-  /// caracteres que algunos sistemas rechazan).
+  /// Drive-suitable file name / folder (with no separate and no characters that some systems
+  /// reject).
   static String _cleanName(String raw, {required String fallback}) {
     final cleaned = raw
         .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
@@ -376,7 +370,7 @@ class DriveSyncService extends ChangeNotifier {
     return cleaned.length > 80 ? cleaned.substring(0, 80).trim() : cleaned;
   }
 
-  /// Busca un archivo por nombre dentro de la carpeta.
+  /// Find a name file inside the folder.
   Future<drive.File?> _findFile(
     drive.DriveApi api,
     String folderId,
@@ -391,9 +385,8 @@ class DriveSyncService extends ChangeNotifier {
     return files.isEmpty ? null : files.first;
   }
 
-  /// Archivo de la nota en Drive: por su `appProperties.noteId` (esté en la
-  /// carpeta que esté) y, si no, por el nombre antiguo `<id>.inklus` en la
-  /// raíz (copias subidas por versiones anteriores).
+  /// Drive note file: for your `appProperties.noteId` (be in the folder that's) and if not by old
+  /// name `<id>.inklus` at the root (copies uploaded by earlier versions).
   Future<drive.File?> _findNoteFile(
     drive.DriveApi api,
     String rootId,
@@ -409,15 +402,16 @@ class DriveSyncService extends ChangeNotifier {
     return _findFile(api, rootId, '$noteId.inklus');
   }
 
-  // -------------------------------------------------------------------------
-  // Variantes para Note (nuevo formato v2)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Variants
+  // for Note (new v2 format)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Sube un Note individual a Drive como archivo .inklus.
+  /// Reg an individual Note to Drive as .inklu.file
   ///
-  /// Cada Note se sincroniza por separado para minimizar tráfico y conflictos.
-  /// Organización en Drive: `Inklus/<Cuaderno>/<Nota>.inklus`. Si se pasa
-  /// [notebookId], el estado ☁️ de ese cuaderno sigue a esta subida.
+  /// Each Note will be independently synchronized to minimize traffic and conflict.
+  /// `Inklus/<Cuaderno>/<Nota>.inklus`If you get through [notebookId]The status of that notebook
+  /// goes up this way.
   Future<void> backupNote(
     Note note, {
     String? notebookId,
@@ -475,8 +469,8 @@ class DriveSyncService extends ChangeNotifier {
           meta.parents = [targetId];
           await api.files.create(meta, uploadMedia: media);
         } else {
-          // Si el cuaderno se renombró/movió o la copia es de una versión
-          // antigua (raíz), se recoloca en su carpeta actual.
+          // If the notebook was renamed / moved or copies are old (root), it's re-posted in its
+          // current folder.
           final parents = existing.parents ?? const <String>[];
           final misplaced = !parents.contains(targetId);
           await api.files.update(
@@ -498,7 +492,7 @@ class DriveSyncService extends ChangeNotifier {
     }
   }
 
-  /// Descarga un Note desde Drive (last-write-wins).
+  /// Download a Note from Drive (last-write-wines).
   Future<Note?> restoreNote({
     required String noteId,
     String? password,
@@ -532,8 +526,8 @@ class DriveSyncService extends ChangeNotifier {
     }
   }
 
-  /// Revisiones de la copia de [noteId] en Drive (la más reciente primero).
-  /// Lista vacía si la nota aún no se ha subido.
+  /// Review of copies of [noteId] at Drive (the most recent first). Unpitted list if note has been
+  /// uploaded.
   Future<List<DriveRevision>> listRevisions(String noteId) async {
     if (_account == null) throw const NotSignedInException();
     final client = _authClient(await _interactiveToken());
@@ -563,9 +557,8 @@ class DriveSyncService extends ChangeNotifier {
     }
   }
 
-  /// Descarga una revisión como [Note] (imágenes extraídas a local). Lanza
-  /// [EncryptedBackupException] si está cifrada y falta la contraseña o no
-  /// es correcta.
+  /// Download a review as [Note] (local images). [EncryptedBackupException] if it's encrypted and
+  /// missing the password or isn't correct.
   Future<Note> downloadRevision(DriveRevision revision, {String? password}) async {
     if (_account == null) throw const NotSignedInException();
     final client = _authClient(await _interactiveToken());
@@ -575,7 +568,7 @@ class DriveSyncService extends ChangeNotifier {
         '/revisions/${revision.revisionId}?alt=media',
       ));
       if (resp.statusCode != 200) {
-        throw http.ClientException('Drive respondió ${resp.statusCode}');
+        throw http.ClientException('Drive returned ${resp.statusCode}');
       }
       var bytes = resp.bodyBytes;
       if (password != null && password.isNotEmpty) {
@@ -588,8 +581,8 @@ class DriveSyncService extends ChangeNotifier {
       try {
         return await InklusFormat.importNoteBytes(bytes);
       } on FormatException {
-        // Un .inklus es un ZIP (ArchiveException es un FormatException): si
-        // no se abre, está cifrado.
+        // A .inklus is an ZIP (ArchiveException That's a FormatException): if it isn't opened, it's
+        // encrypted.
         throw const EncryptedBackupException();
       }
     } finally {
@@ -597,9 +590,9 @@ class DriveSyncService extends ChangeNotifier {
     }
   }
 
-  /// Descarga **todas** las notas `.inklus` que la app tiene en Drive
-  /// (carpeta "Inklus" y sus subcarpetas por cuaderno; las imágenes
-  /// embebidas se extraen a local). Las copias ilegibles se omiten.
+  /// Download ** all ** notes `.inklus` That the app has in Drive ("Inklus" folder and its
+  /// subfolders by notebook; the embumbed images are extracted to local). Unlegible copies are
+  /// omitted.
   Future<List<Note>> downloadAllNotes({String? password}) async =>
       [for (final r in await _downloadAll(password: password)) r.note];
 
@@ -611,7 +604,7 @@ class DriveSyncService extends ChangeNotifier {
       final api = drive.DriveApi(client);
       await _ensureFolder(api);
 
-      // Carpetas de cuaderno: id de carpeta → (id del cuaderno, nombre).
+      // Folder Folder: folder id → (notebook's id, name).
       final folders = <String, (String?, String)>{};
       String? pageToken;
       do {
@@ -672,12 +665,11 @@ class DriveSyncService extends ChangeNotifier {
     }
   }
 
-  /// Restaura la biblioteca desde Drive (**last-write-wins** por nota):
-  /// - si la nota existe en local y la de Drive es más reciente, se actualiza
-  ///   en su cuaderno;
-  /// - si no existe (p. ej. en un dispositivo nuevo), vuelve a su cuaderno
-  ///   (la carpeta de Drive lo nombra); si no se sabe cuál era, va a
-  ///   "Recuperado de Drive".
+  /// Returns the library from Drive (** last-write-wines.**): - if the note exists at local and
+  /// Drive's more recent, it's updated
+  ///   his notebook,
+  /// - if there is no (e.g. a new device), get back to your notebook
+  ///   (Drive folder name); if you don't know what it was, you're going to "Drive Recovery."
   Future<LibraryRestoreResult> restoreLibrary(
     StorageService storage, {
     required String fallbackTitle,
@@ -696,7 +688,7 @@ class DriveSyncService extends ChangeNotifier {
     }
     var updated = 0;
     var added = 0;
-    // cuaderno remoto → (título, notas que faltan)
+    // remote notebook → (title, missing notes)
     final missing = <String, (String?, List<Note>)>{};
     for (final r in remote) {
       final note = r.note;
@@ -736,7 +728,7 @@ class DriveSyncService extends ChangeNotifier {
   }
 }
 
-/// Nota descargada de Drive con el cuaderno al que pertenecía.
+/// Loan's loaded with Drive's notebook to his own.
 class _RemoteNote {
   const _RemoteNote(this.note, {this.notebookId, this.notebookTitle});
   final Note note;
@@ -744,7 +736,7 @@ class _RemoteNote {
   final String? notebookTitle;
 }
 
-/// Resumen de [DriveSyncService.restoreLibrary].
+/// Summary [DriveSyncService.restoreLibrary].
 class LibraryRestoreResult {
   const LibraryRestoreResult({
     required this.found,
@@ -752,13 +744,13 @@ class LibraryRestoreResult {
     required this.added,
   });
 
-  /// Notas encontradas en Drive.
+  /// Notes found at Drive.
   final int found;
 
-  /// Notas locales reemplazadas por una versión más reciente de Drive.
+  /// Local notes replaced with a more recent version of Drive.
   final int updated;
 
-  /// Notas que no existían en local (vuelven a su cuaderno).
+  /// Notes that did not exist at local level (back to their notebook).
   final int added;
 
   String message(AppLocalizations l10n) {
@@ -771,17 +763,17 @@ class LibraryRestoreResult {
   }
 }
 
-/// Cliente HTTP mínimo que añade `Authorization: Bearer <token>` a cada
-/// petición (googleapis_auth no expone su `AuthenticatedClient` como API
-/// pública, así que usamos nuestro propio wrapper sobre `http`).
+/// Minimum HTTP client that adds `Authorization: Bearer <token>` at each request (googleapis_auth
+/// does not explain his `AuthenticatedClient` as public API, so we use our own backer about
+/// `http`).
 class _BearerClient extends http.BaseClient {
   _BearerClient(this._token);
 
   final String _token;
   final http.Client _inner = http.Client();
 
-  /// Tiempo máximo hasta recibir la respuesta (cabeceras). Sin él, una red
-  /// que se queda colgada dejaba el ☁️ "sincronizando" para siempre.
+  /// The maximum time to get an answer (header). Without it, a network that remains hung left the
+  /// "synchronization" forever.
   static const _timeout = Duration(seconds: 60);
 
   @override
@@ -794,7 +786,7 @@ class _BearerClient extends http.BaseClient {
   void close() => _inner.close();
 }
 
-/// Se requiere iniciar sesión con Google antes de subir/restaurar.
+/// It's necessary to login with Google before uploading / restoring.
 class NotSignedInException implements Exception {
   const NotSignedInException();
 
@@ -802,10 +794,10 @@ class NotSignedInException implements Exception {
   String toString() => 'NotSignedInException';
 }
 
-/// Error de configuración OAuth de Google (SHA-1 no registrada, etc.).
+/// Google's OAuth configuration error (unregistered SHA-1, etc).
 ///
-/// [message] es el detalle técnico original; la UI lo muestra dentro de un
-/// texto de ayuda traducido (`driveConfigBody`).
+/// [message] That's the original technical detail. The IU shows it into a translated help text
+/// (`driveConfigBody`).
 class GoogleConfigException implements Exception {
   final String message;
   const GoogleConfigException(this.message);

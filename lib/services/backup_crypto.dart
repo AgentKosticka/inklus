@@ -6,13 +6,12 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
-/// Cifrado de respaldos: AES-256-GCM con clave derivada por PBKDF2
-/// (HMAC-SHA256, 100k iteraciones).
+/// Returns: AES-256-GCM with key derived by PBKDF2 (HMAC-SHA256, 100k iterations).
 ///
 /// Formato: `[salt (16)] [nonce (12)] [ciphertext] [tag (16)]`.
 ///
-/// PBKDF2 en Dart puro tarda cientos de ms: todo se ejecuta en un isolate
-/// aparte para no congelar la UI.
+/// PBKDF2 in pure Dart takes hundreds of more: everything runs on a separate isolate to avoid
+/// frostbling IU.
 class BackupCrypto {
   BackupCrypto._();
 
@@ -21,17 +20,16 @@ class BackupCrypto {
   static const tagLength = 16;
   static const pbkdf2Iterations = 100000;
 
-  /// Cifra [data] con [password].
+  /// Figure [data] with [password].
   static Future<Uint8List> encrypt(Uint8List data, String password) {
     return Isolate.run(() => _encrypt(data, password));
   }
 
-  /// Descifra [data] con [password].
+  /// Flow [data] with [password].
   ///
-  /// La clave se deriva de los bytes UTF-8 de la contraseña. Versiones
-  /// anteriores usaban `password.codeUnits` (incorrecto para caracteres
-  /// fuera de Latin-1); si el descifrado falla y la contraseña tiene
-  /// caracteres no ASCII, se reintenta con esa derivación legacy.
+  /// The key is derived from the UTF-8 bytes of the password. `password.codeUnits` (bad for
+  /// characters outside of Latin-1). If the decipher and password have characters that are not
+  /// ASCII, we re-try with that legacy derivation.
   static Future<Uint8List> decrypt(Uint8List data, String password) {
     return Isolate.run(() async {
       try {
@@ -72,7 +70,7 @@ class BackupCrypto {
 
   static Future<Uint8List> _decrypt(Uint8List data, List<int> passwordBytes) async {
     if (data.length < saltLength + nonceLength + tagLength) {
-      throw const FormatException('Datos cifrados demasiado cortos');
+      throw const FormatException('Encrypted data is too short');
     }
     final salt = data.sublist(0, saltLength);
     final nonce = data.sublist(saltLength, saltLength + nonceLength);

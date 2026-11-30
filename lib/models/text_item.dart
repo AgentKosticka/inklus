@@ -3,9 +3,9 @@ import 'dart:ui';
 
 import 'text_layout.dart';
 
-/// Formato de un tramo del texto de una caja. `null` = hereda el de la caja.
+/// Formatting a section of a box text. `null` = inherits that of the box.
 ///
-/// Los tramos se guardan ordenados y sin solaparse (ver [applyRunStyle]).
+/// The sections are put into order and without overlap (see [applyRunStyle]).
 class TextRun {
   const TextRun(
     this.start,
@@ -19,7 +19,7 @@ class TextRun {
     this.font,
   });
 
-  /// Rango `[start, end)` en unidades UTF-16 (como `TextSelection`).
+  /// Range `[start, end)` in UTF-16 (as `TextSelection`).
   final int start;
   final int end;
   final bool? bold;
@@ -27,7 +27,7 @@ class TextRun {
   final bool? underline;
   final bool? strike;
 
-  /// Color del texto (ARGB) y color de resaltado (ARGB).
+  /// text color (ARGB) and highlight color (ARGB).
   final int? color;
   final int? highlight;
   final String? font;
@@ -41,7 +41,7 @@ class TextRun {
       highlight == null &&
       font == null;
 
-  /// Mismo formato (ignora el rango).
+  /// Same format (ignores range).
   bool sameStyle(TextRun o) =>
       bold == o.bold &&
       italic == o.italic &&
@@ -60,7 +60,7 @@ class TextRun {
       highlight: highlight,
       font: font);
 
-  /// [clearColor]/[clearHighlight]/[clearFont] devuelven el campo a "heredar".
+  /// [clearColor]/[clearHighlight]/[clearFont] They give back the field to "heior."
   TextRun copyStyle({
     bool? bold,
     bool? italic,
@@ -107,8 +107,8 @@ class TextRun {
       );
 }
 
-/// Aplica [change] al formato del rango `[start, end)` y devuelve los tramos
-/// resultantes (ordenados, sin huecos en blanco ni tramos contiguos iguales).
+/// Apply [change] to range format `[start, end)` and returns the related sections (sorted, with no
+/// blank and equal sections).
 List<TextRun> applyRunStyle(
   List<TextRun> runs,
   int start,
@@ -142,7 +142,7 @@ List<TextRun> applyRunStyle(
   return out;
 }
 
-/// Formato del carácter en [index] (o un tramo en blanco).
+/// The character form at [index] (or blank).
 TextRun runAt(List<TextRun> runs, int index) {
   for (final r in runs) {
     if (r.start <= index && index < r.end) return r;
@@ -150,9 +150,8 @@ TextRun runAt(List<TextRun> runs, int index) {
   return TextRun(index, index + 1);
 }
 
-/// Reajusta los tramos tras editar el texto de [oldText] a [newText]: los
-/// tramos posteriores se desplazan; lo que se teclea al final de un tramo
-/// hereda su formato (como en Word/Docs).
+/// Returns sections after editing text from [oldText] a [newText]: the later sections are moved and
+/// at the end of a section they are structured with its format (as with Word / Docs).
 List<TextRun> adjustRunsForEdit(
     List<TextRun> runs, String oldText, String newText) {
   if (runs.isEmpty || oldText == newText) return runs;
@@ -196,58 +195,57 @@ List<TextRun> adjustRunsForEdit(
   return out;
 }
 
-/// Un cuadro de texto superpuesto sobre el lienzo.
+/// A text box with an overlap with the canvas.
 ///
-/// Almacena el contenido, posición, tamaño y estilo del texto. El formato de
-/// la caja ([bold], [fontFamily]…) es el de partida; [runs] lo sobrescribe
-/// por tramos (subrayar o colorear solo una parte).
+/// Stores text content, place, size and style. The box format ([bold], [fontFamily])) is the
+/// starting point. [runs] and write them with sections (highlight or color only a part).
 class TextItem {
   final String id;
 
-  /// Centro del item en coordenadas de mundo.
+  /// The centre of the item at world coordinates.
   double x;
   double y;
 
-  /// Ancho del cuadro de texto en unidades de mundo.
+  /// Wide text box in world units.
   double width;
 
-  /// Contenido del texto.
+  /// Content of text.
   String text;
 
-  /// Tamaño de fuente en unidades de mundo.
+  /// Flow size in world units.
   double fontSize;
 
-  /// Color del texto (ARGB).
+  /// Text color (ARGB).
   int colorValue;
 
-  /// Índice de la capa a la que pertenece.
+  /// Index of the layer to which it belongs.
   final int layerIndex;
 
-  /// Id de la página destino si este texto es un enlace interno (backlink).
+  /// Go from the target page if this text is an internal link (backlink).
   final String? linkToPageId;
 
-  // ---- Formato de la caja ----
+  // -- -- box format -- --
   final bool bold;
   final bool italic;
   final bool underline;
   final bool strike;
 
-  /// Alineación: `left`, `center` o `right`.
+  /// Alignment: `left`, `center` or `right`.
   final String align;
 
-  /// Una de [families].
+  /// One from [families].
   final String fontFamily;
 
-  /// Interlineado (multiplicador del tamaño de letra).
+  /// Interlining (letter-size multiplier).
   final double lineHeight;
 
-  /// Formato por tramos (inmutable: para cambiar, crear otra lista).
+  /// Section format (immutable: to change, create another list).
   final List<TextRun> runs;
 
   static const alignments = ['left', 'center', 'right'];
 
-  /// Familias disponibles. `sans`/`serif`/`mono` son las del sistema; el
-  /// resto van empaquetadas (`assets/fonts`, licencia OFL).
+  /// families available. `sans`/`serif`/`mono` are those of the system and the rest are packed
+  /// (`assets/fonts`, OFL license).
   static const families = [
     'sans',
     'lato',
@@ -284,8 +282,8 @@ class TextItem {
 
   Color get color => Color(colorValue);
 
-  /// Altura real del texto ya maquetado (medida con el mismo estilo que el
-  /// lienzo y el editor, así que coincide con lo que se ve).
+  /// Reactual height of text already mattered (measured with the same style as canvas and editor,
+  /// so matching what you see).
   double get height => measureTextItemHeight(this);
 
   Rect get rect => Rect.fromCenter(

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Genera `catalog.json` a partir de `packs/*/manifest.json`.
+// Genera `catalog.json` from `packs/*/manifest.json`.
 //
-//   dart run bin/build_catalog.dart           # valida y escribe catalog.json
-//   dart run bin/build_catalog.dart --check   # solo valida (para PRs)
+//   dart run bin/build_catalog.dart           # Valid and write catalog.json dart run
+//   bin/build_catalog.dart --check # only valid (for PRs)
 //
-// Las reglas son las MISMAS que aplica la app
-// (`MarketplaceService.validatePack` en el repo de Inklus): si cambias una,
-// cambia la otra.
+// The rules are the MASSas applying the app (`MarketplaceService.validatePack` in the Rep of
+// Inklus): if you change one, change the other.
 import 'dart:convert';
 import 'dart:io';
 
@@ -54,7 +53,7 @@ void main(List<String> args) {
     }
     if (!types.contains(m['type'])) packErrors.add('type debe ser uno de $types');
 
-    // Archivos referenciados: stickers, imágenes de plantilla y preview.
+    // Reported archives: stickers, template images and preview.
     final refs = <String>{
       ...(m['stickers'] as List? ?? []).cast<String>(),
       for (final t in (m['templates'] as List? ?? []).cast<Map<String, dynamic>>())

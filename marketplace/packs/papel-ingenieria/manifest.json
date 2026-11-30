@@ -1,7 +1,7 @@
 {
   "id": "papel-ingenieria",
-  "name": "Papel de ingeniería",
-  "description": "Cuadrícula de ingeniería, puntos isométricos, hexágonos y papel polar.",
+  "name": "Engineering paper",
+  "description": "Engineering grids, isometric dots, hexagons, and polar graph paper.",
   "type": "template",
   "author": "Inklus",
   "license": "CC0-1.0",
@@ -12,12 +12,12 @@
   ],
   "templates": [
     {
-      "name": "Ingeniería",
+      "name": "Engineering",
       "image": "packs/papel-ingenieria/ingenieria.png",
       "infinite": false
     },
     {
-      "name": "Isométrico",
+      "name": "Isometric",
       "image": "packs/papel-ingenieria/isometrico.png",
       "infinite": false
     },

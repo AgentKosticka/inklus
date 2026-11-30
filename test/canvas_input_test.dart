@@ -17,7 +17,7 @@ import 'package:inklus/services/storage_service.dart';
 import 'package:inklus/ui/canvas/drawing_canvas.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Entrada real (eventos de puntero) sobre el lienzo: lápiz, palma y dedo.
+/// Realty (pointer events) onto the canvas: pencil, palm and finger.
 void main() {
   late Directory tmp;
   late CanvasController c;
@@ -44,7 +44,7 @@ void main() {
     await tester.pump();
   }
 
-  /// Cancela el autoguardado pendiente (timer) guardando de verdad.
+  /// Cancel the autosaved pending (timer) saving for real.
   Future<void> finish(WidgetTester tester) =>
       tester.runAsync(c.flush);
 
@@ -103,7 +103,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('el lápiz dibuja y activa el modo solo lápiz', (tester) async {
+  testWidgets('The pencil draws and activates the single pencil mode', (tester) async {
     await pumpCanvas(tester);
     await drag(tester, const Offset(100, 100), PointerDeviceKind.stylus);
     expect(c.page.strokes.length, 1);
@@ -112,12 +112,12 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('la palma apoyada mientras se escribe no raya', (tester) async {
+  testWidgets('The supported palm while writing does not leapt', (tester) async {
     await pumpCanvas(tester);
-    c.setFingerDrawing(true); // el usuario quiere dedo también
+    c.setFingerDrawing(true); // Enable finger drawing.
     final pen = await tester.startGesture(const Offset(100, 100),
         kind: PointerDeviceKind.stylus, pointer: 1);
-    // Palma: toca y se mueve mientras el lápiz escribe.
+    // Palma: He plays and moves while his pencil writes.
     await drag(tester, const Offset(300, 300), PointerDeviceKind.touch, pointer: 2);
     for (var i = 1; i <= 5; i++) {
       await pen.moveTo(Offset(100 + i * 10.0, 100));
@@ -129,15 +129,15 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('tras mover una selección con el lápiz, el dedo sigue funcionando',
+  testWidgets('after moving a selection with the pencil, the finger keeps working',
       (tester) async {
     await pumpCanvas(tester);
     await drag(tester, const Offset(100, 100), PointerDeviceKind.stylus);
     c.setTool(ToolType.select);
-    // Selecciona y mueve el trazo con el lápiz.
+    // Select and move the strap with the pencil.
     await drag(tester, const Offset(120, 100), PointerDeviceKind.stylus, pointer: 3);
-    // Pasa el periodo de gracia del lápiz.
-    // El periodo de gracia usa el reloj real: esperar de verdad.
+    // The period of grace of the pencil passes. The period of grace uses the actual watch: to
+    // really wait.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     c.setTool(ToolType.pen);
     c.setFingerDrawing(true);
@@ -147,7 +147,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('en modo solo lápiz, un dedo desplaza la página', (tester) async {
+  testWidgets('in pencil only mode, a finger moves the page', (tester) async {
     await pumpCanvas(tester);
     c.setFingerDrawing(false);
     final before = c.translate;
@@ -163,7 +163,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('solo lápiz: con el lápiz flotando, el dedo sigue desplazando (#11)',
+  testWidgets('only pencil: with the pencil floating, the finger keeps moving (# 11)',
       (tester) async {
     await pumpCanvas(tester);
     c.setFingerDrawing(false);
@@ -173,7 +173,7 @@ void main() {
     expect(c.translate, isNot(before));
   });
 
-  testWidgets('modo estricto: con el lápiz flotando, el dedo no desplaza', (tester) async {
+  testWidgets('strict mode: with the pencil floating, the finger does not move', (tester) async {
     await pumpCanvas(tester);
     c.setFingerDrawing(false);
     c.setStrictPalmRejection(true);
@@ -183,7 +183,7 @@ void main() {
     expect(c.translate, before);
   });
 
-  testWidgets('dibujo con dedo: el lápiz flotando sigue bloqueando la palma', (tester) async {
+  testWidgets('finger drawing: The floating pencil keeps blocking the palm', (tester) async {
     await pumpCanvas(tester);
     c.setFingerDrawing(true);
     await hoverPen(tester);
@@ -192,19 +192,19 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('regla: un dedo la arrastra y el lápiz se pega a su borde',
+  testWidgets('rule: a finger scrape and a pencil stick to its edge',
       (tester) async {
     await pumpCanvas(tester);
     c.toggleRuler();
     await tester.pump();
     final center0 = c.rulerCenter;
-    // Arrastrar la regla con un dedo (tocando su cuerpo).
+    // Rig the rule with a finger (touching his body).
     final screen0 = c.worldToViewport(center0, Size.zero);
     await drag(tester, screen0, PointerDeviceKind.touch, pointer: 7);
     expect(c.rulerCenter.dx, greaterThan(center0.dx + 40));
     expect(c.page.strokes, isEmpty, reason: 'mover la regla no dibuja');
 
-    // Trazo con lápiz empezando justo encima del borde superior.
+    // Bean with pencil starting right above the upper edge.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 450)));
     final g = c.rulerGeometry;
     final edgeStart = c.worldToViewport(
@@ -224,17 +224,17 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('mantener el lápiz quieto al final endereza la figura',
+  testWidgets('Keep the pencil still at the end straight figure',
       (tester) async {
     await pumpCanvas(tester);
     c.setShapeMode(ShapeMode.hold);
     final pen = await tester.startGesture(const Offset(100, 300),
         kind: PointerDeviceKind.stylus, pointer: 20);
-    // Línea algo temblorosa.
+    // A somewhat shivering line.
     for (var i = 1; i <= 30; i++) {
       await pen.moveTo(Offset(100 + i * 10.0, 300 + (i.isEven ? 1 : -1)));
     }
-    // Quieto casi un segundo antes de soltar.
+    // I'll be right back before I let go.
     await tester.pump(const Duration(milliseconds: 1000));
     await pen.up();
     await tester.pump();
@@ -242,13 +242,13 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('una pausa en escritura corta NO la convierte en figura',
+  testWidgets('A pause in short writing doesn\'t turn it into a figure',
       (tester) async {
     await pumpCanvas(tester);
     c.setShapeMode(ShapeMode.hold);
     final pen = await tester.startGesture(const Offset(100, 300),
         kind: PointerDeviceKind.stylus, pointer: 23);
-    // Trazo de ~20 px (una letra) con muchos puntos.
+    // Track ~ 20 px (a letter) with many points.
     for (var i = 1; i <= 20; i++) {
       await pen.moveTo(Offset(100 + i * 1.0, 300));
     }
@@ -259,7 +259,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('sin mantener, el trazo NO se convierte en figura',
+  testWidgets('without maintenance, the figure does NOT become figure',
       (tester) async {
     await pumpCanvas(tester);
     c.setShapeMode(ShapeMode.hold);
@@ -268,14 +268,14 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('el puntero láser no deja trazos y su estela se desvanece',
+  testWidgets('The laser pointer does not leave traces and its stele fades',
       (tester) async {
     await pumpCanvas(tester);
     c.toggleLaser();
     await drag(tester, const Offset(100, 100), PointerDeviceKind.stylus, pointer: 22);
     expect(c.page.strokes, isEmpty);
     expect(c.laserTrail, isNotEmpty);
-    // La estela usa el reloj real (DateTime): esperar de verdad.
+    // The stele uses the actual watch (DateTime): really wait.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
     await tester.pump(const Duration(milliseconds: 50));
     expect(c.laserTrail, isEmpty);
@@ -283,11 +283,11 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('pan con instantánea: pinta durante el gesto y vuelve a nítido',
+  testWidgets('Instantaneous bread: pines while gesture and goes back to neatness',
       (tester) async {
     await pumpCanvas(tester);
-    // Contenido para que la instantánea tenga algo que pintar (por código:
-    // un dedo justo después del lápiz se descartaría como palma).
+    // Content so that the instant has something to paint (by code: a finger right after the pencil
+    // would be ruled out as a palm).
     c.beginStroke(const Offset(10, 10), 0.5, tool: ToolType.pen);
     c.addStrokePoint(const Offset(80, 40), 0.5);
     c.endStroke();
@@ -322,11 +322,11 @@ void main() {
   group('CanvasPainter.uncoveredStrips', () {
     const view = Rect.fromLTWH(0, 0, 100, 100);
 
-    test('cubierto entero → nada que pintar en vivo', () {
+    test('full cover → nothing to paint live', () {
       expect(CanvasPainter.uncoveredStrips(view, view.inflate(10)), isEmpty);
     });
 
-    test('desplazado → franjas que suman el área destapada', () {
+    test('moved → fringes that add up to the area with an unfilled area', () {
       final strips = CanvasPainter.uncoveredStrips(
           view, const Rect.fromLTWH(20, -10, 100, 100));
       final area = strips.fold<double>(0, (a, r) => a + r.width * r.height);
@@ -336,14 +336,14 @@ void main() {
       }
     });
 
-    test('sin intersección → toda la vista', () {
+    test('without intersecting → all view', () {
       expect(CanvasPainter.uncoveredStrips(
           view, const Rect.fromLTWH(500, 500, 10, 10)), [view]);
     });
   });
 
   group('escritorio', () {
-    testWidgets('la rueda desplaza y Ctrl+rueda hace zoom bajo el cursor', (tester) async {
+    testWidgets('The wheel moves and Ctrl + wheel zoom under the cursor', (tester) async {
       await pumpCanvas(tester);
       final t0 = c.translate;
       final mouse = TestPointer(1, PointerDeviceKind.mouse);
@@ -361,7 +361,7 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('clic derecho del ratón borra', (tester) async {
+    testWidgets('right click of the mouse removes', (tester) async {
       await pumpCanvas(tester);
       c.setEraserMode(EraserMode.stroke);
       await drag(tester, const Offset(100, 100), PointerDeviceKind.stylus);
@@ -377,7 +377,7 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('botón central arrastrado desplaza sin dibujar', (tester) async {
+    testWidgets('Central button dragged undrawn shift', (tester) async {
       await pumpCanvas(tester);
       final t0 = c.translate;
       final g = await tester.startGesture(const Offset(200, 200),
@@ -406,7 +406,7 @@ void main() {
     });
   });
 
-  testWidgets('el lápiz flotando muestra el cursor y desaparece al apoyar', (tester) async {
+  testWidgets('The floating pencil shows the cursor and disappears as it supports', (tester) async {
     await pumpCanvas(tester);
     final painter = tester
         .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -424,7 +424,7 @@ void main() {
     await finish(tester);
   });
 
-  test('curva de presión: lineal no cambia; suave sube; firme baja; se guarda por herramienta', () {
+  test('pressure curve: linear does not change; soft up and low and low and saved by tool', () {
     expect(c.curvePressure(0.5), 0.5);
     c.setPressureCurve(1);
     expect(c.curvePressure(0.25), closeTo(0.5, 1e-9));
@@ -438,7 +438,7 @@ void main() {
     expect(c.pressureCurve, 0);
   });
 
-  testWidgets('cinta: se dibuja recta, un toque del dedo la destapa y otro la tapa', (tester) async {
+  testWidgets('tape: straight drawn, one finger touch and another cover', (tester) async {
     await pumpCanvas(tester);
     c.setFingerDrawing(true);
     c.setTool(ToolType.tape);
@@ -463,7 +463,7 @@ void main() {
     await finish(tester);
   });
 
-  test('índice: título de página y nombres por defecto', () {
+  test('Index: page title and default names', () {
     expect(c.page.hasCustomName, isFalse);
     c.renamePage(0, '  Tema 1: derivadas ');
     expect(c.page.name, 'Tema 1: derivadas');
@@ -474,7 +474,7 @@ void main() {
     expect(c.page.hasCustomName, isFalse);
   });
 
-  testWidgets('enlace: la selección lleva a otra página con un toque del dedo y se guarda', (tester) async {
+  testWidgets('link: selection leads to another page with a finger touch and keeps', (tester) async {
     await pumpCanvas(tester);
     c.setFingerDrawing(true);
     await drag(tester, const Offset(100, 100), PointerDeviceKind.touch);
@@ -495,7 +495,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('tarjeta: pregunta + respuesta en dos selecciones, repaso y guardado', (tester) async {
+  testWidgets('card: question + answer in two selections, review and save', (tester) async {
     await pumpCanvas(tester);
     c.setFingerDrawing(true);
     await drag(tester, const Offset(100, 100), PointerDeviceKind.touch);
@@ -517,7 +517,7 @@ void main() {
     await finish(tester);
   });
 
-  test('pestañas: abrir otra nota no cambia su fecha ni la marca como modificada', () {
+  test('paddles: opening another note does not change its date and mark as modified', () {
     final other = Note.newBlank(title: 'Otra');
     final stamp = DateTime(2020, 1, 1);
     other.updatedAt = stamp;

@@ -8,7 +8,7 @@ import 'file_utils.dart';
 import '../models/id.dart';
 import 'app_paths.dart';
 
-/// Entrada de la biblioteca de plantillas propias.
+/// The library's entry of its own templates.
 class CustomTemplateEntry {
   final String id;
   final String name;
@@ -26,7 +26,7 @@ class CustomTemplateEntry {
     this.customHeight,
   });
 
-  /// Convierte a [PageTemplate] para usar en el controlador.
+  /// To [PageTemplate] To be used at the controller.
   PageTemplate toPageTemplate() => PageTemplate(
         type: TemplateType.custom,
         imagePath: imagePath,
@@ -55,17 +55,17 @@ class CustomTemplateEntry {
       );
 }
 
-/// Servicio para guardar y cargar plantillas custom reutilizables.
+/// Service to save and load reusable custom templates.
 ///
-/// Las plantillas se guardan en `<appSupport>/inklus/templates/` con un
-/// archivo `index.json` que lista las entradas y las imágenes correspondientes.
+/// The templates are saved at `<appSupport>/inklus/templates/` with a file `index.json` That lists
+/// the inputs and the images accordingly.
 class TemplateLibraryService {
   Directory? _dir;
   List<CustomTemplateEntry> _entries = [];
 
   List<CustomTemplateEntry> get entries => List.unmodifiable(_entries);
 
-  /// Inicializa el servicio y carga las plantillas existentes.
+  /// Retiring and charging existing templates.
   Future<void> init() async {
     _dir = await AppPaths.templates();
     if (!await _dir!.exists()) {
@@ -74,7 +74,7 @@ class TemplateLibraryService {
     await _loadIndex();
   }
 
-  /// Guarda una nueva plantilla en la biblioteca.
+  /// Keep a new template at the library.
   Future<CustomTemplateEntry> save({
     required String name,
     required String sourceImagePath,
@@ -88,7 +88,7 @@ class TemplateLibraryService {
     final ext = sourceImagePath.split('.').last;
     final destPath = '${_dir!.path}/$id.$ext';
 
-    // Copia la imagen a la carpeta de templates.
+    // Copy the image to the Template folder.
     await File(sourceImagePath).copy(destPath);
 
     final entry = CustomTemplateEntry(
@@ -105,7 +105,7 @@ class TemplateLibraryService {
     return entry;
   }
 
-  /// Elimina una plantilla de la biblioteca.
+  /// removes a template from the library.
   Future<void> delete(String id) async {
     final entry = _entries.firstWhere((e) => e.id == id, orElse: () => throw StateError('Template not found'));
     final file = File(entry.imagePath);

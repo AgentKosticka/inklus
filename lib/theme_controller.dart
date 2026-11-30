@@ -2,14 +2,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tema de la app (claro/oscuro/sistema), compartido por todas las
-/// pantallas y **recordado** entre sesiones.
+/// App theme (clear / dark / system), shared by all screens and ** remembered ** intersession.A
 class ThemeModeController {
   ThemeModeController._();
 
   static const _pref = 'theme_mode';
 
-  /// Modo actual. `InklusApp` lo escucha para reconstruir el MaterialApp.
+  /// Current mode. `InklusApp` He hears him to rebuild his MaterialApp.
   static final ValueNotifier<ThemeMode> mode = ValueNotifier(ThemeMode.system);
 
   static Future<void> load() async {
@@ -31,8 +30,8 @@ class ThemeModeController {
     } catch (_) {}
   }
 
-  /// Alterna claro ↔ oscuro partiendo de lo que se ve ahora (si el modo era
-  /// "sistema", el opuesto del brillo actual).
+  /// light middlelight ↔ dark from what you see now (if the mode was "system," the opposite of
+  /// today's shine).
   static Future<void> toggle(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return set(dark ? ThemeMode.light : ThemeMode.dark);

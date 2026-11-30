@@ -4,10 +4,10 @@ import 'note.dart' show AudioRecording;
 import 'page.dart';
 import 'id.dart';
 
-/// Cuaderno completo: metadatos + lista de páginas.
+/// Full notebook: metadata and list of pages.
 ///
-/// Es la unidad que se serializa a JSON para el guardado local y, si el
-/// usuario inicia sesión, para la copia de seguridad en Google Drive.
+/// It's the JSON's drive that's been serialised for local saving and, if the user login, for backup
+/// to Google Drive.
 class Document {
   final String id;
   String title;
@@ -15,16 +15,16 @@ class Document {
   DateTime updatedAt;
   final List<Page> pages;
 
-  /// Color de portada del cuaderno (ARGB). null = sin color asignado.
+  /// Flow cover color (ARGB). null = no color assigned.
   int? colorValue;
 
-  /// Etiquetas del cuaderno (para organización y filtrado).
+  /// Loretnote labels (for organization and filtering).
   List<String> tags;
 
-  /// Grabaciones (van en `recordings.json` del .inklus, no en este JSON).
+  /// (g) `recordings.json` from .inklus, not this JSON).
   List<AudioRecording> recordings;
 
-  /// Tarjetas de estudio (van en `flashcards.json` del .inklus).
+  /// Study cards (they go in `flashcards.json` ).
   List<Flashcard> flashcards;
 
   Document({

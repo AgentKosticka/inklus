@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'file_utils.dart';
 import 'app_paths.dart';
 
-/// Vinculación entre un cuaderno y un evento de calendario.
+/// Linkage between a notebook and a calendar event.
 class CalendarLink {
   final String documentId;
   final String documentTitle;
@@ -41,12 +41,11 @@ class CalendarLink {
       };
 }
 
-/// Servicio de integración con calendario.
+/// The integration service with a calendar.
 ///
-/// Vincula cuadernos a eventos del calendario del dispositivo.
-/// Como no se puede acceder al calendario nativo sin platform channels,
-/// este servicio mantiene un registro local de las vinculaciones.
-/// El usuario puede crear cuadernos pre-nombrados para eventos.
+/// It links notebooks to events from the device's calendar. Since you cannot access the native
+/// calendar without plate channels, this service keeps a local record of links. The user can create
+/// preset notebooks for events.
 class CalendarService {
   static const _fileName = 'calendar_links.json';
   List<CalendarLink> _links = [];
@@ -55,7 +54,7 @@ class CalendarService {
     return AppPaths.file(_fileName);
   }
 
-  /// Carga las vinculaciones desde disco.
+  /// Loads links from disc.
   Future<void> load() async {
     try {
       final f = await _file();
@@ -81,10 +80,10 @@ class CalendarService {
     }
   }
 
-  /// Todas las vinculaciones.
+  /// All links.
   List<CalendarLink> get links => List.unmodifiable(_links);
 
-  /// Vinculación de un cuaderno específico.
+  /// Linkage of a specific notebook.
   CalendarLink? linkForDocument(String documentId) {
     for (final l in _links) {
       if (l.documentId == documentId) return l;
@@ -92,7 +91,7 @@ class CalendarService {
     return null;
   }
 
-  /// Crea una vinculación.
+  /// It creates a link.
   Future<void> link({
     required String documentId,
     required String documentTitle,
@@ -100,7 +99,7 @@ class CalendarService {
     DateTime? eventDate,
     String? calendarId,
   }) async {
-    // Eliminar vinculación anterior del mismo cuaderno.
+    // Remove earlier link from same notebook.
     _links.removeWhere((l) => l.documentId == documentId);
     _links.add(CalendarLink(
       documentId: documentId,
@@ -112,13 +111,13 @@ class CalendarService {
     await _save();
   }
 
-  /// Elimina una vinculación.
+  /// Eliminates a link.
   Future<void> unlink(String documentId) async {
     _links.removeWhere((l) => l.documentId == documentId);
     await _save();
   }
 
-  /// Nombres predefinidos para eventos comunes.
+  /// Predefined names for common events.
   static const eventPresets = [
     'Reunión de trabajo',
     'Clase / Curso',

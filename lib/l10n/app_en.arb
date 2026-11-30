@@ -1322,5 +1322,13 @@
         "type": "int"
       }
     }
-  }
+  },
+  "@commonError": {"placeholders": {"error": {"type": "String"}}},
+  "@settingsSubtitle": {"placeholders": {"version": {"type": "String"}}},
+  "@settingsErrorLogCount": {"placeholders": {"count": {"type": "int"}}},
+  "@settingsErrorLogSubject": {"placeholders": {"version": {"type": "String"}}},
+  "@settingsOpenFailed": {"placeholders": {"url": {"type": "String"}}},
+  "@driveConnectedAs": {"placeholders": {"email": {"type": "String"}}},
+  "@driveUploaded": {"placeholders": {"count": {"type": "int"}}},
+  "@driveSignInHelpBody": {"placeholders": {"details": {"type": "String"}}}
 }

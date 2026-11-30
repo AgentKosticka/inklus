@@ -1,7 +1,7 @@
 {
   "id": "paleta-estudio",
-  "name": "Paleta Estudio",
-  "description": "Tinta azul y negra, rojo de corrección, verde y naranja para destacar.",
+  "name": "Study palette",
+  "description": "Blue and black ink, red for corrections, and green and orange highlights.",
   "type": "palette",
   "author": "Inklus",
   "license": "CC0-1.0",

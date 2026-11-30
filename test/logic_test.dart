@@ -13,7 +13,7 @@ import 'package:inklus/models/text_item.dart';
 
 void main() {
   group('StrokeEraser', () {
-    test('no borra trazos intactos', () {
+    test('Do not clear intact strokes', () {
       final strokes = [
         Stroke(
           id: 's1',
@@ -35,7 +35,7 @@ void main() {
       expect(survivors.first.id, 's1');
     });
 
-    test('borra puntos dentro del radio y genera fragmentos', () {
+    test('removes points inside the radio and generates fragments', () {
       final strokes = [
         Stroke(
           id: 's1',
@@ -56,13 +56,13 @@ void main() {
         [const Offset(100, 0)],
         20,
       );
-      // Debería generar 2 fragmentos (0-50 y 150-200)
+      // It should generate two fragments (0-50 and 150-200)
       expect(survivors.length, 2);
     });
   });
 
   group('UndoStack', () {
-    test('push y undo devuelven la acción', () {
+    test('push and put back the action', () {
       final stack = UndoStack();
       final s1 = Stroke(id: 's1', points: [], tool: ToolType.pen, colorValue: 0, size: 3);
       final action = CanvasAction(strokesAdded: [s1]);
@@ -76,7 +76,7 @@ void main() {
       expect(stack.canRedo, isTrue);
     });
 
-    test('redo restaura la acción', () {
+    test('Redo regains action', () {
       final stack = UndoStack();
       final s1 = Stroke(id: 's1', points: [], tool: ToolType.pen, colorValue: 0, size: 3);
       final action = CanvasAction(strokesAdded: [s1]);
@@ -87,7 +87,7 @@ void main() {
       expect(stack.canUndo, isTrue);
     });
 
-    test('push después de undo limpia el redo', () {
+    test('psh after und clear the Redo', () {
       final stack = UndoStack();
       final s1 = Stroke(id: 's1', points: [], tool: ToolType.pen, colorValue: 0, size: 3);
       final s2 = Stroke(id: 's2', points: [], tool: ToolType.pen, colorValue: 0, size: 3);
@@ -101,7 +101,7 @@ void main() {
   });
 
   group('ShapeDetector', () {
-    test('detecta una línea recta', () {
+    test('detects a straight line', () {
       final points = List.generate(
         30,
         (i) => StrokePoint(i * 10.0, 0, 0.5),
@@ -111,7 +111,7 @@ void main() {
       expect(result!.type, ShapeType.line);
     });
 
-    test('no detecta forma con pocos puntos', () {
+    test('doesn\'t detect form with few points', () {
       final points = [
         const StrokePoint(0, 0, 0.5),
         const StrokePoint(10, 0, 0.5),
@@ -121,7 +121,7 @@ void main() {
       expect(result, isNull);
     });
 
-    test('detecta un círculo', () {
+    test('detects a circle', () {
       final points = <StrokePoint>[];
       const center = Offset(100, 100);
       const radius = 50.0;
@@ -137,7 +137,7 @@ void main() {
   });
 
   group('SnapGuides', () {
-    test('snap al centro de la hoja', () {
+    test('snap to the centre of the leaf', () {
       const sheetSize = Size(1191, 1684);
       final result = SnapGuides.compute(
         candidateCenter: const Offset(5, 0),
@@ -149,7 +149,7 @@ void main() {
       expect(result.verticalGuides, contains(0.0));
     });
 
-    test('sin snap si está lejos', () {
+    test('No snap if far', () {
       const sheetSize = Size(1191, 1684);
       final result = SnapGuides.compute(
         candidateCenter: const Offset(200, 300),
@@ -164,7 +164,7 @@ void main() {
   });
 
   group('ImageItem', () {
-    test('rotación se serializa y deserializa', () {
+    test('The rotation is serialised and deserialized', () {
       final item = ImageItem(
         id: 'img1',
         localPath: '/tmp/test.png',
@@ -178,7 +178,7 @@ void main() {
       expect(roundtrip.rotation, closeTo(0.5, 0.001));
     });
 
-    test('rotación 0 no se serializa', () {
+    test('rotation 0 isn\'t serialised', () {
       final item = ImageItem(
         id: 'img1',
         localPath: '/tmp/test.png',
@@ -191,7 +191,7 @@ void main() {
       expect(json.containsKey('rotation'), isFalse);
     });
 
-    test('contains funciona con rotación', () {
+    test('containers works with rotation', () {
       final item = ImageItem(
         id: 'img1',
         localPath: '/tmp/test.png',
@@ -207,7 +207,7 @@ void main() {
   });
 
   group('TextItem formato', () {
-    test('serializa formato y permite quitar el enlace', () {
+    test('Retiminates format and allows to remove link', () {
       final t = TextItem(
         id: 't', x: 0, y: 0, width: 200, text: 'Hola',
         bold: true, italic: true, align: 'center', fontFamily: 'serif',

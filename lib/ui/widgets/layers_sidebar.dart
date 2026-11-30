@@ -8,11 +8,10 @@ import 'dialogs.dart';
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
 
-/// Sidebar docked para gestión de capas.
+/// Sidebar docked for layers management.
 ///
-/// Se muestra como panel fijo a la izquierda del canvas (~240px).
-/// Empuja/reduce el canvas (patrón Canva) en vez de superponerse.
-/// Soporta: visibilidad, bloqueo, opacidad, renombrar, reordenar, eliminar.
+/// It's shown as a fixed panel to the left of the canga (~ 240px). Push / reduce the cava (cava)
+/// rather than overlap. It supports: visibility, blockade, opacity, rename, reorder, remove.
 class LayersSidebar extends StatelessWidget {
   final CanvasController controller;
   final VoidCallback onClose;
@@ -70,7 +69,7 @@ class LayersSidebar extends StatelessWidget {
                 ),
               ),
               const Divider(height: 1),
-              // Lista de capas
+              // List of layers
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(vertical: Spacing.xs, horizontal: Spacing.sm),
@@ -118,7 +117,7 @@ class LayersSidebar extends StatelessWidget {
   }
 }
 
-/// Tile individual de una capa con controles de visibilidad, bloqueo y opacidad.
+/// Individual tile with monitoring of visibility, blockade and opacity.
 class _LayerTile extends StatelessWidget {
   final Layer layer;
   final int index;
@@ -169,7 +168,7 @@ class _LayerTile extends StatelessWidget {
               // Fila principal: nombre + controles
               Row(
                 children: [
-                  // Índice de capa
+                  // Layer index
                   Container(
                     width: 22,
                     height: 22,
@@ -231,7 +230,7 @@ class _LayerTile extends StatelessWidget {
                   ],
                 ],
               ),
-              // Slider de opacidad
+              // opacity slider
               if (layer.opacity < 1.0 || isActive)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),

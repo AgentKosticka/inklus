@@ -7,25 +7,25 @@ import 'package:flutter/widgets.dart';
 import '../../logic/canvas_controller.dart';
 import '../../models/stroke.dart';
 
-/// Atajos de teclado del editor (teclado físico en tablet / escritorio).
+/// Physical keyboard shortcuts for the notebook editor.
 ///
-/// | Tecla | Acción |
+/// | Keys | Action |
 /// |---|---|
-/// | Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y | deshacer / rehacer |
-/// | Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D | copiar / cortar / pegar / duplicar selección |
-/// | Ctrl+A | seleccionar todo · Ctrl+S guardar ahora · Ctrl+F buscar en la nota |
-/// | F5 / F11 | modo presentación (Esc sale) |
-/// | [ / ] | pluma más fina / más gruesa |
-/// | Supr / Retroceso | eliminar selección |
-/// | Esc | quitar selección |
-/// | P · H · E · L · T · V | pluma · resaltador · borrador · lazo · texto · mover |
-/// | RePág / AvPág | página anterior / siguiente |
-/// | Ctrl+B | marcar página · Ctrl+G ir a página |
-/// | Ctrl + / Ctrl − / Ctrl+0 | acercar / alejar / ajustar |
+/// | Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y | Undo or redo |
+/// | Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D | Copy, cut, paste, or duplicate the selection |
+/// | Ctrl+A / Ctrl+S / Ctrl+F | Select all, save, or search the note |
+/// | F5 / F11 | Enter presentation mode. Press Esc to exit. |
+/// | [ / ] | Decrease or increase pen width |
+/// | Delete / Backspace | Delete the selection |
+/// | Esc | Clear the selection |
+/// | P / H / E / L / T / V | Pen, highlighter, eraser, lasso, text, or move |
+/// | Page Up / Page Down | Previous or next page |
+/// | Ctrl+B / Ctrl+G | Bookmark or go to a page |
+/// | Ctrl++ / Ctrl+- / Ctrl+0 | Zoom in, zoom out, or fit the page |
 abstract final class EditorShortcuts {
-  /// Procesa [event]; devuelve `handled` si era un atajo.
+  /// Handles [event] and returns `handled` for a recognized shortcut.
   ///
-  /// [onGoToPage] abre el diálogo "Ir a página" (lo aporta la pantalla).
+  /// [onGoToPage] opens the editor's page navigation dialog.
   static KeyEventResult handle(
     KeyEvent event,
     CanvasController c, {
@@ -86,7 +86,7 @@ abstract final class EditorShortcuts {
     return handled ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
-  /// Teclas de una letra para cambiar de herramienta.
+  /// A letter's keys to change tools.
   static bool _toolKey(LogicalKeyboardKey key, CanvasController c) {
     final tool = switch (key) {
       LogicalKeyboardKey.keyP => ToolType.pen,
@@ -102,8 +102,7 @@ abstract final class EditorShortcuts {
     return true;
   }
 
-  /// true si el foco está en un campo de texto: entonces las letras son
-  /// texto, no atajos.
+  /// true if the focus is in a text field: then the letters are text, and they are not shortcuts.
   static bool _typingText() {
     final ctx = FocusManager.instance.primaryFocus?.context;
     return ctx != null && ctx.findAncestorWidgetOfExactType<EditableText>() != null;

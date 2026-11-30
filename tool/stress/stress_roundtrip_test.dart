@@ -16,7 +16,7 @@ import 'package:inklus/services/inklus_format.dart';
 import 'package:inklus/services/storage_service.dart';
 
 void main() {
-  testWidgets('importar → guardar → cargar → exportar la nota de estrés',
+  testWidgets('import → save → load → export stress note',
       (tester) async {
     await tester.runAsync(() async {
       final src = File('build/inklus_stress.inklus');

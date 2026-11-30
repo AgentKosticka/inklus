@@ -16,11 +16,11 @@ jobs:
       - uses: dart-lang/setup-dart@v1
       - run: dart pub get
 
-      # En cada PR: validar los paquetes (id, licencia, rutas, tamaños…).
+      # Each PR: Validate packages (id, license, routes, sizes).
       - name: Validar paquetes
         run: dart run bin/build_catalog.dart --check
 
-      # Al fusionar en main: regenerar catalog.json (con sha256) y publicarlo.
+      # When merged into main: regenerate catalog.json (with sha256) and publish.
       - name: Generar catalog.json
         if: github.event_name == 'push'
         run: dart run bin/build_catalog.dart

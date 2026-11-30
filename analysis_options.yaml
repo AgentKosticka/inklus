@@ -21,7 +21,7 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
-    # Repo aparte (plantilla del marketplace) con su propio pubspec.
+    # Repo sectiva (market place template) with his own pubspec.
     - marketplace/**
 
 linter:

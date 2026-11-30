@@ -1,7 +1,7 @@
 {
   "id": "paleta-contraste",
-  "name": "Paleta de alto contraste",
-  "description": "Tintas oscuras y saturadas que se leen bien con poca luz o baja visión.",
+  "name": "High-contrast palette",
+  "description": "Dark, saturated inks for low light and low vision.",
   "type": "palette",
   "author": "Inklus",
   "license": "CC0-1.0",

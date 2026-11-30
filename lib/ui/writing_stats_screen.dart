@@ -7,10 +7,9 @@ import 'theme/tokens.dart';
 import 'widgets/page_scaffold.dart';
 import '../l10n/l10n.dart';
 
-/// Pantalla de estadísticas de escritura.
+/// A sample of writing statistics.
 ///
-/// Muestra totales acumulados, gráfico de actividad de los últimos 30 días
-/// y detalles de rachas.
+/// A total sample, activity figure for the last 30 days and details of pits.
 class WritingStatsScreen extends StatefulWidget {
   const WritingStatsScreen({super.key});
 
@@ -120,7 +119,7 @@ class _WritingStatsScreenState extends State<WritingStatsScreen> {
   }
 }
 
-/// Totales en una rejilla (4 columnas en tablet, 2 en teléfono).
+/// Totals in a grid (4 columns in tablet, 2 columns in phone).
 class _SummaryGrid extends StatelessWidget {
   final List<(IconData, String, int)> items;
   const _SummaryGrid({required this.items});
@@ -162,7 +161,7 @@ class _SummaryGrid extends StatelessWidget {
   }
 }
 
-/// Tarjeta de racha.
+/// Racha card.
 class _StreakCard extends StatelessWidget {
   final String label;
   final int days;
@@ -204,7 +203,7 @@ class _StreakCard extends StatelessWidget {
   }
 }
 
-/// Leyenda del gráfico.
+/// The figure's name.
 class _LegendDot extends StatelessWidget {
   final Color color;
   final String label;
@@ -231,8 +230,8 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
-/// Barras de trazos por día (altura relativa al día con más trazos) y un
-/// punto verde encima de los días en que se crearon páginas.
+/// Barra of strokes per day (relative height of the day with more strokes) and a green point above
+/// the days that pages were created.
 class _ActivityChart extends StatelessWidget {
   final List<DayStats> data;
 

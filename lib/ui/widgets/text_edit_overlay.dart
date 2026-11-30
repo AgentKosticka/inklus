@@ -9,7 +9,7 @@ import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../../l10n/l10n.dart';
 
-/// Resaltados del texto (colores suaves, como el marcador de Docs).
+/// Highlights of text (soft colors, as the Dics marker).
 const List<Color> _kHighlights = [
   Color(0xFFFFF176),
   Color(0xFFA5D6A7),
@@ -21,8 +21,8 @@ const List<Color> _kHighlights = [
 
 const List<double> _kLineHeights = [1.0, 1.15, 1.3, 1.5, 2.0];
 
-/// Controlador de texto que pinta los tramos con formato mientras se edita
-/// y reajusta sus rangos cuando cambia el texto (teclear, pegar, cortar…).
+/// Text controller that paints the formatted sections while editing and Readjusting their ranges as
+/// text changes (typing, pounding, cutting).
 class RichTextController extends TextEditingController {
   RichTextController();
 
@@ -30,10 +30,10 @@ class RichTextController extends TextEditingController {
   List<TextRun> runs = const [];
   bool _loading = false;
 
-  /// `true` mientras [load] vuelca una caja (se llama durante `build`).
+  /// `true` while [load] Fold a box (called during `build`).
   bool get loading => _loading;
 
-  /// Carga una caja sin tratar el cambio de texto como una edición.
+  /// Loan a box without treating text change as an issue.
   void load(TextItem it) {
     _loading = true;
     item = it;
@@ -68,15 +68,14 @@ class RichTextController extends TextEditingController {
 
 enum _Panel { none, font, color, highlight, spacing, geometry }
 
-/// Edición en el lienzo de una caja de texto, tipo Docs/Word.
+/// Edit on a text box canvas, Dics / Word type.
 ///
-/// Es un campo de texto real (cursor, selección, cortar/copiar/pegar con el
-/// lápiz, dedo o ratón) con una barra de formato que actúa sobre la
-/// **selección** (o sobre toda la caja si no hay selección). Se puede mover
-/// y ensanchar la caja con sus asas.
+/// It's a real text field (cursor, selection, cut / copy / stick with the pencil, finger or mouse)
+/// with a format bar that acts on the ** selection * (or about the whole box if there's no
+/// selection). It can move and tighten the box with its handles.
 ///
-/// Vive FUERA del `Listener` del lienzo (ver `DrawingCanvas`): así tocar la
-/// barra o el campo no llega a la página.
+/// He lives out of his `Listener` of the canvas (see `DrawingCanvas`): so to play the bar or field
+/// does not get to the page.
 class TextEditOverlay extends StatefulWidget {
   const TextEditOverlay({super.key, required this.controller});
 
@@ -94,8 +93,8 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
   String? _editingId;
   _Panel _panel = _Panel.none;
 
-  /// Borde superior de la caja (mundo). Fijo mientras se teclea: la caja
-  /// crece hacia abajo en vez de "bailar" alrededor de su centro.
+  /// Top board of box (world). Fixed while typing: box grows down rather than "dancing" around its
+  /// center.
   double _topWorld = 0;
 
   CanvasController get _c => widget.controller;
@@ -114,7 +113,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     super.dispose();
   }
 
-  /// Cambia la selección → la barra refleja el formato de lo seleccionado.
+  /// Change selection → The bar reflects the format of what's been selected.
   void _onTextChanged() {
     if (mounted && !_tc.loading && _editingId != null) setState(() {});
   }
@@ -128,8 +127,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     return null;
   }
 
-  /// Publica la caja con el texto/tramos actuales, manteniendo fijo su borde
-  /// superior.
+  /// Reg the box with text / current sections, keeping its upper edge fixed.
   void _push(TextItem next) {
     next = next.copyWith(text: _tc.text, runs: _tc.runs);
     next.y = _topWorld + next.height / 2;
@@ -137,15 +135,15 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     _c.updateTextItem(next);
   }
 
-  /// Rango al que afecta el formato: la selección, o todo el texto.
+  /// The range to which the format affects: selection, or text as a whole.
   (int, int, bool) get _range {
     final sel = _tc.selection;
     if (sel.isValid && !sel.isCollapsed) return (sel.start, sel.end, false);
     return (0, _tc.text.length, true);
   }
 
-  /// Cambia el formato del rango. [run] actúa sobre los tramos; [whole]
-  /// (solo si no hay selección) también sobre el formato de la caja.
+  /// It changes the range format. [run] acts on the sections; [whole] (only if there are no
+  /// selection) also about the box format.
   void _format(TextRun Function(TextRun) run, [TextItem Function(TextItem)? whole]) {
     final item = _currentItem();
     if (item == null) return;
@@ -155,7 +153,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     _focus.requestFocus();
   }
 
-  /// `true` si TODO el rango cumple [test] (para alternar negrita, etc.).
+  /// `true` If All range meets [test] (to alternate boldite, etc.).
   bool _all(TextItem item, bool Function(TextRun) test) {
     final (a, b, _) = _range;
     if (a >= b) return test(const TextRun(0, 0));
@@ -210,7 +208,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
         final width = item.width * scale;
         final boxHeight = item.height * scale;
         final viewport = _c.viewportSize;
-        // La barra va encima de la caja; si no cabe, debajo.
+        // The bar goes above the box, if it doesn't fit, under.
         final above = topLeft.dy > 120;
         final style = textItemStyle(item, scale: scale)
             .copyWith(inherit: false, letterSpacing: 0, textBaseline: TextBaseline.alphabetic);
@@ -218,7 +216,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            // ---- Barra de formato (+ panel desplegable) ----
+            // ---- Formatting bar (+ drop-down panel) ----
             Positioned(
               left: Spacing.sm,
               right: Spacing.sm,
@@ -234,8 +232,8 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
                     ),
                     0,
                   ),
-                  // Misma "región" que el campo: tocar la barra no cuenta como
-                  // tocar fuera (si no, pulsar Negrita cerraría la edición).
+                  // The same "region" as the field: touch the bar doesn't count how to play outside
+                  // (otherwise press "Bold" would close the issue).
                   child: TextFieldTapRegion(
                     child: ExcludeFocus(
                       child: Column(
@@ -303,7 +301,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
                 ),
               ),
             ),
-            // ---- Asas: mover (esquina) y ensanchar (borde derecho) ----
+            // ---- Asas: move (corner) and widen (right border) ----
             Positioned(
               left: topLeft.dx - _pad - 22,
               top: topLeft.dy - _pad - 22,
@@ -331,7 +329,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
                     final cur = _currentItem();
                     if (cur == null) return;
                     final w = (cur.width + d.dx / scale).clamp(60.0, 4000.0);
-                    // El borde izquierdo no se mueve: solo crece hacia la derecha.
+                    // The left border does not move: it only grows to the right.
                     _push(cur.copyWith(x: cur.x + (w - cur.width) / 2, width: w));
                   },
                 ),
@@ -374,7 +372,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
             children: [
               _barButton(Icons.architecture, context.l10n.geometryNotation,
                   _panel == _Panel.geometry, () => _togglePanel(_Panel.geometry)),
-              // Fuente
+              // Source
               TextButton(
                 onPressed: () => _togglePanel(_Panel.font),
                 child: Text(
@@ -383,7 +381,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
                 ),
               ),
               const _Divider(),
-              // Tamaño
+              // Size
               _barButton(Icons.remove, context.l10n.textEditSmaller, false,
                   () => _setSize(item, item.fontSize - 2)),
               SizedBox(
@@ -418,7 +416,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
                   _panel == _Panel.highlight,
                   () => _togglePanel(_Panel.highlight)),
               const _Divider(),
-              // Párrafo
+              // Paragraph
               _barButton(
                 switch (item.align) {
                   'center' => Icons.format_align_center,
@@ -492,7 +490,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     );
   }
 
-  /// Botón con una barrita del color actual debajo del icono (como Docs).
+  /// Button with a bar of today's color under the icon (as Dics).
   Widget _colorButton(
       IconData icon, String tooltip, Color color, bool open, VoidCallback onTap) {
     return IconButton(
@@ -654,16 +652,17 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Enlace a página
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Link to
+  // page
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Selector de página para convertir la caja en un enlace interno.
+  /// Page select to convert the box into an internal link.
   void _showLinkPicker(TextItem item) {
     final pages = _c.pages;
     showModalBottomSheet<void>(
       context: context,
-      // Misma región que el campo: tocar la hoja no debe cerrar la edición.
+      // The same region as the field: touch the sheet should not close the issue.
       builder: (context) => TextFieldTapRegion(
         child: SafeArea(
           child: Column(
@@ -709,7 +708,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
   }
 }
 
-/// Asa redonda que se arrastra (mover / ensanchar la caja).
+/// Round round suit that drags (move / widen box).
 class _Handle extends StatelessWidget {
   const _Handle({required this.icon, required this.tooltip, required this.onDrag});
 
@@ -724,7 +723,7 @@ class _Handle extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onPanUpdate: (d) => onDrag(d.delta),
-        // Zona táctil amplia (≥ 44 dp alrededor del círculo visible).
+        // Wide touch area (≥ 44 dp around the visible circle).
         child: SizedBox(
           width: 44,
           height: 44,

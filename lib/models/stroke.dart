@@ -1,22 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'dart:ui';
 
-/// Herramientas de escritura/dibujo disponibles.
+/// Writing and drawing tools available.
 ///
-/// `eraser` nunca se guarda como trazo: solo se usa en tiempo de ejecución
-/// para borrar trazos existentes.
+/// `eraser` It's never been saved as a sign: it's only used in run time to clear existing traces.
 enum ToolType {
   pen, // lapicero: trazo uniforme, filo definido
-  pencil, // lápiz: grosor variable según presión
-  highlighter, // resaltador: trazo ancho y translúcido
-  calligraphy, // caligrafía: grosor variable según ángulo
-  brush, // pincel: trazo suave y orgánico
+  pencil, // Pressure-sensitive width.
+  highlighter, // Wide, translucent stroke.
+  calligraphy, // Width varies with the stroke angle.
+  brush, // Soft brush stroke.
   marker, // marcador: trazo ancho semitransparente, tipo sharpie
-  spray, // aerosol: trazo con partículas dispersas
+  spray, // Stroke with scattered particles.
   eraser, // borrador
-  select, // mover/redimensionar imágenes (no genera trazos)
-  lasso, // selección de trazos con lazo
-  bucket, // relleno de áreas
+  select, // Move or resize images without creating strokes.
+  lasso, // Select strokes with a lasso.
+  bucket, // Fill enclosed areas.
   text, // cajas de texto
   tape, // cinta para estudiar: banda opaca que se destapa con un toque
 }
@@ -24,10 +23,10 @@ enum ToolType {
 ToolType toolTypeFromName(String name) =>
     ToolType.values.firstWhere((t) => t.name == name, orElse: () => ToolType.pen);
 
-/// Un punto del trazo en coordenadas de "mundo" (independientes del zoom).
+/// A point of the figure at "world" coordinates (independent of the zoom).
 ///
-/// [pressure] va de 0 a 1 y lo reporta el stylus; se usa para modular el
-/// grosor del trazo en tiempo real.
+/// [pressure] goes from 0 to 1 and reports by the stylus and is used to modulate the thickness of
+/// the figure in real time.
 class StrokePoint {
   final double x;
   final double y;
@@ -49,37 +48,37 @@ class StrokePoint {
   Map<String, dynamic> toJson() => {'x': x, 'y': y, 'p': pressure};
 }
 
-/// Un trazo completo confirmado sobre la página.
+/// A complete sign confirmed about the page.
 ///
-/// Almacenamos los puntos crudos (mundo) y la geometría se genera con
-/// `perfect_freehand` en el momento de pintar/exportar. Guardar puntos crudos
-/// (en vez del polígono) permite redibujar a cualquier zoom sin pérdida.
+/// We store raw points (world) and geometry is generated with `perfect_freehand` at the time of
+/// painting and export. Save raw points (rather than polygon) allows to redraw any zoom without
+/// loss.
 class Stroke {
   final String id;
   final List<StrokePoint> points;
   final ToolType tool;
   final int colorValue; // ARGB
-  final double size; // diámetro base en unidades de mundo
+  final double size; // Base diameter in world units.
 
-  /// Si es mayor que 0, el trazo tiene un relleno de color (bucket fill).
-  /// El valor es el color ARGB del relleno.
+  /// If more than 0, the strap has a color fill (picket fill). The value is the color ARGB of
+  /// the fill.
   final int? fillColorValue;
 
-  /// Índice de la capa a la que pertenece este trazo (0 = capa por defecto).
+  /// Index of the layer to which this figure belongs (0 = default).
   final int layerIndex;
 
-  /// Tipo de forma detectada (line, arrow, rectangle, circle) o null.
+  /// Type of shape detected (line, arrow, rectangle, circle) or null.
   final String? shapeType;
 
-  /// Ajustes de `perfect_freehand` con los que se dibujó el trazo.
-  /// null = valores por defecto de la herramienta (trazos antiguos).
+  /// Retirement `perfect_freehand` with which the trac.null = tool default values (old strokes) was
+  /// drawn.
   final double? thinning;
   final double? smoothing;
   final double? streamline;
 
-  /// Instante (ms desde epoch) en que se empezó el trazo, solo si había una
-  /// grabación de audio en curso: permite reproducir la escritura al ritmo
-  /// del audio y saltar al momento de un trazo.
+  /// Instantaneous (more from epoch) that the track was started with, only if an audio recording
+  /// was currently under way: it allows to play the write at the rhythm of the audio and to leap at
+  /// the moment of a tap.
   final int? ts;
 
   Stroke({
@@ -99,13 +98,12 @@ class Stroke {
 
   Color get color => Color(colorValue);
 
-  /// Rectángulo que envuelve los puntos (sin grosor). Se calcula una vez:
-  /// un [Stroke] confirmado es inmutable (editar = crear otra instancia).
+  /// A rectangle that wraps the points (with no thickness). It's calculated once: a [Stroke]
+  /// confirmed is immutable (edit = create another instance).
   late final Rect pointBounds = _computeBounds();
 
-  /// Rectángulo que envuelve el trazo pintado (puntos + grosor). Se usa
-  /// para descartar trazos fuera de pantalla (culling) y hit-tests rápidos.
-  /// El aerosol dispersa partículas hasta `size` alrededor de cada punto.
+  /// A rectangle that engulfs the painted (points + thickness). It's used to rule out off-screen
+  /// (cueling) and hot-test strokes. The spray scatters particles up to `size` about every point.
   Rect get paintBounds =>
       pointBounds.inflate(tool == ToolType.spray ? size + 4 : size);
 
@@ -149,7 +147,7 @@ class Stroke {
         ts: ts,
       );
 
-  /// Copia desplazada [delta] (mismo id y atributos).
+  /// Rejected copy [delta] (same id and attributes).
   Stroke translated(Offset delta) => copyWith(
         points: [
           for (final p in points)

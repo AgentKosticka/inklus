@@ -4,18 +4,16 @@ import 'dart:ui';
 import '../models/id.dart';
 import '../models/stroke.dart';
 
-/// Borrador a nivel de trazo.
+/// Retirement at the level of the figure.
 ///
-/// En vez de borrar trazos enteros, elimina los puntos del trazo que caen
-/// dentro del círculo del borrador y parte el trazo en fragmentos contiguos
-/// (cada fragmento conserva herramienta, color, grosor, capa y ajustes).
-/// Esto da un borrado fino, tipo goma de borrar real.
+/// Instead of purting whole strokes, remove the points from the pull that fall into the circle of
+/// the draft and share the strap into contiguous fragments (each fragment retains tool, color,
+/// thickness, layer and adjustments). That gives a fine pursuit, real purify gum type.
 class StrokeEraser {
   const StrokeEraser._();
 
-  /// Devuelve los trazos que sobreviven tras aplicar el borrador, en el
-  /// **mismo orden** que la entrada (los fragmentos ocupan el lugar del
-  /// trazo original). Los trazos intactos se devuelven tal cual.
+  /// Returns surviving strokes after applying the draft, in the ** same order ** that the
+  /// entrance (fragments hold place of the original strokes). Intangibles are returned as they are.
   static List<Stroke> erase(
     List<Stroke> strokes,
     List<Offset> eraserPath,
@@ -35,10 +33,10 @@ class StrokeEraser {
     return result;
   }
 
-  /// Aplica el borrador a un solo trazo.
+  /// Apply the draft to a single figure.
   ///
-  /// Devuelve null si el trazo no se tocó, o la lista (posiblemente vacía)
-  /// de fragmentos que lo reemplazan.
+  /// It returns null if the figure did not touch, or the list (possibly empty) of fragments that
+  /// replace it.
   static List<Stroke>? eraseStroke(
     Stroke stroke,
     List<Offset> eraserPath,
@@ -46,10 +44,10 @@ class StrokeEraser {
     Rect? pathBounds,
   }) {
     if (eraserPath.isEmpty || stroke.points.isEmpty) return null;
-    // Radio efectivo: el círculo del borrador más medio trazo, para que
-    // borrar "encima" de la línea la corte limpiamente.
+    // Effective radio: The circle of the draft more half-strand, so that clear "above" from the
+    // line cut them tiply.
     final effectiveRadius = radius + stroke.size / 2;
-    // Descarte rápido: si los rectángulos no se tocan, no hay nada que hacer.
+    // If rectangles are not touched, there's nothing to do.
     final pb = pathBounds ?? bounds(eraserPath);
     if (!stroke.pointBounds.overlaps(pb.inflate(effectiveRadius))) return null;
 
@@ -70,7 +68,7 @@ class StrokeEraser {
     }
     if (kept.length == stroke.points.length) return null; // intacto
 
-    // Parte los puntos conservados en fragmentos contiguos.
+    // It cuts the spots preserved into contiguous fragments.
     final fragments = <Stroke>[];
     var runStart = 0;
     while (runStart < kept.length) {
@@ -78,7 +76,7 @@ class StrokeEraser {
       while (runEnd < kept.length && kept[runEnd] == kept[runEnd - 1] + 1) {
         runEnd++;
       }
-      // Un fragmento de < 2 puntos es un punto suelto: se descarta.
+      // A fragment of < 2 points is a loose point: it's tipped.
       if (runEnd - runStart >= 2) {
         fragments.add(
           stroke.copyWith(

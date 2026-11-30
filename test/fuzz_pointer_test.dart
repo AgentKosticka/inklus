@@ -12,12 +12,11 @@ import 'package:inklus/services/storage_service.dart';
 import 'package:inklus/ui/canvas/drawing_canvas.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tormenta de punteros: lápiz, dedos y ratón mezclados al azar (con
-/// cancelaciones, levantados fuera de orden, zoom y herramientas distintas).
-/// No debe lanzar excepciones ni dejar la vista/estado inválidos.
+/// Stretch: pencil, fingers and mouse mixed at random (with cancellations, out of order, zoom and
+/// different tools). Do not put exceptions and leave an invalid viewing / status.
 void main() {
   for (final seed in [3, 11, 99]) {
-    testWidgets('semilla $seed: eventos de puntero aleatorios', (tester) async {
+    testWidgets('seed $seed: Random pointer events', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final tmp = Directory.systemTemp.createTempSync('inklus_ptr_');
       final c = CanvasController(StorageService(baseDir: tmp))

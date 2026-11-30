@@ -1,6 +1,6 @@
-# Configuración de iconos de lanzamiento (regenerar con `dart run flutter_launcher_icons`).
-# Fuentes vectoriales en assets/icon/*.svg → PNG con:
-#   rsvg-convert -w 1024 icon_full.svg -o app_icon.png (ídem foreground/background)
+# Loan Icon Configure (Rewind with `dart run flutter_launcher_icons`). Vector sources in assets /
+# icon / * .svg → PNG with:
+#   rsvg-convert -w 1024 icon_full.svg -or app_icon.png (idem foreground / background)
 flutter_launcher_icons:
   android: true
   ios: false
