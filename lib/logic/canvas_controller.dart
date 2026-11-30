@@ -14,6 +14,7 @@ import '../models/flashcard.dart';
 import '../models/note.dart';
 import '../models/construction.dart';
 import 'geometry_labels.dart';
+import 'geometry_transform.dart';
 import 'sketch_to_geometry.dart';
 import '../models/image_item.dart';
 import '../models/page.dart';
@@ -1615,6 +1616,15 @@ class CanvasController extends _CanvasCore
 
   // ------------------------------------------------------------------ Undo / Redo
   // ----------------------------------------------------------------------------------
+
+  /// Preview from the press snapshot so a shared endpoint moves exactly once.
+  void dragGeometry(List<Construction> before, int index, Offset delta) {
+    final node = before[index];
+    if (node.isPoint && node.kind != GeoKind.point && node.locks.isEmpty) return;
+    final picked = node.locks.isEmpty ? {index} : geometryGroupMembers(before, node.locks);
+    final next = transformConstructions(before, picked, (p) => p + delta, 1);
+    if (!identical(next, before)) setGeometry(next, preview: true);
+  }
 
   void setGeometry(List<Construction> next, {List<Construction>? before, bool preview = false}) {
     if (!preview) {

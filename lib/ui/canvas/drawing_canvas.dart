@@ -1182,13 +1182,12 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     if (controller.hasLassoSelection && selectedId == null) {
       final bounds = controller.selectionBoundsAll;
       _transformSelectionBounds = bounds;
-      final handleSize = handleWorld * 1.5;
       final handles = controller.selectionHandles;
+      final handleSize = controller.hasSelectedGeometry ? handles.radius * 1.5 : handleWorld * 1.5;
 
       // Do you touch the rotation handle (above the upper centre)?
-      // Give a selected point priority over its nearby resize handles.
-      if (controller.hasSelectedGeometry && bounds.contains(world) &&
-          controller.selectedGeometryPoints.any((p) => (world - p).distance <= 8 / controller.scale)) {
+      // A press on selected geometry grabs it even near a resize handle.
+      if (bounds.contains(world) && controller.hitsSelectedGeometry(world, 8 / controller.scale)) {
         _movingStrokes = true;
         _strokeMoveStartWorld = world;
         _strokesBeforeMove = List<Stroke>.from(selectedStrokes);

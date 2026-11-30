@@ -36,12 +36,12 @@ class SelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ControllerSelector<CanvasController, (int, int, bool, ToolType, bool)>(
+    return ControllerSelector<CanvasController, (int, int, bool, ToolType, bool, String?)>(
       listenable: canvas,
       selector: (c) =>
-          (c.selectionCount, c.selectedStrokes.length, c.hasClipboard, c.tool, c.hasSelectedGeometry),
+          (c.selectionCount, c.selectedStrokes.length, c.hasClipboard, c.tool, c.hasSelectedGeometry, c.selectedGeometryLock),
       builder: (context, state) {
-        final (count, strokeCount, hasClipboard, tool, _) = state;
+        final (count, strokeCount, hasClipboard, tool, _, _) = state;
         final pasteOnly =
             count == 0 &&
             hasClipboard &&
@@ -115,6 +115,12 @@ class SelectionBar extends StatelessWidget {
           label: duplicate ? context.l10n.libDuplicate : context.l10n.selCopy,
           onTap: () => _copy(context, duplicate, false),
         ),
+    if (canvas.hasSelectedGeometry)
+      _Action(
+        icon: canvas.selectedGeometryLock == null ? Icons.lock_outline : Icons.lock_open,
+        label: canvas.selectedGeometryLock == null ? context.l10n.geoLockShape : context.l10n.geoUnlockShape,
+        onTap: canvas.toggleGeometryLock,
+      ),
     if (canvas.hasSelectedGeometry)
       // One colour and pattern for every selected object, chosen under the button.
       Builder(

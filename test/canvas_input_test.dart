@@ -167,10 +167,16 @@ void main() {
       expect(c.page.geometry[0].position, before, reason: 'one undo step per drag');
       await tester.pump();
     }
-    // A stroke that starts on the segment, away from its points, is ordinary ink.
+    // Starting on the body translates both ends together. Starting off it still writes.
     await drag(tester, (a + b) / 2, PointerDeviceKind.stylus);
+    expect(c.page.strokes, isEmpty);
+    final moved = c.page.geometry[0].position;
+    expect(moved.dx, greaterThan(0));
+    expect(c.page.geometry[1].position - moved, const Offset(120, 0));
+    c.undo();
+    await tester.pump();
+    await drag(tester, (a + b) / 2 + const Offset(0, 60), PointerDeviceKind.stylus);
     expect(c.page.strokes, hasLength(1));
-    expect(c.page.geometry[0].position, Offset.zero);
 
     await penAway(tester);
     final tapB = await tester.startGesture(b, kind: PointerDeviceKind.touch);
@@ -191,6 +197,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.page.geometry, hasLength(1), reason: 'the segment goes with its endpoint');
     expect(c.page.strokes, hasLength(1));
+    await finish(tester);
+  });
+
+  testWidgets('a circle rim opens its menu and translates the centre and radius point', (tester) async {
+    await pumpCanvas(tester);
+    c.setGeometry(const [
+      Construction(GeoKind.point),
+      Construction(GeoKind.point, position: Offset(80, 0)),
+      Construction(GeoKind.circle, a: 0, b: 1),
+    ]);
+    await tester.pump();
+    final rim = c.worldToViewport(const Offset(0, 80), c.viewportSize);
+    await tester.tapAt(rim);
+    await tester.pumpAndSettle();
+    expect(find.text('Show radius'), findsOneWidget);
+    await tester.tapAt(const Offset(2, 2));
+    await tester.pumpAndSettle();
+    await drag(tester, rim, PointerDeviceKind.stylus);
+    final centre = c.page.geometry[0].position;
+    expect(centre.dx, greaterThan(0));
+    expect(c.page.geometry[1].position - centre, const Offset(80, 0));
+    expect(c.page.strokes, isEmpty);
+    c.undo();
+    expect(c.page.geometry[0].position, Offset.zero);
     await finish(tester);
   });
 

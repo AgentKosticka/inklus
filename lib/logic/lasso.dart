@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import '../models/stroke.dart';
+import '../models/construction.dart';
 import '../utils/geometry_utils.dart';
 
 // Pure geometry of selection with strap (extracted from CanvasController).
@@ -97,6 +98,25 @@ bool _strokeIntersectsLasso(
         a, b,
         lassoPolygon[i], lassoPolygon[j],
       )) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/// Whether the loop crosses the actual segment or circumference.
+bool curveCrossesLasso(GeoFigure f, List<Offset> loop) {
+  for (var i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    final a = loop[j], b = loop[i];
+    if (f.kind == GeoKind.segment) {
+      if (segmentsIntersect(f.p, f.p + f.v, a, b)) return true;
+    } else {
+      final edge = b - a;
+      final t = edge == Offset.zero ? 0.0 : (dot(f.p - a, edge) / edge.distanceSquared).clamp(0.0, 1.0);
+      final radius2 = f.v.distanceSquared;
+      if ((a + edge * t - f.p).distanceSquared <= radius2 &&
+          max((a - f.p).distanceSquared, (b - f.p).distanceSquared) >= radius2) {
         return true;
       }
     }

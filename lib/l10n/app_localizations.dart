@@ -447,10 +447,22 @@ abstract class AppLocalizations {
   /// **'Select and edit'**
   String get geoEdit;
 
+  /// No description provided for @geoLockShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock shape proportions'**
+  String get geoLockShape;
+
+  /// No description provided for @geoUnlockShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock shape proportions'**
+  String get geoUnlockShape;
+
   /// No description provided for @geoEditHint.
   ///
   /// In en, this message translates to:
-  /// **'Drag a point to move it, tap an object for options'**
+  /// **'Drag a point, line or circle to move it. Tap an object for options.'**
   String get geoEditHint;
 
   /// No description provided for @geoRadius.

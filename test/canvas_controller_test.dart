@@ -176,6 +176,58 @@ void main() {
     expect(c.selectGeometryAt(const Offset(500, 500)), isFalse);
   });
 
+  test('lasso lock, group drag, scaling, undo and independent pasted locks', () {
+    c.page.geometry = const [
+      Construction(GeoKind.point),
+      Construction(GeoKind.point, position: Offset(80, 0)),
+      Construction(GeoKind.point, position: Offset(0, 60)),
+      Construction(GeoKind.point, position: Offset(180, 0)),
+      Construction(GeoKind.segment, a: 0, b: 1),
+      Construction(GeoKind.segment, a: 1, b: 2),
+      Construction(GeoKind.segment, a: 2, b: 0),
+      Construction(GeoKind.circle, a: 0, radius: 20),
+      Construction(GeoKind.segment, a: 1, b: 3),
+    ];
+    c.beginLasso(const Offset(-30, -30));
+    for (final p in const [Offset(110, -30), Offset(110, 90), Offset(-30, 90)]) {
+      c.addLassoPoint(p);
+    }
+    c.endLasso();
+    c.toggleGeometryLock();
+    final source = c.page.geometry;
+    final id = c.selectedGeometryLock!;
+    expect(source[3].locks, isEmpty);
+    expect(source[8].locks, isEmpty);
+    expect(Construction.fromJson(source[4].toJson()).locks, [id]);
+    for (final handle in [0, 4, 7, 8]) {
+      c.dragGeometry(source, handle, const Offset(9, -17));
+      final moved = c.page.geometry;
+      for (final i in [0, 1, 2]) {
+        expect(moved[i].position, source[i].position + const Offset(9, -17));
+      }
+      expect(moved[3].position, handle == 8 ? const Offset(189, -17) : source[3].position);
+      expect(moved[7].radius, 20);
+      c.setGeometry(source, preview: true);
+    }
+    c.transformSelectedStrokes(scaleFactor: 2, rotationAngle: pi / 2, pivotPoint: Offset.zero);
+    c.commitTransformSelection(const []);
+    expect((c.page.geometry[1].position - const Offset(0, 160)).distance, lessThan(1e-8));
+    expect((c.page.geometry[2].position - const Offset(-120, 0)).distance, lessThan(1e-8));
+    expect(c.page.geometry[7].radius, closeTo(40, 1e-8));
+    c.undo();
+    expect(c.page.geometry, same(source));
+    c.selectGeometryAt(Offset.zero);
+    expect(c.selectionBoundsAll.left, lessThanOrEqualTo(-20));
+    c.duplicateSelectedStrokes();
+    expect(c.selectedGeometryLock, isNot(id));
+    expect(c.selectedGeometryLock, isNotNull);
+    c.toggleGeometryLock();
+    expect(c.selectedGeometryLock, isNull);
+    expect(c.page.geometry[0].locks, [id]);
+    c.undo();
+    expect(c.page.geometry.last.locks, isNotEmpty);
+  });
+
   test('the bucket fills circles, polygons and areas between segments, and follows them', () {
     c.page.geometry = const [
       Construction(GeoKind.point, label: 'A'),

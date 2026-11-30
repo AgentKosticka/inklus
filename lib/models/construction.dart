@@ -127,6 +127,9 @@ class GeoStyle {
 /// References always point to earlier entries on the same page.
 class Construction {
   final GeoStyle style;
+
+  /// A shared vertex can belong to more than one proportion-locked figure.
+  final List<String> locks;
   final GeoKind kind;
   final int a, b, c, sides, branch;
 
@@ -192,6 +195,7 @@ class Construction {
   const Construction(
     this.kind, {
     this.style = const GeoStyle(),
+    this.locks = const [],
     this.a = -1,
     this.b = -1,
     this.c = -1,
@@ -212,6 +216,7 @@ class Construction {
 
   Construction edit({
     GeoStyle? style,
+    List<String>? locks,
     Offset? position,
     String? label,
     int? a,
@@ -228,6 +233,7 @@ class Construction {
   }) => Construction(
     kind,
     style: style ?? this.style,
+    locks: locks ?? this.locks,
     a: a ?? this.a,
     b: b ?? this.b,
     c: c ?? this.c,
@@ -248,6 +254,7 @@ class Construction {
 
   Map<String, dynamic> toJson() => {
     'kind': kind.name,
+    if (locks.isNotEmpty) 'locks': locks,
     'color': style.color,
     'pattern': style.pattern.name,
     'a': a,
@@ -271,6 +278,7 @@ class Construction {
 
   factory Construction.fromJson(Map<String, dynamic> j) => Construction(
     GeoKind.values.byName(j['kind'] as String),
+    locks: (j['locks'] as List?)?.whereType<String>().toSet().toList() ?? const [],
     style: GeoStyle(
       color: j['color'] as int? ?? const GeoStyle().color,
       pattern: GeoPattern.values.firstWhere(
@@ -730,6 +738,34 @@ List<GeoFigure?> resolveGeometry(List<Construction> nodes) {
   return result;
 }
 
+/// Pick a point before a coincident edge. Only visible linework (or a locked
+/// fill) captures a press while using a pen, so blank paper still accepts ink.
+int? hitConstruction(List<Construction> nodes, Offset at, double reach,
+    {bool pointsOnly = false, bool inline = false}) {
+  final figures = resolveGeometry(nodes);
+  int? point, body, fill;
+  var pointReach = reach, bodyReach = reach;
+  for (var i = 0; i < figures.length; i++) {
+    final f = figures[i];
+    if (f == null) continue;
+    final n = nodes[i];
+    if (!f.point && (pointsOnly || (inline && !f.line && f.kind != GeoKind.circle && n.locks.isEmpty))) {
+      continue;
+    }
+    final distance = f.distance(at, sides: n.sides);
+    if (f.point && distance <= pointReach) {
+      point = i;
+      pointReach = distance;
+    } else if (!f.point && distance <= bodyReach) {
+      body = i;
+      bodyReach = distance;
+    } else if (n.locks.isNotEmpty && n.fill != 0 && f.contains(at, sides: n.sides)) {
+      fill = i;
+    }
+  }
+  return point ?? body ?? fill;
+}
+
 /// Copy a subgraph into its own index space, including all defining objects.
 List<Construction> copyConstructions(
   List<Construction> nodes,
@@ -739,7 +775,18 @@ List<Construction> copyConstructions(
   for (var i = nodes.length - 1; i >= 0; i--) {
     if (include.contains(i)) include.addAll(nodes[i].parents);
   }
-  return _remapConstructions(nodes, (i, node, indices) => include.contains(i));
+  final incompleteLocks = {
+    for (var i = 0; i < nodes.length; i++)
+      if (!include.contains(i)) ...nodes[i].locks,
+  };
+  final copy = _remapConstructions(nodes, (i, node, indices) => include.contains(i));
+  if (incompleteLocks.isEmpty) return copy;
+  return [
+    for (final n in copy)
+      if (n.locks.any(incompleteLocks.contains))
+        n.edit(locks: n.locks.where((id) => !incompleteLocks.contains(id)).toList())
+      else n,
+  ];
 }
 
 /// Drop the selection and objects that lose a defining parent.
@@ -784,7 +831,7 @@ Construction? trimExtension(
   Offset at, {
   double reach = 0,
 }) {
-  if (!figure.line || figure.kind == GeoKind.segment) return null;
+  if (node.locks.isNotEmpty || !figure.line || figure.kind == GeoKind.segment) return null;
   final t = figure.parameter(at);
   final margin = reach / figure.v.distance;
   final start = math.min(0.0, t + margin), end = math.max(1.0, t - margin);

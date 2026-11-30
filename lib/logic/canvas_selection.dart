@@ -27,6 +27,36 @@ mixin _CanvasSelection on _CanvasCore {
   GeoStyle get selectedGeometryStyle => page.geometry[_selectedGeometry.first].style;
   Set<int> get selectedGeometryIndices => {..._selectedGeometry};
 
+  /// A selection within one locked figure can unlock it. Other selections can
+  /// form a new group, including figures joined at an existing locked point.
+  String? get selectedGeometryLock {
+    if (_selectedGeometry.isEmpty) return null;
+    for (final id in page.geometry[_selectedGeometry.first].locks) {
+      if (_selectedGeometry.every((i) => page.geometry[i].locks.contains(id))) return id;
+    }
+    return null;
+  }
+
+  void toggleGeometryLock() {
+    if (!hasSelectedGeometry) return;
+    final before = page.geometry;
+    final existing = selectedGeometryLock;
+    final members = existing == null
+        ? definingGeometry(before, _selectedGeometry, stopAtPoints: true)
+        : geometryGroupMembers(before, [existing]);
+    final id = existing ?? newId('geo');
+    page.geometry = [
+      for (var i = 0; i < before.length; i++)
+        if (!members.contains(i)) before[i]
+        else before[i].edit(locks: existing == null
+            ? [...before[i].locks, id]
+            : before[i].locks.where((lock) => lock != id).toList()),
+    ];
+    _selectedGeometry = members;
+    _undoStack.push(CanvasAction(geometryBefore: before, geometryAfter: page.geometry));
+    _touch();
+  }
+
   void styleSelectedGeometry(GeoStyle style) {
     if (!hasSelectedGeometry) return;
     final before = page.geometry;
@@ -43,6 +73,15 @@ mixin _CanvasSelection on _CanvasCore {
       final f = figures[i];
       if (f != null && f.point) yield f.p;
     }
+  }
+
+  bool hitsSelectedGeometry(Offset world, double reach) {
+    if (!hasSelectedGeometry) return false;
+    final figures = resolveGeometry(page.geometry);
+    return _selectedGeometry.any((i) {
+      final f = figures[i];
+      return f != null && f.distance(world, sides: page.geometry[i].sides) <= reach;
+    });
   }
 
   List<Stroke> _selectedStrokes = [];
@@ -77,9 +116,22 @@ mixin _CanvasSelection on _CanvasCore {
   /// A rectangle that engulfs all selection (strokes, images and texts).
   Rect get selectionBoundsAll {
     Rect? r = _selectedStrokes.isEmpty ? null : selectionBounds(_selectedStrokes);
-    for (final point in selectedGeometryPoints) {
-      final rect = Rect.fromCircle(center: point, radius: 6 / _scale);
-      r = r == null ? rect : r.expandToInclude(rect);
+    if (hasSelectedGeometry) {
+      final figures = resolveGeometry(page.geometry);
+      for (final i in _selectedGeometry) {
+        final f = figures[i];
+        if (f == null) continue;
+        final bounds = switch (f.kind) {
+          GeoKind.circle => Rect.fromCircle(center: f.p, radius: f.v.distance),
+          GeoKind.polygon => polygonBounds(f.polygonVertices(page.geometry[i].sides).toList()),
+          GeoKind.ellipse || GeoKind.region => polygonBounds(f.outline),
+          _ when f.line => Rect.fromPoints(f.p + f.v * (f.lo.isFinite ? f.lo : 0),
+              f.p + f.v * (f.hi.isFinite ? f.hi : 1)),
+          _ => Rect.fromCircle(center: f.p, radius: 0),
+        };
+        final padded = bounds.inflate(6 / _scale);
+        r = r == null ? padded : r.expandToInclude(padded);
+      }
     }
     for (final i in selectedImages) {
       r = r == null ? i.rect : r.expandToInclude(i.rect);
@@ -160,6 +212,22 @@ mixin _CanvasSelection on _CanvasCore {
           (node.parents.isNotEmpty && node.parents.every(_selectedGeometry.contains))) {
         _selectedGeometry.add(i);
       }
+    }
+    // A loop across a segment or rim can pick it up between its defining points.
+    // A loop around just one endpoint still picks that endpoint independently.
+    if (_selectedGeometry.isEmpty) {
+      final crossed = <int>{};
+      for (var i = 0; i < figures.length; i++) {
+        final f = figures[i];
+        if (f != null && (f.kind == GeoKind.segment || f.kind == GeoKind.circle) &&
+            curveCrossesLasso(f, lassoPolygon)) {
+          crossed.add(i);
+        }
+      }
+      _selectedGeometry = definingGeometry(page.geometry, crossed, stopAtPoints: true);
+    }
+    if (selectedGeometryLock case final id?) {
+      _selectedGeometry = geometryGroupMembers(page.geometry, [id]);
     }
     _selectedStrokes = page.strokes.where((stroke) {
       // Ignore traces of hidden layers.
@@ -450,11 +518,16 @@ mixin _CanvasSelection on _CanvasCore {
       final pasted = [...geometryBefore];
       final start = pasted.length;
       final used = {for (final n in [...geometryBefore, ..._clipboardGeometry]) n.label};
+      final lockIds = <String, String>{};
       for (final n in _clipboardGeometry) {
         final label = _renameClipboardPoints && n.isPoint && n.label.isNotEmpty ? nextPointName(used) : n.label;
         used.add(label);
         _selectedGeometry.add(pasted.length);
-        pasted.add(n.reindex((i) => start + i).edit(position: n.position + offset, label: label));
+        pasted.add(n.reindex((i) => start + i).edit(
+          position: n.position + offset,
+          label: label,
+          locks: [for (final id in n.locks) lockIds.putIfAbsent(id, () => newId('geo'))],
+        ));
       }
       page.geometry = pasted;
     }
@@ -600,7 +673,7 @@ mixin _CanvasSelection on _CanvasCore {
       );
     }
 
-    _mapSelectedPoints((p) => map(p.dx,p.dy), incremental: true);
+    if (!_mapSelectedPoints((p) => map(p.dx, p.dy), incremental: true, scale: scaleFactor)) return;
     for (final original in List<Stroke>.from(_selectedStrokes)) {
       if (_isLayerLocked(original.layerIndex)) continue;
       final newPoints = [
@@ -690,27 +763,11 @@ mixin _CanvasSelection on _CanvasCore {
   bool selectGeometryAt(Offset worldPoint, {bool pointsOnly = false}) {
     final nodes = page.geometry;
     if (nodes.isEmpty) return false;
-    final figures = resolveGeometry(nodes);
-    int? best;
-    for (final wantPoints in [true, if (!pointsOnly) false]) {
-      var reach = 18.0 / _scale;
-      for (var i = 0; i < figures.length; i++) {
-        final f = figures[i];
-        if (f == null || f.point != wantPoints) continue;
-        final d = f.distance(worldPoint, sides: nodes[i].sides);
-        if (d <= reach) {
-          reach = d;
-          best = i;
-        }
-      }
-      if (best != null) break;
-    }
+    final best = hitConstruction(nodes, worldPoint, 18 / _scale, pointsOnly: pointsOnly);
     if (best == null) return false;
-    final picked = {best};
-    // Parents come before their children, so one pass backwards collects every ancestor.
-    for (var i = nodes.length - 1; i >= 0; i--) {
-      if (picked.contains(i)) picked.addAll(nodes[i].parents.where((p) => p >= 0));
-    }
+    final picked = nodes[best].locks.isEmpty
+        ? definingGeometry(nodes, {best})
+        : geometryGroupMembers(nodes, nodes[best].locks);
     _selectedImageId = null;
     _selectedStrokes = [];
     _selectedGeometry = picked;
@@ -743,23 +800,18 @@ mixin _CanvasSelection on _CanvasCore {
   ///
   /// The figure of `page.strokes` by ** id ** (but not by instance) because after the first frame
   /// the originals have been replaced and `indexOf` I'll have to get back -1.
-  void _mapSelectedPoints(Offset Function(Offset) map, {required bool incremental}) {
-    if (!hasSelectedGeometry) return;
+  bool _mapSelectedPoints(Offset Function(Offset) map, {required bool incremental, double scale = 1}) {
+    if (!hasSelectedGeometry) return true;
+    final source = incremental ? page.geometry : _gestureGeometry ?? page.geometry;
+    final next = transformConstructions(source, _selectedGeometry, map, scale);
+    if (identical(next, source)) return false;
     _gestureGeometry ??= page.geometry;
-    final source = incremental ? page.geometry : _gestureGeometry!;
-    page.geometry = [...source];
-    for (final i in _selectedGeometry) {
-      final n = source[i];
-      if (n.kind == GeoKind.point) page.geometry[i] = n.edit(position: map(n.position));
-      // A circle with a typed radius has no second point to carry its size through a resize.
-      if (n.hasFixedRadius) {
-        page.geometry[i] = n.edit(radius: n.radius * (map(const Offset(1, 0)) - map(Offset.zero)).distance);
-      }
-    }
+    page.geometry = next;
+    return true;
   }
 
   void moveSelectedStrokes(Offset delta, {required List<Stroke> before}) {
-    _mapSelectedPoints((p) => p + delta, incremental: false);
+    if (!_mapSelectedPoints((p) => p + delta, incremental: false)) return;
     // Images and text from the loop: they move from their initial status.
     _moveImagesBefore ??=
         selectedImages.where((i) => !_isLayerLocked(i.layerIndex)).toList();

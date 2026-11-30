@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../constants.dart';
 import '../../l10n/l10n.dart';
 import '../../logic/canvas_controller.dart';
+import '../../logic/geometry_transform.dart';
 import '../../logic/palm_rejection.dart';
 import '../../logic/ruler.dart';
 import '../../models/construction.dart';
@@ -26,10 +27,9 @@ import 'world_painter.dart' show paintConstructionPath;
 ///
 /// * With a construction tool ([CanvasController.geoTool]) it owns the whole page: taps place
 ///   points and build objects, and a small bar at the bottom says what the next tap does.
-/// * With [GeoTool.edit] a drag moves a free point and a tap on any object opens its menu
+/// * With [GeoTool.edit] a drag moves an object and a tap opens its menu
 ///   (rename, style, delete).
-/// * While simply writing it only claims touches that land on a point, with the same two
-///   gestures, so a construction can be adjusted without leaving the pen.
+/// * While writing the same gestures work on points, lines, circles and locked figures.
 class ConstructionTools extends StatefulWidget {
   final CanvasController controller;
 
@@ -91,8 +91,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
   /// Tap and drag act on existing objects instead of building new ones.
   bool get editing => tool == null || tool == GeoTool.edit;
 
-  /// Writing with a pen: only touches on a point belong to geometry.
-  bool get pointEditing =>
+  /// While writing, grab points, linework, circle rims and locked figures.
+  bool get inlineEditing =>
       tool == null &&
       nodes.isNotEmpty &&
       _inkTools.contains(c.tool) &&
@@ -282,10 +282,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     return index;
   }
 
-  /// Object under [p]. While writing only points count, so ink can cross lines freely.
-  int? objectAt(Offset p) =>
-      hit(p, (f) => f.point) ??
-      (tool == null ? null : hit(p, (f) => !f.point));
+  int? objectAt(Offset p) => hitConstruction(nodes, p, _reach / c.scale, inline: tool == null);
 
   void deleteAt(int i, Offset p) {
     final f = resolveGeometry(nodes)[i]!;
@@ -297,7 +294,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     final trimmed = trimExtension(nodes[i], f, p);
     c.setGeometry(
       trimmed == null
-          ? deleteConstructions(nodes, {i})
+          ? deleteConstructions(nodes, nodes[i].locks.isEmpty ? {i} : geometryGroupMembers(nodes, nodes[i].locks))
           : ([...nodes]..[i] = trimmed),
     );
   }
@@ -712,7 +709,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
           radius != null &&
           i < nodes.length &&
           identical(original, nodes[i])) {
-        c.setGeometry([...nodes]..[i] = original.edit(radius: radius));
+        final next = resizeConstructionCircle(nodes, i, radius);
+        if (!identical(next, nodes)) c.setGeometry(next);
       }
     }
     if (action == 'measure') {
@@ -866,8 +864,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     fingerPan = false;
     dragging = null;
     if (editing) {
-      // Any point can be pressed (for its menu); only free points follow the drag.
-      dragging = hit(p, (f) => f.point);
+      dragging = objectAt(p);
       if (dragging == null && tool != null) {
         if (c.hitsRuler(p)) {
           rulerGrab = c.rulerCenter - p;
@@ -915,12 +912,12 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       return;
     }
     dragMoved = true;
-    if (nodes[i].kind != GeoKind.point) return;
-    c.setGeometry(
-      [...nodes]
-        ..[i] = nodes[i].edit(position: snapped(world(e.localPosition))),
-      preview: true,
-    );
+    final source = before!;
+    final from = world(pressLocal!);
+    final original = source[i];
+    final anchor = original.kind == GeoKind.point ? original.position : from;
+    final delta = snapped(anchor + world(e.localPosition) - from) - anchor;
+    c.dragGeometry(source, i, delta);
   }
 
   void panEnd() {
@@ -1068,10 +1065,10 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       children: [
         if (active != null)
           Positioned.fill(child: _gestures())
-        else if (pointEditing)
+        else if (inlineEditing)
           Positioned.fill(
-            child: _PointRegion(
-              claims: (local) => hit(world(local), (f) => f.point) != null,
+            child: _GeometryRegion(
+              claims: (local) => objectAt(world(local)) != null,
               child: _gestures(),
             ),
           ),
@@ -1343,25 +1340,25 @@ class _StyleDot extends StatelessWidget {
 
 enum _Want { point, line, circle, mirror }
 
-/// Lets touches through to the page unless [claims] says they landed on a point.
-class _PointRegion extends SingleChildRenderObjectWidget {
-  const _PointRegion({required this.claims, required super.child});
+/// Lets touches through to the page unless the press landed on editable geometry.
+class _GeometryRegion extends SingleChildRenderObjectWidget {
+  const _GeometryRegion({required this.claims, required super.child});
 
   final bool Function(Offset local) claims;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderPointRegion(claims);
+      _RenderGeometryRegion(claims);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    covariant _RenderPointRegion renderObject,
+    covariant _RenderGeometryRegion renderObject,
   ) => renderObject.claims = claims;
 }
 
-class _RenderPointRegion extends RenderProxyBox {
-  _RenderPointRegion(this.claims);
+class _RenderGeometryRegion extends RenderProxyBox {
+  _RenderGeometryRegion(this.claims);
 
   bool Function(Offset local) claims;
 

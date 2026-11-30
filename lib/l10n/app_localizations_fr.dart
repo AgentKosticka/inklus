@@ -191,8 +191,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoEdit => 'Sélectionner et modifier';
 
   @override
+  String get geoLockShape => 'Verrouiller les proportions';
+
+  @override
+  String get geoUnlockShape => 'Déverrouiller les proportions';
+
+  @override
   String get geoEditHint =>
-      'Faites glisser un point pour le déplacer, touchez un objet pour ses options';
+      'Faites glisser un point, une droite ou un cercle pour le déplacer. Touchez un objet pour afficher ses options.';
 
   @override
   String get geoRadius => 'Rayon';
