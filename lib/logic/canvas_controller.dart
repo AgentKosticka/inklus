@@ -576,43 +576,70 @@ class CanvasController extends _CanvasCore
   // The palette, shared by pens, text, fills and geometry. It starts as the default colours and
   // becomes the user's own: a colour can be changed or pinned by hand, and a custom colour that
   // keeps being used takes the place of the unpinned colour used least.
-  static final List<int> _defaultGeoPalette = [
-    for (final c in {kAccentColor, ...kDefaultPalette}) c.toARGB32(),
+  static final List<int> _defaultPaletteColors = [
+    for (final c in [kAccentColor, ...kDefaultPalette]) c.toARGB32(),
   ];
-  List<int> _palette = [..._defaultGeoPalette];
+  List<int> _palette = {...kToolbarColors, ..._defaultPaletteColors}.toList();
   Set<int> _geoPinnedColors = {};
   Map<int, int> _geoColorUse = {};
 
   List<int> get palette => List.unmodifiable(_palette);
-  bool isPaletteColorPinned(int color) => _geoPinnedColors.contains(color);
+  bool isPaletteColorPinned(int color) =>
+      _palette.take(kToolbarColors.length).contains(color) || _geoPinnedColors.contains(color);
 
   void togglePaletteColorPinned(int color) {
-    _geoPinnedColors = {..._geoPinnedColors};
+    if (_palette.indexOf(color) < kToolbarColors.length) return;
     if (!_geoPinnedColors.remove(color)) _geoPinnedColors.add(color);
-    _notifyToolContext();
-    notifyListeners();
-    _saveEditorPrefs('geo');
+    _paletteChanged();
   }
 
-  /// Puts [next] in the place of [previous] in the palette (the user edited that swatch).
+  /// Moves a swatch to a final palette index. The toolbar slots stay at the front.
+  void movePaletteColor(int color, int to) {
+    final from = _palette.indexOf(color);
+    if (from < kToolbarColors.length || to < kToolbarColors.length ||
+        to >= _palette.length || from == to) {
+      return;
+    }
+    _palette.removeAt(from);
+    _palette.insert(to, color);
+    _paletteChanged();
+  }
+
+  /// Editing a toolbar slot to an existing colour exchanges the two swatches.
+  /// Editing an ordinary swatch to an existing colour merges it as before.
   void replacePaletteColor(int previous, int next) {
     final slot = _palette.indexOf(previous);
     if (slot < 0 || previous == next) return;
-    _palette = [..._palette];
-    if (_palette.contains(next)) {
+    final other = _palette.indexOf(next);
+    if (other >= 0 && slot >= kToolbarColors.length) {
       _palette.removeAt(slot);
     } else {
       _palette[slot] = next;
+      if (other >= 0) {
+        _palette[other] = previous;
+        if (_geoPinnedColors.remove(next)) _geoPinnedColors.add(previous);
+      }
     }
-    if (_geoPinnedColors.remove(previous)) _geoPinnedColors.add(next);
+    if (slot >= kToolbarColors.length && _geoPinnedColors.remove(previous) &&
+        !_palette.take(kToolbarColors.length).contains(next)) {
+      _geoPinnedColors.add(next);
+    }
     if (_geoStyle.color == previous) {
       _geoStyle = GeoStyle(color: next, pattern: _geoStyle.pattern);
+      _saveEditorPrefs('geo');
     }
-    if (_color.toARGB32() == previous) _color = Color(next);
-    _notifyToolContext();
+    if (_color.toARGB32() == previous) {
+      _color = Color(next);
+      _saveEditorPrefs('color');
+    }
     _notifyBottomBarContext();
+    _paletteChanged();
+  }
+
+  void _paletteChanged() {
+    _notifyToolContext();
     notifyListeners();
-    _saveEditorPrefs('geo');
+    _saveEditorPrefs('palette');
   }
 
   /// Counts a colour as used for a new object and lets the palette follow the habit: a colour
@@ -621,7 +648,7 @@ class CanvasController extends _CanvasCore
     _geoColorUse = {..._geoColorUse, color: (_geoColorUse[color] ?? 0) + 1};
     if (!_palette.contains(color)) {
       int? weakest;
-      for (final c in _palette) {
+      for (final c in _palette.skip(kToolbarColors.length)) {
         if (_geoPinnedColors.contains(c) || c == _geoStyle.color || c == _color.toARGB32()) {
           continue;
         }
@@ -634,7 +661,7 @@ class CanvasController extends _CanvasCore
         _geoColorUse = {..._geoColorUse}..remove(weakest);
       }
     }
-    _saveEditorPrefs('geo');
+    _saveEditorPrefs('palette');
   }
 
   /// A construction tool finished its object.
@@ -718,7 +745,7 @@ class CanvasController extends _CanvasCore
       'geoSides': _geoSides,
       'geoKeep': _geoKeepTool,
       'geoTool': _lastGeoTool.name,
-      'palette': _palette,
+      'sharedPalette': _palette,
       'geoPinnedColors': _geoPinnedColors.toList(),
       'geoColorUse': {for (final e in _geoColorUse.entries) '${e.key}': e.value},
     });
@@ -728,10 +755,10 @@ class CanvasController extends _CanvasCore
   }
 
   void _loadEditorPrefs(SharedPreferences prefs) {
+    var migrated = false;
     try {
       final raw = prefs.getString(_prefEditor);
-      if (raw == null) return;
-      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final data = raw == null ? <String, dynamic>{} : jsonDecode(raw) as Map<String, dynamic>;
       T? named<T extends Enum>(List<T> values, Object? name) {
         for (final v in values) {
           if (v.name == name) return v;
@@ -754,19 +781,30 @@ class CanvasController extends _CanvasCore
       if (open('eraser')) _eraserMode = named(EraserMode.values, data['eraser']) ?? _eraserMode;
       if (open('shapes')) _shapeMode = named(ShapeMode.values, data['shapes']) ?? _shapeMode;
       if (data['haptic'] case final bool haptic when open('haptic')) _hapticEnabled = haptic;
-      if (!open('geo')) return;
-      _geoStyle = GeoStyle(
-        color: data['geoColor'] as int? ?? _geoStyle.color,
-        pattern: named(GeoPattern.values, data['geoPattern']) ?? _geoStyle.pattern,
-      );
-      if (data['geoSides'] case final int sides) _geoSides = sides.clamp(3, 12);
-      if (data['geoKeep'] case final bool keep) _geoKeepTool = keep;
-      _lastGeoTool = named(GeoTool.values, data['geoTool']) ?? _lastGeoTool;
-      if (data['palette'] case final List<dynamic> palette when palette.isNotEmpty) {
-        _palette = [for (final c in palette) if (c is int) c];
+      if (open('geo')) {
+        _geoStyle = GeoStyle(
+          color: data['geoColor'] as int? ?? _geoStyle.color,
+          pattern: named(GeoPattern.values, data['geoPattern']) ?? _geoStyle.pattern,
+        );
+        if (data['geoSides'] case final int sides) _geoSides = sides.clamp(3, 12);
+        if (data['geoKeep'] case final bool keep) _geoKeepTool = keep;
+        _lastGeoTool = named(GeoTool.values, data['geoTool']) ?? _lastGeoTool;
+      }
+      if (!open('palette')) return;
+      if (data['sharedPalette'] case final List<dynamic> saved) {
+        final colors = saved.whereType<int>().toSet();
+        if (colors.length < kToolbarColors.length) colors.addAll(kToolbarColors);
+        _palette = colors.toList();
+      } else {
+        migrated = raw != null || prefs.containsKey('pen_presets_v1');
+        final old = data['palette'];
+        _palette = {
+          ..._legacyToolbarColors(prefs),
+          if (old is List && old.isNotEmpty) ...old.whereType<int>() else ..._defaultPaletteColors,
+        }.toList();
       }
       if (data['geoPinnedColors'] case final List<dynamic> pinned) {
-        _geoPinnedColors = {for (final c in pinned) if (c is int) c};
+        _geoPinnedColors = _palette.skip(kToolbarColors.length).where(pinned.contains).toSet();
       }
       if (data['geoColorUse'] case final Map<String, dynamic> use) {
         _geoColorUse = {
@@ -778,7 +816,35 @@ class CanvasController extends _CanvasCore
       debugPrint('CanvasController._loadEditorPrefs: $e');
     } finally {
       _editorPrefsLoaded = true;
+      if (migrated || _setBeforeLoad.isNotEmpty) {
+        _saveEditorPrefs('palette');
+      }
     }
+  }
+
+  /// Before the palette was shared, toolbar colours lived with the pen presets.
+  static Iterable<int> _legacyToolbarColors(SharedPreferences prefs) {
+    final raw = prefs.getString('pen_presets_v1');
+    if (raw != null) {
+      try {
+        final penPrefs = jsonDecode(raw);
+        if (penPrefs is! Map<String, dynamic>) return kToolbarColors;
+        if (penPrefs['colors'] case final List<dynamic> colors
+            when colors.length == kToolbarColors.length) {
+          return {...colors.whereType<int>(), ...kToolbarColors}.take(kToolbarColors.length);
+        }
+        if (penPrefs['pens'] case final List<dynamic> pens when pens.length > 1) {
+          return {
+            for (final pen in pens)
+              if (pen case {'color': final int color}) color,
+            ...kToolbarColors,
+          }.take(kToolbarColors.length);
+        }
+      } on FormatException {
+        return kToolbarColors;
+      }
+    }
+    return kToolbarColors;
   }
 
   void setToolSize(double size) {
@@ -825,6 +891,7 @@ class CanvasController extends _CanvasCore
     unawaited(_loadGeoPinned());
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_disposed) return;
       _fingerDrawingUserSet = prefs.getBool(_prefFingerDrawingUserSet) ?? false;
       _continuousScroll = prefs.getBool(_prefContinuousScroll) ?? true;
       _twoFingerUndo = prefs.getBool(_prefTwoFingerUndo) ?? false;
@@ -835,10 +902,8 @@ class CanvasController extends _CanvasCore
       _notifyToolContext();
       _notifyBottomBarContext();
       final saved = prefs.getBool(_prefFingerDrawing);
-      if (saved != null && saved != _fingerDrawingEnabled && !_disposed) {
-        _fingerDrawingEnabled = saved;
-        notifyListeners();
-      }
+      if (saved != null) _fingerDrawingEnabled = saved;
+      notifyListeners();
     } catch (_) {}
   }
 

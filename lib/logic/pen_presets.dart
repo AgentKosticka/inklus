@@ -68,9 +68,6 @@ class PenPresetsController extends ChangeNotifier {
     PenPreset(tool: ToolType.pen, colorValue: 0xFF1A1A1A, size: 3.5),
   ];
 
-  /// Saved colours of the toolbar.
-  static const defaultColors = [0xFF1A1A1A, 0xFF1E56C8, 0xFFC62828, 0xFF37B24D, 0xFFF5A623];
-
   /// Saved thicknesses, as fractions of the current tool's range: every pen type has its own
   /// range, and "thin, medium, thick" should mean that for each of them.
   static const defaultThicknesses = [0.1, 0.3, 0.6];
@@ -79,10 +76,8 @@ class PenPresetsController extends ChangeNotifier {
 
   List<PenPreset> _pens = List.of(defaultPens);
   PenPreset _highlighter = defaultHighlighter;
-  List<int> _colors = List.of(defaultColors);
   List<double> _thicknesses = List.of(defaultThicknesses);
 
-  List<int> get colorPresets => List.unmodifiable(_colors);
   List<double> get thicknessPresets => List.unmodifiable(_thicknesses);
 
   /// A writing tool is in hand, so colours and thicknesses apply to it directly.
@@ -96,15 +91,15 @@ class PenPresetsController extends ChangeNotifier {
   }
 
   bool isColorInUse(int index, CanvasController canvas) =>
-      _writing(canvas) && canvas.color.toARGB32() == _colors[index];
+      _writing(canvas) && canvas.color.toARGB32() == canvas.palette[index];
 
   bool isThicknessInUse(int index, CanvasController canvas) =>
       _writing(canvas) && (thicknessOf(canvas) - _thicknesses[index]).abs() < 0.015;
 
   /// Writes with saved colour [index]. From any other tool this picks the pen up first.
   void applyColor(int index, CanvasController canvas) {
-    if (!_writing(canvas)) activate(penSlot, canvas);
-    canvas.setColor(Color(_colors[index]));
+    if (!_writing(canvas) || canvas.geometryToolsActive) activate(penSlot, canvas);
+    canvas.setColor(Color(canvas.palette[index]));
     syncFrom(canvas);
   }
 
@@ -118,12 +113,8 @@ class PenPresetsController extends ChangeNotifier {
 
   /// Saves [color] in place [index] of the toolbar and writes with it.
   void setColorPreset(int index, Color color, CanvasController canvas) {
-    _colors = [..._colors]..[index] = color.toARGB32();
-    if (!_writing(canvas)) activate(penSlot, canvas);
-    canvas.setColor(color);
-    syncFrom(canvas);
-    notifyListeners();
-    _save();
+    canvas.replacePaletteColor(canvas.palette[index], color.toARGB32());
+    applyColor(index, canvas);
   }
 
   /// Saves [fraction] of the tool's range in place [index] of the toolbar and writes with it.
@@ -220,16 +211,6 @@ class PenPresetsController extends ChangeNotifier {
           .map((e) => PenPreset.fromJson(e as Map<String, dynamic>))
           .toList();
       if (pens.isNotEmpty) _pens = [pens.first];
-      final colors = [for (final c in j['colors'] as List? ?? const []) (c as num).toInt()];
-      if (colors.length == defaultColors.length) {
-        _colors = colors;
-      } else if (pens.length > 1) {
-        // Earlier versions had three pens: their colours become the first saved colours.
-        final own = <int>{for (final p in pens) p.colorValue};
-        _colors = [...own, ...defaultColors.where((c) => !own.contains(c))]
-            .take(defaultColors.length)
-            .toList();
-      }
       final thick = [for (final t in j['thicknesses'] as List? ?? const []) (t as num).toDouble()];
       if (thick.length == defaultThicknesses.length) _thicknesses = thick;
       if (j['highlighter'] is Map<String, dynamic>) {
@@ -253,7 +234,6 @@ class PenPresetsController extends ChangeNotifier {
         jsonEncode({
           'pens': [for (final p in _pens) p.toJson()],
           'highlighter': _highlighter.toJson(),
-          'colors': _colors,
           'thicknesses': _thicknesses,
           'recent': _recent,
         }),

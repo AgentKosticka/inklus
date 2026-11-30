@@ -116,6 +116,8 @@ const Color kTextDisabledDark = Color(0x61FFFFFF);
 // palette (12 preset colors)
 // -----------------------------------------------------------------------------------------------------------------------------------
 
+const kToolbarColors = [0xFF1A1A1A, 0xFF1E56C8, 0xFFC62828, 0xFF37B24D, 0xFFF5A623];
+
 const List<Color> kDefaultPalette = [
   Color(0xFF1A1A1A),
   Color(0xFF6B7280),

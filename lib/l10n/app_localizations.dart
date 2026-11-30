@@ -189,10 +189,28 @@ abstract class AppLocalizations {
   /// **'Change colour'**
   String get geoColorChange;
 
+  /// No description provided for @paletteToolbarColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Toolbar colours'**
+  String get paletteToolbarColors;
+
+  /// No description provided for @paletteMoveEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move earlier'**
+  String get paletteMoveEarlier;
+
+  /// No description provided for @paletteMoveLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move later'**
+  String get paletteMoveLater;
+
   /// No description provided for @geoColorHint.
   ///
   /// In en, this message translates to:
-  /// **'Press and hold a colour to pin or change it. Colours you use often replace the ones you don\'t.'**
+  /// **'Hold a toolbar colour to edit it. Hold another colour to pin, edit or move it.'**
   String get geoColorHint;
 
   /// No description provided for @geoPinnedTools.

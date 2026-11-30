@@ -61,6 +61,7 @@ Future<Color?> _pickColor(BuildContext context, Color initial) async {
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
+        scrollable: true,
         title: Text(context.l10n.colorCustomTitle),
         content: SizedBox(
           width: 340,

@@ -56,8 +56,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get geoColorChange => 'Modifier la couleur';
 
   @override
+  String get paletteToolbarColors => 'Couleurs de la barre d’outils';
+
+  @override
+  String get paletteMoveEarlier => 'Déplacer avant';
+
+  @override
+  String get paletteMoveLater => 'Déplacer après';
+
+  @override
   String get geoColorHint =>
-      'Appuyez longuement sur une couleur pour l’épingler ou la modifier. Les couleurs souvent utilisées remplacent celles qui ne le sont pas.';
+      'Appuyez longuement sur une couleur de la barre pour la modifier. Faites de même sur une autre couleur pour l’épingler, la modifier ou la déplacer.';
 
   @override
   String get geoPinnedTools => 'Dans la barre de géométrie';

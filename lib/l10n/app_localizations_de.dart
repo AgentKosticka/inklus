@@ -56,8 +56,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get geoColorChange => 'Farbe ändern';
 
   @override
+  String get paletteToolbarColors => 'Farben der Werkzeugleiste';
+
+  @override
+  String get paletteMoveEarlier => 'Nach vorne verschieben';
+
+  @override
+  String get paletteMoveLater => 'Nach hinten verschieben';
+
+  @override
   String get geoColorHint =>
-      'Farbe gedrückt halten, um sie anzuheften oder zu ändern. Oft genutzte Farben ersetzen ungenutzte.';
+      'Halte eine Farbe der Werkzeugleiste gedrückt, um sie zu ändern. Halte eine andere Farbe gedrückt, um sie anzuheften, zu ändern oder zu verschieben.';
 
   @override
   String get geoPinnedTools => 'In der Geometrieleiste';

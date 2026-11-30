@@ -9,6 +9,7 @@ import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../widgets/controller_selector.dart';
+import '../widgets/custom_color_dialog.dart';
 import 'anchored_popover.dart';
 import 'geometry_popover.dart';
 import 'tool_popovers.dart';
@@ -151,7 +152,7 @@ class EditorToolbar extends StatelessWidget {
       // Saved colours and thicknesses for the pen in hand: one touch to use, a second touch on
       // the one in use to change what is saved there.
       const _Divider(),
-      for (var i = 0; i < presets.colorPresets.length; i++)
+      for (var i = 0; i < kToolbarColors.length; i++)
         _ColorPreset(index: i, canvas: canvas, presets: presets),
       const SizedBox(width: Spacing.xs),
       for (var i = 0; i < presets.thicknessPresets.length; i++)
@@ -516,55 +517,57 @@ class _ColorPreset extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Color(presets.colorPresets[index]);
+    final color = Color(canvas.palette[index]);
     final inUse = presets.isColorInUse(index, canvas) && !canvas.geometryToolsActive;
     final hex = color.toARGB32().toRadixString(16).substring(2).toUpperCase();
-    return Builder(
-      builder: (anchor) => Semantics(
-        button: true,
-        selected: inUse,
-        label: context.l10n.colorSemantics(hex),
-        excludeSemantics: true,
-        child: Tooltip(
-          message: '#$hex',
-          child: InkResponse(
-            radius: 22,
-            onTap: () {
-              if (inUse) {
-                showAnchoredPopover<void>(
-                  context: context,
-                  anchorContext: anchor,
-                  builder: (_) => ColorGrid(
-                    canvas: canvas,
-                    presets: presets,
-                    onPick: (c) => presets.setColorPreset(index, c, canvas),
+    Future<void> edit() async {
+      final picked = await pickCustomColor(context, color);
+      if (picked != null && context.mounted) presets.setColorPreset(index, picked, canvas);
+    }
+
+    void select() {
+      if (inUse) {
+        edit();
+      } else {
+        presets.applyColor(index, canvas);
+      }
+    }
+
+    return Semantics(
+      button: true,
+      selected: inUse,
+      label: context.l10n.colorSemantics(hex),
+      onTap: select,
+      onLongPress: edit,
+      onLongPressHint: context.l10n.geoColorChange,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: '#$hex · ${context.l10n.geoColorChange}',
+        triggerMode: TooltipTriggerMode.manual,
+        child: InkResponse(
+          radius: 22,
+          onTap: select,
+          onLongPress: edit,
+          child: SizedBox(
+            width: 36,
+            height: Sizes.minTouch,
+            child: Center(
+              child: AnimatedContainer(
+                duration: Motion.fast,
+                width: inUse ? 28 : 24,
+                height: inUse ? 28 : 24,
+                padding: EdgeInsets.all(inUse ? 3 : 0),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: inUse ? context.colors.primary : context.colors.outlineVariant,
+                    width: inUse ? 2 : 1,
                   ),
-                );
-              } else {
-                presets.applyColor(index, canvas);
-              }
-            },
-            child: SizedBox(
-              width: 36,
-              height: Sizes.minTouch,
-              child: Center(
-                child: AnimatedContainer(
-                  duration: Motion.fast,
-                  width: inUse ? 28 : 24,
-                  height: inUse ? 28 : 24,
-                  padding: EdgeInsets.all(inUse ? 3 : 0),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: inUse ? context.colors.primary : context.colors.outlineVariant,
-                      width: inUse ? 2 : 1,
-                    ),
-                  ),
-                  // The ink as the page shows it (light on a dark page).
-                  child: DarkPageFilter(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                    ),
+                ),
+                // The ink as the page shows it (light on a dark page).
+                child: DarkPageFilter(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                   ),
                 ),
               ),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:material_ui/material_ui.dart';
 
-import '../../constants.dart';
+import '../editor/palette_grid.dart';
 import '../../logic/canvas_controller.dart';
 import '../../models/text_item.dart';
 import '../../models/text_layout.dart';
@@ -537,12 +537,16 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
           ),
         ),
       _Panel.font => _fontList(item),
-      _Panel.color => _swatches(
-          colors: kDefaultPalette,
-          onPick: (c) => _format(
-              (r) => r.copyStyle(color: c.toARGB32()),
-              (t) => t.copyWith(colorValue: c.toARGB32())),
-          onClear: null,
+      _Panel.color => SingleChildScrollView(
+          child: PaletteGrid(
+            canvas: _c,
+            selected: runAt(_tc.runs, _range.$1).color ?? item.colorValue,
+            onPick: (c) {
+              _format((r) => r.copyStyle(color: c.toARGB32()),
+                  (t) => t.copyWith(colorValue: c.toARGB32()));
+              setState(() => _panel = _Panel.none);
+            },
+          ),
         ),
       _Panel.highlight => _swatches(
           colors: _kHighlights,

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inklus/constants.dart';
 import 'package:inklus/logic/canvas_controller.dart';
 import 'package:inklus/logic/pen_presets.dart';
 import 'package:inklus/models/stroke.dart';
@@ -49,31 +50,31 @@ void main() {
     presets.activate(PenPresetsController.penSlot, canvas);
     expect(presets.isColorInUse(0, canvas), isTrue);
     presets.applyColor(2, canvas);
-    expect(canvas.color.toARGB32(), PenPresetsController.defaultColors[2]);
+    expect(canvas.color.toARGB32(), kToolbarColors[2]);
     expect(presets.isColorInUse(2, canvas), isTrue);
     expect(presets.isColorInUse(0, canvas), isFalse);
-    expect(presets.presetAt(PenPresetsController.penSlot).colorValue, PenPresetsController.defaultColors[2],
+    expect(presets.presetAt(PenPresetsController.penSlot).colorValue, kToolbarColors[2],
         reason: 'the pen keeps the colour');
 
     canvas.setTool(ToolType.eraser);
     expect(presets.isColorInUse(2, canvas), isFalse, reason: 'nothing is in use while erasing');
     presets.applyColor(1, canvas);
     expect(canvas.tool, ToolType.pen);
-    expect(canvas.color.toARGB32(), PenPresetsController.defaultColors[1]);
+    expect(canvas.color.toARGB32(), kToolbarColors[1]);
 
     // The highlighter takes saved colours too, without changing the pen's.
     presets.activate(PenPresetsController.highlighterSlot, canvas);
     presets.applyColor(3, canvas);
     expect(canvas.tool, ToolType.highlighter);
-    expect(presets.highlighter.colorValue, PenPresetsController.defaultColors[3]);
-    expect(presets.presetAt(PenPresetsController.penSlot).colorValue, PenPresetsController.defaultColors[1]);
+    expect(presets.highlighter.colorValue, kToolbarColors[3]);
+    expect(presets.presetAt(PenPresetsController.penSlot).colorValue, kToolbarColors[1]);
   });
 
   test('touching the colour in use again saves a new colour in its place', () {
     presets.activate(PenPresetsController.penSlot, canvas);
     presets.setColorPreset(0, const Color(0xFF123456), canvas);
-    expect(presets.colorPresets.first, 0xFF123456);
-    expect(presets.colorPresets.sublist(1), PenPresetsController.defaultColors.sublist(1));
+    expect(canvas.palette.first, 0xFF123456);
+    expect(canvas.palette.sublist(1, kToolbarColors.length), kToolbarColors.sublist(1));
     expect(canvas.color, const Color(0xFF123456));
     expect(presets.isColorInUse(0, canvas), isTrue);
   });

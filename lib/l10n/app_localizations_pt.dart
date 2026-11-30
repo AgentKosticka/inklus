@@ -56,8 +56,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get geoColorChange => 'Alterar cor';
 
   @override
+  String get paletteToolbarColors => 'Cores da barra';
+
+  @override
+  String get paletteMoveEarlier => 'Mover para antes';
+
+  @override
+  String get paletteMoveLater => 'Mover para depois';
+
+  @override
   String get geoColorHint =>
-      'Mantenha pressionada uma cor para fixá-la ou alterá-la. As cores que você mais usa substituem as que não usa.';
+      'Mantenha pressionada uma cor da barra para editá-la. Faça o mesmo com outra cor para fixá-la, editá-la ou movê-la.';
 
   @override
   String get geoPinnedTools => 'Na barra de geometria';

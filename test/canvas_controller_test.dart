@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -214,7 +215,7 @@ void main() {
   test('the geometry palette learns the colours in use and keeps what is pinned or edited', () {
     const custom = 0xFF00AA77;
     final start = c.palette;
-    final first = start.first, second = start[1];
+    final first = start[5], second = start[6];
     expect(start, isNot(contains(custom)));
     void addPoint(int color) => c.setGeometry([
       ...c.page.geometry,
@@ -231,11 +232,50 @@ void main() {
     expect(c.palette, contains(second), reason: 'the colour in hand stays');
     // Editing a swatch replaces exactly that colour and keeps its pin.
     c.replacePaletteColor(first, 0xFF101010);
-    expect(c.palette.first, 0xFF101010);
+    expect(c.palette[5], 0xFF101010);
+    expect(c.palette.take(5), kToolbarColors);
     expect(c.isPaletteColorPinned(0xFF101010), isTrue);
     expect(c.isPaletteColorPinned(first), isFalse);
     c.replacePaletteColor(second, 0xFF202020);
     expect(c.geoStyle.color, 0xFF202020, reason: 'the colour in hand follows its swatch');
+  });
+
+  test('existing toolbar colours, palette order and user pins migrate together', () async {
+    const toolbar = [0xFFA00001, 0xFFA00002, 0xFFA00003, 0xFFA00004, 0xFFA00005];
+    const extras = [0xFF111111, 0xFF222222, 0xFF333333];
+    c.dispose();
+    SharedPreferences.setMockInitialValues({
+      'pen_presets_v1': jsonEncode({'colors': toolbar}),
+      'editor_prefs_v1': jsonEncode({
+        'palette': [extras[0], toolbar[1], ...extras.skip(1)],
+        'geoPinnedColors': [extras[0], toolbar[1]],
+      }),
+    });
+    c = CanvasController(StorageService(baseDir: tmp));
+    await Future<void>.delayed(Duration.zero);
+    expect(c.palette, [...toolbar, ...extras]);
+    for (final color in toolbar) {
+      c.togglePaletteColorPinned(color);
+      c.movePaletteColor(color, 6);
+      expect(c.isPaletteColorPinned(color), isTrue);
+    }
+    c.movePaletteColor(extras.first, 4);
+    expect(c.palette, [...toolbar, ...extras]);
+    c.movePaletteColor(extras.first, 7);
+    expect(c.isPaletteColorPinned(extras.first), isTrue);
+    c.replacePaletteColor(toolbar.first, extras.first);
+    expect(c.palette, [extras.first, ...toolbar.skip(1), ...extras.skip(1), toolbar.first]);
+    expect(c.isPaletteColorPinned(toolbar.first), isTrue);
+    c.togglePaletteColorPinned(toolbar.first);
+    expect(c.isPaletteColorPinned(toolbar.first), isFalse);
+    await Future<void>.delayed(Duration.zero);
+    final next = CanvasController(StorageService(baseDir: tmp));
+    await Future<void>.delayed(Duration.zero);
+    expect(next.palette, c.palette);
+    expect(next.isPaletteColorPinned(toolbar.first), isFalse);
+    expect(next.isPaletteColorPinned(extras.first), isTrue);
+    next.dispose();
+    SharedPreferences.setMockInitialValues({});
   });
 
   test('tool choices are remembered by the next notebook and the next launch', () async {
@@ -252,7 +292,7 @@ void main() {
     c.setGeoSides(7);
     c.setGeoKeepTool(true);
     c.setGeoTool(GeoTool.circle);
-    c.togglePaletteColorPinned(c.palette[2]);
+    c.togglePaletteColorPinned(c.palette[6]);
     c.replacePaletteColor(c.palette[3], 0xFF0A0B0C);
     final palette = c.palette;
     await Future<void>.delayed(const Duration(milliseconds: 60));
@@ -269,7 +309,7 @@ void main() {
     expect(next.lastGeoTool, GeoTool.circle);
     expect(next.palette, palette);
     expect(next.palette, contains(0xFF0A0B0C));
-    expect(next.isPaletteColorPinned(palette[2]), isTrue);
+    expect(next.isPaletteColorPinned(palette[6]), isTrue);
     expect(next.geoTool, isNull, reason: 'a notebook opens ready to write');
     next.dispose();
     SharedPreferences.setMockInitialValues({});
