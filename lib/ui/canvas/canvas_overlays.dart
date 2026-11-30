@@ -211,8 +211,9 @@ void drawMagnifier(
   Canvas canvas,
   CanvasController controller,
   Size size,
-  Map<String, ui.Image> imageCache,
-) {
+  Map<String, ui.Image> imageCache, {
+  bool darkPage = false,
+}) {
   final worldPos = controller.magnifierPosition;
   // Retirement relative to today's light (earlier was complete: with high zoom the "magnifying"
   // could even show the smallest content).
@@ -261,6 +262,7 @@ void drawMagnifier(
     sheetSize: controller.sheetSize,
     imageCache: imageCache,
     viewScale: zoom,
+    darkPage: darkPage,
   );
   // The currently currently undergoing phase also appears to be enlarged.
   final active = controller.activeStroke;

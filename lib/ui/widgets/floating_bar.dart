@@ -15,14 +15,36 @@ class FloatingBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: context.inklus.toolbar,
+    color: context.inklus.floating,
     elevation: Elevations.floating,
     shadowColor: context.inklus.shadow,
     clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: Radii.xlAll,
-      side: BorderSide(color: context.inklus.toolbarBorder),
-    ),
+    shape: context.surfaceShape(),
     child: Padding(padding: padding, child: child),
+  );
+}
+
+/// One action of a [FloatingBar]: an icon that says what it does when held or hovered.
+class FloatingBarAction extends StatelessWidget {
+  const FloatingBarAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+    this.iconSize = 22,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final Color? color;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: label,
+    onPressed: onTap,
+    icon: Icon(icon, size: iconSize, color: color ?? context.colors.onSurfaceVariant),
   );
 }

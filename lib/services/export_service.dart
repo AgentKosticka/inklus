@@ -29,11 +29,16 @@ class ExportOptions {
   /// If true, just draw the strokes (with no template or images).
   final bool strokesOnly;
 
+  /// For previews shown through the dark page filter (thumbnails, flashcards): pictures are
+  /// rendered so that the filter gives them their own colours. Never set for a real export.
+  final bool darkPage;
+
   const ExportOptions({
     this.maxDimension = 2048,
     this.region,
     this.transparentBackground = false,
     this.strokesOnly = false,
+    this.darkPage = false,
   });
 
   /// The default option (1: 1, complete, all visible).
@@ -47,6 +52,7 @@ class ExportOptions {
     Rect? region,
     bool? transparentBackground,
     bool? strokesOnly,
+    bool? darkPage,
   }) =>
       ExportOptions(
         maxDimension: maxDimension ?? this.maxDimension,
@@ -54,6 +60,7 @@ class ExportOptions {
         transparentBackground:
             transparentBackground ?? this.transparentBackground,
         strokesOnly: strokesOnly ?? this.strokesOnly,
+        darkPage: darkPage ?? this.darkPage,
       );
 }
 
@@ -110,6 +117,7 @@ class ExportService {
       omitTemplate: options.transparentBackground || options.strokesOnly,
       omitImages: options.strokesOnly,
       viewScale: factor,
+      darkPage: options.darkPage,
     );
     final picture = recorder.endRecording();
 

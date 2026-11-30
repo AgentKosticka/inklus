@@ -78,24 +78,28 @@ class _PagesPanelState extends State<PagesPanel> {
     });
   }
 
-  Future<Uint8List> _render(Page page) async {
-    for (final item in page.images) {
-      await widget.imageService.ensureCached(item.localPath);
-    }
-    final tpl = page.template.imagePath;
-    if (tpl != null) await widget.imageService.ensureCached(tpl);
+  Future<Uint8List> _render(Page page, bool darkPage) async {
+    await widget.imageService.ensurePageCached(page, darkPage: darkPage);
     return ExportService.renderPagePng(
       page,
       sheetSize: page.template.sheetSize,
       imageCache: widget.imageService.cache,
-      options: const ExportOptions(maxDimension: 320),
+      options: ExportOptions(maxDimension: 320, darkPage: darkPage),
     );
   }
 
+  /// Whether the kept thumbnails were rendered for a dark page.
+  bool _thumbsDark = false;
+
   Future<Uint8List> _thumbFor(Page page) {
+    final dark = DarkPage.of(context);
+    if (dark != _thumbsDark) {
+      _thumbsDark = dark;
+      _thumbs.clear();
+    }
     final cached = _thumbs[page.id];
     if (cached != null) return cached.png;
-    final png = _render(page);
+    final png = _render(page, dark);
     _thumbs[page.id] = (version: _c.contentVersion, png: png);
     return png;
   }

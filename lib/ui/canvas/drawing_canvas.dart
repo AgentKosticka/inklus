@@ -63,6 +63,9 @@ class CanvasPainter extends CustomPainter {
   final Offset translate;
   final bool isDark;
 
+  /// The layer is shown through the dark page filter (see `paintWorld(darkPage:)`).
+  final bool darkPage;
+
   /// There's a move / zoom gesture currently under way.
   final bool viewGesture;
 
@@ -87,6 +90,7 @@ class CanvasPainter extends CustomPainter {
     required this.scale,
     required this.translate,
     this.isDark = false,
+    this.darkPage = false,
     this.viewGesture = false,
     this.snapshot,
     this.devicePixelRatio = 1,
@@ -108,7 +112,7 @@ class CanvasPainter extends CustomPainter {
       return;
     }
 
-    final key = Object.hash(page, contentVersion, imageCacheVersion, isDark,
+    final key = Object.hash(page, contentVersion, imageCacheVersion, isDark, darkPage,
         sheetSize, size, devicePixelRatio, Object.hashAll(neighbors.map((n) => n.page)));
     final drift = snap.image == null ? 1.0 : scale / snap.scale;
     if (snap.image == null ||
@@ -190,6 +194,7 @@ class CanvasPainter extends CustomPainter {
         sheetSize: nSize,
         imageCache: imageCache,
         isDark: isDark,
+        darkPage: darkPage,
         viewScale: scale,
         paintDesk: desk,
       );
@@ -203,6 +208,7 @@ class CanvasPainter extends CustomPainter {
       sheetSize: sheetSize,
       imageCache: imageCache,
       isDark: isDark,
+      darkPage: darkPage,
       viewScale: scale,
       paintDesk: desk,
       replayUntil: replayUntil,
@@ -235,6 +241,7 @@ class CanvasPainter extends CustomPainter {
       oldDelegate.imageCache != imageCache ||
       oldDelegate.imageCacheVersion != imageCacheVersion ||
       oldDelegate.isDark != isDark ||
+      oldDelegate.darkPage != darkPage ||
       oldDelegate.viewGesture != viewGesture ||
       oldDelegate.devicePixelRatio != devicePixelRatio ||
       !listEquals(oldDelegate.neighbors.map((n) => n.page).toList(),
@@ -282,8 +289,9 @@ class ViewSnapshot {
 class ActiveLayerPainter extends CustomPainter {
   final CanvasController controller;
   final Map<String, ui.Image> imageCache;
+  final bool darkPage;
 
-  ActiveLayerPainter({required this.controller, required this.imageCache});
+  ActiveLayerPainter({required this.controller, required this.imageCache, this.darkPage = false});
 
   static void _drawDashes(Canvas canvas, Path path, Paint paint, double dash, double gap) {
     final dashes = Path();
@@ -411,58 +419,33 @@ class ActiveLayerPainter extends CustomPainter {
 
     // Image selection (Redimensioner and Rotation).
     final selectedId = controller.selectedImageId;
-    if (selectedId != null) {
+    // While it is being cropped the crop overlay draws its own frame.
+    if (selectedId != null && controller.croppingImageId == null) {
       for (final item in controller.page.images) {
         if (item.id != selectedId) continue;
-        final rect = item.rect;
-        canvas.drawRect(
-          rect,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.5 / scale
-            ..color = kAccentColor,
-        );
-        // Redimensioning Asa (lower right corner).
-        final handle = rect.bottomRight;
+        // The frame and its handles turn with the picture, from the same geometry the touch
+        // test uses.
+        final c = item.corners;
+        final frame = Path()..addPolygon(c, true);
+        final line = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 2.5 / scale
+          ..color = kAccentColor;
+        canvas.drawPath(frame, line);
+        if (item.locked) break;
         final r = 11 / scale;
-        canvas.drawCircle(
-          handle,
-          r,
-          Paint()..color = kAccentColor,
-        );
-        canvas.drawCircle(
-          handle,
-          r,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2 / scale
-            ..color = Colors.white,
-        );
-        // Rotation assault (line up from the upper centre).
-        final rotHandle = Offset(
-          rect.center.dx,
-          rect.top - r * 3,
-        );
-        canvas.drawLine(
-          rect.topCenter,
-          rotHandle,
-          Paint()
-            ..color = kAccentColor
-            ..strokeWidth = 2 / scale,
-        );
-        canvas.drawCircle(
-          rotHandle,
-          r,
-          Paint()..color = kAccentColor,
-        );
-        canvas.drawCircle(
-          rotHandle,
-          r,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2 / scale
-            ..color = Colors.white,
-        );
+        final fill = Paint()..color = kAccentColor;
+        final ring = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 / scale
+          ..color = Colors.white;
+        final rotHandle = item.rotateHandle(r * 3);
+        canvas.drawLine(item.topCenter, rotHandle, line..strokeWidth = 2 / scale);
+        for (final handle in [item.resizeHandle, rotHandle]) {
+          canvas.drawCircle(handle, r, fill);
+          canvas.drawCircle(handle, r, ring);
+        }
         break;
       }
     }
@@ -494,7 +477,7 @@ class ActiveLayerPainter extends CustomPainter {
     // ---- Lupa (drawn from screen space with its own save / restore) ----
     if (controller.magnifierEnabled && controller.isDrawing) {
       canvas.save();
-      drawMagnifier(canvas, controller, size, imageCache);
+      drawMagnifier(canvas, controller, size, imageCache, darkPage: darkPage);
       canvas.restore();
     }
 
@@ -751,6 +734,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                             translate: widget.controller.translate,
                             // The dark page inverts everything it paints, so it starts from the light desk.
                             isDark: !widget.nightMode && Theme.of(context).brightness == Brightness.dark,
+                            darkPage: widget.nightMode,
                           ),
                         );
                       },
@@ -764,6 +748,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                       painter: ActiveLayerPainter(
                         controller: widget.controller,
                         imageCache: widget.imageService.cache,
+                        darkPage: widget.nightMode,
                       ),
                     ),
                   )),
@@ -793,12 +778,23 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   void _ensureImagesDecoded() {
     final c = widget.controller;
     for (final page in [c.page, for (final n in c.stackedNeighbors) n.page]) {
-      for (final path in [
-        for (final item in page.images) item.localPath,
-        ?page.template.imagePath,
-      ]) {
-        if (widget.imageService.cache.containsKey(path)) continue;
-        widget.imageService.ensureCached(path).then((_) {
+      // On the exact dark page each picture is painted from a copy that the page turns back,
+      // and the picture itself need not stay decoded beside it.
+      final darkCopies = widget.nightMode && DarkPage.exact;
+      final cache = widget.imageService.cache;
+      for (final item in page.images) {
+        final path = item.localPath;
+        if (cache.containsKey(darkCopies ? darkImageKey(path) : path)) continue;
+        (darkCopies
+                ? widget.imageService.ensureDarkCached(path)
+                : widget.imageService.ensureCached(path))
+            .then((_) {
+          if (mounted) setState(() {});
+        });
+      }
+      final template = page.template.imagePath;
+      if (template != null && !cache.containsKey(template)) {
+        widget.imageService.ensureCached(template).then((_) {
           if (mounted) setState(() {});
         });
       }
@@ -918,6 +914,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     }
     if (c.tool == ToolType.select) {
       _handleSelectDown(event.localPosition, world, event.pointer);
+    } else if (_beginImageGesture(world, event.pointer, pick: false)) {
+      // A finger handles what it picked (the pen keeps writing): the picture or its handles.
     } else if (c.fingerDrawingEnabled || c.tool == ToolType.text) {
       // (text tool answers to finger if "only pencil")
       _drawingPointer = event.pointer;
@@ -945,6 +943,21 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     _rejectedPointers.addAll(_touchPointers);
     _touchPointers.clear();
     _twoFingerStartTime = null;
+  }
+
+  /// A finger tap at [world] with a drawing tool in hand: picks the picture under it, or lets go
+  /// of the picked one when it lands elsewhere. False when the tap has nothing to do with pictures.
+  bool _tapPicksPicture(Offset world) {
+    final c = widget.controller;
+    if (c.tool == ToolType.select || c.tool == ToolType.text || _selectGestureActive) return false;
+    final hit = c.imageAt(world);
+    if (hit == null) {
+      if (c.selectedImageId == null) return false;
+      c.selectImage(null);
+      return true;
+    }
+    c.selectImage(hit.id);
+    return true;
   }
 
   bool get _selectGestureActive =>
@@ -990,17 +1003,26 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     }
     final wasTouch = _touchPointers.remove(event.pointer);
 
-    // Touch a short finger that only sails: cover / cover a tape.
+    // A short finger tap is an interaction, not ink: a tape, a link, or a picture to pick.
     final tap = _tapStart;
     if (wasTouch && tap != null && tap.pointer == event.pointer) {
       _tapStart = null;
       final c = widget.controller;
       if (_touchPointers.isEmpty &&
-          !c.fingerDrawingEnabled &&
           (event.localPosition - tap.pos).distance < 12 &&
           DateTime.now().difference(tap.at) < const Duration(milliseconds: 300)) {
         final w = c.viewportToWorld(event.localPosition, _viewport);
-        if (!(c.onCanvasTap?.call(w) ?? false) && !c.toggleTapeAt(w)) c.followLinkAt(w);
+        var handled = !c.fingerDrawingEnabled &&
+            ((c.onCanvasTap?.call(w) ?? false) || c.toggleTapeAt(w) || c.followLinkAt(w));
+        if (!handled && _tapPicksPicture(w)) {
+          // The dot a drawing finger left under the tap is not wanted.
+          if (event.pointer == _drawingPointer) {
+            c.cancelStroke();
+            _drawingPointer = null;
+          }
+          handled = true;
+        }
+        if (handled && event.pointer != _drawingPointer) return;
       }
     }
 
@@ -1075,7 +1097,13 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       widget.controller.tool != ToolType.select;
 
   bool get _gestureBlocked =>
-      _palm.stylusDown || _rejectedPointers.isNotEmpty || _rulerPointers.isNotEmpty;
+      _palm.stylusDown ||
+      _rejectedPointers.isNotEmpty ||
+      _rulerPointers.isNotEmpty ||
+      // A finger that holds a picture moves the picture, not the page.
+      _movingImage ||
+      _resizingImage ||
+      _rotatingImage;
 
   // ------------------------------------------------------------------------------------- Rule:
   // drag (1 finger) and rotate (2 finger)
@@ -1218,57 +1246,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       controller.clearLassoSelection();
     }
 
-    // 1) Do you play the rotating handle of the select image?
-    if (selectedId != null) {
-      ImageItem? selected;
-      for (final i in controller.page.images) {
-        if (i.id == selectedId) {
-          selected = i;
-          break;
-        }
-      }
-      if (selected != null) {
-        final rotHandle = Offset(
-          selected.rect.center.dx,
-          selected.rect.top - handleWorld * 1.5,
-        );
-        if ((world - rotHandle).distance <= handleWorld) {
-          _rotatingImage = true;
-          _imageGestureOriginal = selected;
-          _imageGestureStartWorld = world;
-          _imageGestureStartRect = selected.rect;
-          _imageGestureStartRotation = selected.rotation;
-          return;
-        }
-        // Do you play the redimensioning handle?
-        if ((world - selected.rect.bottomRight).distance <= handleWorld) {
-          _resizingImage = true;
-          _imageGestureOriginal = selected;
-          _imageGestureStartWorld = world;
-          _imageGestureStartRect = selected.rect;
-          _imageGestureStartRotation = selected.rotation;
-          return;
-        }
-      }
-    }
-
-    // 2) Do you play an image? (top wins)
-    ImageItem? hit;
-    for (final item in controller.page.images.reversed) {
-      if (item.contains(world)) {
-        hit = item;
-        break;
-      }
-    }
-    if (hit != null) {
-      controller.selectImage(hit.id);
-      _movingImage = true;
-      _imageGestureOriginal = hit;
-      _imageGestureStartWorld = world;
-      _imageGestureStartRect = hit.rect;
-      _imageGestureStartRotation = hit.rotation;
-      return;
-    }
+    // 1) A handle of the picked picture, or 2) a picture (the topmost wins).
+    if (_beginImageGesture(world, pointer, pick: true)) return;
 
     // 3) A point of a construction, a stroke, or any other construction object: select it and
     //    let it be moved.
@@ -1281,9 +1260,59 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       return;
     }
 
-    // 4) Nothing was touched: to deselect everything.
+    // 4) A locked picture, once nothing drawn over it was under the press: picked so that its
+    //    menu can unlock it, and left where it is.
+    final locked = controller.imageAt(world);
+    if (locked != null) {
+      controller.clearLassoSelection();
+      controller.selectImage(locked.id);
+      return;
+    }
+
+    // 5) Nothing was touched: to deselect everything.
     controller.selectImage(null);
     controller.clearLassoSelection();
+  }
+
+  /// Starts turning, resizing or moving a picture from a press at [world], and says whether the
+  /// press was taken. The handles of the picked picture come first, then the picture itself. With
+  /// [pick], a press on any other picture picks it; without, only the picked one answers (a finger
+  /// while a drawing tool is in hand).
+  bool _beginImageGesture(Offset world, int pointer, {required bool pick}) {
+    final controller = widget.controller;
+    final handleWorld = 30 / controller.scale;
+    void begin(ImageItem item, Offset startWorld) {
+      _drawingPointer = pointer;
+      _imageGestureOriginal = item;
+      _imageGestureStartWorld = startWorld;
+      _imageGestureStartRect = item.rect;
+      _imageGestureStartRotation = item.rotation;
+    }
+
+    final selected = controller.selectedImage;
+    if (selected != null && !selected.locked) {
+      // Same stem as the painter: three handle radii (11 px) above the top edge.
+      if ((world - selected.rotateHandle(33 / controller.scale)).distance <= handleWorld) {
+        _rotatingImage = true;
+        begin(selected, world);
+        return true;
+      }
+      if ((world - selected.resizeHandle).distance <= handleWorld) {
+        _resizingImage = true;
+        // Keeps the handle under the pointer where it was grabbed.
+        begin(selected, world - selected.resizeHandle);
+        return true;
+      }
+    }
+    final hit = controller.imageAt(world);
+    if (hit == null || (!pick && hit.id != selected?.id)) return false;
+    // A locked picture stays where it is, and what is drawn over it can still be reached: the
+    // press goes on to ink, geometry, panning or drawing.
+    if (hit.locked) return false;
+    controller.selectImage(hit.id);
+    _movingImage = true;
+    begin(hit, world);
+    return true;
   }
 
   void _handleSelectMove(Offset local) {
@@ -1341,16 +1370,24 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         ),
       );
     } else if (_resizingImage) {
-      // Retiered with the ratio dimension.
-      final deltaW = (world.dx - _imageGestureStartWorld.dx);
-      final newWidth = max(40.0, _imageGestureStartRect.width + deltaW);
-      final aspect =
-          _imageGestureStartRect.width / _imageGestureStartRect.height;
+      // The corner opposite the handle stays put and the handle follows the pointer along the
+      // picture's own diagonal, whichever way the picture is turned.
+      final anchor = original.corners[0];
+      final toPointer = original.toLocal(world - _imageGestureStartWorld) -
+          original.toLocal(anchor);
+      final diagonal = Offset(original.width, original.height);
+      final factor = max(
+        40.0 / original.width,
+        (toPointer.dx * diagonal.dx + toPointer.dy * diagonal.dy) / diagonal.distanceSquared,
+      );
+      final resized = original.copyWith(
+        width: original.width * factor,
+        height: original.height * factor,
+      );
+      // Moving the centre keeps the anchored corner where it was.
+      final shift = anchor - resized.corners[0];
       widget.controller.updateImageLive(
-        original.copyWith(
-          width: newWidth,
-          height: newWidth / aspect,
-        ),
+        resized.copyWith(x: resized.x + shift.dx, y: resized.y + shift.dy),
       );
     } else if (_movingImage) {
       final delta = world - _imageGestureStartWorld;
@@ -1361,7 +1398,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       // Snapping: Returns guides if you are close.
       final snap = SnapGuides.compute(
         candidateCenter: candidateCenter,
-        candidateBounds: original.rect,
+        candidateBounds: original.bounds,
         strokes: widget.controller.page.strokes,
         images: widget.controller.page.images,
         sheetSize: widget.controller.page.template.isFinite
@@ -1400,12 +1437,20 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         break;
       }
     }
-    if (current != null && moved) {
-      widget.controller.commitImageChange(original, current);
-    }
+    final changed = current != null &&
+        (current.x != original.x ||
+            current.y != original.y ||
+            current.width != original.width ||
+            current.rotation != original.rotation);
+    // A press that moved nothing (a tap on the picture) leaves no undo step.
+    if (moved && changed) widget.controller.commitImageChange(original, current);
   }
 
   void _cancelImageGesture() {
+    // Back to where it was before the gesture.
+    final original = _imageGestureOriginal;
+    if (original != null) widget.controller.updateImageLive(original);
+    widget.controller.clearSnapGuides();
     _movingImage = false;
     _resizingImage = false;
     _rotatingImage = false;

@@ -1401,6 +1401,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get edDeleteImage => 'Supprimer l’image';
 
   @override
+  String get imgCrop => 'Rogner';
+
+  @override
+  String get imgLock => 'Verrouiller en place';
+
+  @override
+  String get imgUnlock => 'Déverrouiller';
+
+  @override
+  String get imgCropDone => 'Terminé';
+
+  @override
+  String get imgCropReset => 'Afficher l\'image entière';
+
+  @override
   String get edExitPresent => 'Quitter la présentation';
 
   @override

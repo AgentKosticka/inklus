@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/id.dart';
 import '../models/page.dart';
+import '../ui/theme/dark_page.dart';
 import 'app_paths.dart';
 import 'low_power_mode.dart';
 
@@ -104,6 +105,66 @@ class ImageService {
   /// Decoding routes (prevents decoding the same image twice as several calls come before the
   /// first).
   final Map<String, Future<void>> _pending = {};
+
+  /// Makes sure the copy of [path] that a dark page shows in its own colours is cached (see
+  /// [darkImageKey]). Only the exact dark page needs one; the fallback undoes itself with a colour
+  /// filter while painting. If the copy cannot be made, the picture itself stands in for it: shown
+  /// with its lightness turned round, which is better than not shown.
+  Future<void> ensureDarkCached(String path) async {
+    if (!DarkPage.exact) return ensureCached(path);
+    final key = darkImageKey(path);
+    if (cache.containsKey(key)) return;
+    await _pending.putIfAbsent(key, () async {
+      try {
+        await ensureCached(path);
+        final source = cache[path];
+        if (source == null) return;
+        try {
+          cache[key] = await darkCopy(source).timeout(const Duration(seconds: 8));
+        } catch (e) {
+          debugPrint('ImageService.ensureDarkCached: $e');
+          cache[key] = source;
+        }
+      } finally {
+        unawaited(_pending.remove(key));
+      }
+    });
+  }
+
+  /// [source] with the lightness of every pixel turned round (see [darkInkPixels]).
+  @visibleForTesting
+  static Future<ui.Image> darkCopy(ui.Image source) async {
+    final data = await source.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (data == null) throw StateError('no pixels');
+    final width = source.width, height = source.height;
+    final pixels = await compute(darkInkPixels, data.buffer.asUint8List());
+    final buffer = await ui.ImmutableBuffer.fromUint8List(pixels);
+    final descriptor = ui.ImageDescriptor.raw(
+      buffer,
+      width: width,
+      height: height,
+      rowBytes: width * 4,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    );
+    final codec = await descriptor.instantiateCodec();
+    try {
+      return (await codec.getNextFrame()).image;
+    } finally {
+      codec.dispose();
+      descriptor.dispose();
+      buffer.dispose();
+    }
+  }
+
+  /// Decodes everything [page] needs to be painted; with [darkPage], also the copies of its
+  /// pictures that a dark page shows in their own colours.
+  Future<void> ensurePageCached(Page page, {bool darkPage = false}) async {
+    for (final item in page.images) {
+      await (darkPage ? ensureDarkCached(item.localPath) : ensureCached(item.localPath));
+    }
+    final template = page.template.imagePath;
+    if (template != null) await ensureCached(template);
+  }
 
   /// Assure that the image of [path] It's decoded and cache.
   Future<void> ensureCached(String path) {

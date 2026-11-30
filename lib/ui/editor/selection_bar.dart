@@ -72,7 +72,7 @@ class SelectionBar extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: pasteOnly
                           ? [
-                              _Action(
+                              FloatingBarAction(
                                 icon: Icons.content_paste,
                                 label: context.l10n.selPaste,
                                 onTap: canvas.pasteStrokes,
@@ -110,13 +110,13 @@ class SelectionBar extends StatelessWidget {
           ],
         )
       else
-        _Action(
+        FloatingBarAction(
           icon: duplicate ? Icons.copy_all_outlined : Icons.copy,
           label: duplicate ? context.l10n.libDuplicate : context.l10n.selCopy,
           onTap: () => _copy(context, duplicate, false),
         ),
     if (canvas.hasSelectedGeometry)
-      _Action(
+      FloatingBarAction(
         icon: canvas.selectedGeometryLock == null ? Icons.lock_outline : Icons.lock_open,
         label: canvas.selectedGeometryLock == null ? context.l10n.geoLockShape : context.l10n.geoUnlockShape,
         onTap: canvas.toggleGeometryLock,
@@ -124,7 +124,7 @@ class SelectionBar extends StatelessWidget {
     if (canvas.hasSelectedGeometry)
       // One colour and pattern for every selected object, chosen under the button.
       Builder(
-        builder: (anchor) => _Action(
+        builder: (anchor) => FloatingBarAction(
           icon: Icons.format_paint_outlined,
           label: context.l10n.geoStyle,
           onTap: () => editGeometryStyle(
@@ -137,7 +137,7 @@ class SelectionBar extends StatelessWidget {
       ),
     if (hasStrokes) ...[
       Builder(
-        builder: (anchor) => _Action(
+        builder: (anchor) => FloatingBarAction(
           icon: Icons.palette_outlined,
           label: context.l10n.createColor,
           onTap: () => showAnchoredPopover<void>(
@@ -151,52 +151,52 @@ class SelectionBar extends StatelessWidget {
           ),
         ),
       ),
-      _Action(
+      FloatingBarAction(
         icon: Icons.line_weight,
         label: context.l10n.selThinner,
         onTap: () => canvas.scaleSelectionThickness(0.8),
         iconSize: 16,
       ),
-      _Action(
+      FloatingBarAction(
         icon: Icons.line_weight,
         label: context.l10n.selThicker,
         onTap: () => canvas.scaleSelectionThickness(1.25),
       ),
       if (OcrService.isSupported)
-        _Action(
+        FloatingBarAction(
           icon: Icons.title,
           label: context.l10n.selToText,
           onTap: () => _convertToText(context),
         ),
-      _Action(
+      FloatingBarAction(
         icon: Icons.polyline_outlined,
         label: context.l10n.selToGeometry,
         onTap: () => _convertToGeometry(context),
       ),
     ],
     if (canvas.hasSelectedGeometry)
-      _Action(
+      FloatingBarAction(
         icon: Icons.gesture,
         label: context.l10n.selToInk,
         onTap: canvas.convertSelectedGeometryToInk,
       ),
-    _Action(
+    FloatingBarAction(
       icon: Icons.style_outlined,
       label: canvas.hasPendingFlashcard ? context.l10n.cardSetBack : context.l10n.cardCreate,
       onTap: () => _flashcard(context),
     ),
-    _Action(
+    FloatingBarAction(
       icon: Icons.link,
       label: context.l10n.selLink,
       onTap: () => _link(context),
     ),
-    _Action(
+    FloatingBarAction(
       icon: Icons.delete_outline,
       label: context.l10n.libDelete,
       color: context.inklus.danger,
       onTap: canvas.deleteSelectedStrokes,
     ),
-    _Action(
+    FloatingBarAction(
       icon: Icons.close,
       label: context.l10n.selDeselect,
       onTap: canvas.clearLassoSelection,
@@ -337,27 +337,4 @@ class SelectionBar extends StatelessWidget {
       onMessage(l10n.selRecognizeFailed('$e'));
     }
   }
-}
-
-class _Action extends StatelessWidget {
-  const _Action({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.color,
-    this.iconSize = 22,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final Color? color;
-  final double iconSize;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: label,
-    onPressed: onTap,
-    icon: Icon(icon, size: iconSize, color: color ?? context.colors.onSurfaceVariant),
-  );
 }

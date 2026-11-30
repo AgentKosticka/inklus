@@ -17,8 +17,15 @@ abstract final class Spacing {
   static const double xxxl = 48;
 }
 
-/// Corner radios.
+/// Corner radii. One rule: the bigger the surface, the rounder its corners.
+///
+/// - [xs]: marks inside a control (a layer number, a swatch stripe).
+/// - [sm]: small controls and thumbnails.
+/// - [md]: buttons, fields, list rows, tiles.
+/// - [lg]: cards and menus.
+/// - [xl]: everything that floats or stacks over the page: bars, popovers, dialogs, sheets.
 abstract final class Radii {
+  static const double xs = 4;
   static const double sm = 8;
   static const double md = 12;
   static const double lg = 16;
@@ -27,6 +34,7 @@ abstract final class Radii {
   /// Pig (chips, indicators).
   static const double pill = 999;
 
+  static const BorderRadius xsAll = BorderRadius.all(Radius.circular(xs));
   static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdAll = BorderRadius.all(Radius.circular(md));
   static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
@@ -65,6 +73,10 @@ abstract final class Sizes {
   static const double contentMaxWidth = 1400;
 }
 
+/// How far a surface stands off the page. Each step up casts a deeper shadow and, in the dark
+/// theme, is a lighter surface (`context.inklus.toolbar` / `floating` / `popover` / `modal`); a
+/// surface that takes over the screen also dims what is behind it (`scrimPopover`, `scrimModal`).
+///
 /// The shadows of the board and cover layers come from `context.shadowSoft` /
 /// `context.shadowRaised`.
 abstract final class Elevations {
@@ -79,6 +91,9 @@ abstract final class Elevations {
 
   /// Popovers and menus anchored.
   static const double popover = 8;
+
+  /// Dialogs and sheets: they take over the screen.
+  static const double modal = 12;
 }
 
 /// The cutting points with an adaptable design.

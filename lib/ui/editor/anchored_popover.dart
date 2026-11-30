@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 
 /// Sample [builder] on a floating card ** anchored ** under the widget of [anchorContext] (e.g.
@@ -30,7 +31,8 @@ Future<T?> showAnchoredPopover<T>({
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Colors.transparent,
+    // The page steps back a little while the popover is up, and stays readable.
+    barrierColor: context.inklus.scrimPopover,
     transitionDuration: Motion.normal,
     pageBuilder: (dialogContext, _, _) {
       final screen = MediaQuery.sizeOf(dialogContext);
@@ -39,7 +41,6 @@ Future<T?> showAnchoredPopover<T>({
           .clamp(Spacing.sm, screen.width - w - Spacing.sm);
       // Below the anchor, but never so low that the popover has no room.
       final top = (anchor.bottom + Spacing.sm).clamp(Spacing.sm, screen.height - 220);
-      final scheme = Theme.of(dialogContext).colorScheme;
       return Stack(
         children: [
           Positioned(
@@ -51,10 +52,10 @@ Future<T?> showAnchoredPopover<T>({
                 maxHeight: (screen.height - top - Spacing.lg).clamp(160.0, 720.0),
               ),
               child: Material(
-                color: scheme.surfaceContainerHigh,
+                color: dialogContext.inklus.popover,
                 elevation: Elevations.popover,
-                shadowColor: scheme.shadow.withValues(alpha: 0.35),
-                borderRadius: Radii.xlAll,
+                shadowColor: dialogContext.inklus.shadow,
+                shape: dialogContext.surfaceShape(),
                 clipBehavior: Clip.antiAlias,
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(Spacing.lg),

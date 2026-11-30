@@ -134,7 +134,7 @@ mixin _CanvasSelection on _CanvasCore {
       }
     }
     for (final i in selectedImages) {
-      r = r == null ? i.rect : r.expandToInclude(i.rect);
+      r = r == null ? i.bounds : r.expandToInclude(i.bounds);
     }
     for (final t in selectedTexts) {
       r = r == null ? t.rect : r.expandToInclude(t.rect);
@@ -249,7 +249,7 @@ mixin _CanvasSelection on _CanvasCore {
     bool selectable(int layer) => _isLayerVisible(layer) && !_isLayerLocked(layer);
     _selectedImageIds = {
       for (final i in page.images)
-        if (selectable(i.layerIndex) && pointInPolygon(Offset(i.x, i.y), lassoPolygon)) i.id,
+        if (selectable(i.layerIndex) && !i.locked && pointInPolygon(Offset(i.x, i.y), lassoPolygon)) i.id,
     };
     _selectedTextIds = {
       for (final t in page.textItems)
@@ -276,7 +276,7 @@ mixin _CanvasSelection on _CanvasCore {
             s.tool != ToolType.lasso)
           s,
     ];
-    _selectedImageIds = {for (final i in page.images) if (ok(i.layerIndex)) i.id};
+    _selectedImageIds = {for (final i in page.images) if (ok(i.layerIndex) && !i.locked) i.id};
     _selectedTextIds = {for (final t in page.textItems) if (ok(t.layerIndex)) t.id};
     _holdSelection();
     _notifyToolContext();
@@ -438,7 +438,7 @@ mixin _CanvasSelection on _CanvasCore {
     if (!hasLassoSelection) return;
     final removable = Set<Stroke>.identity()
       ..addAll(_selectedStrokes.where((s) => !_isLayerLocked(s.layerIndex)));
-    final images = selectedImages.where((i) => !_isLayerLocked(i.layerIndex)).toList();
+    final images = selectedImages.where((i) => !i.locked && !_isLayerLocked(i.layerIndex)).toList();
     final texts = selectedTexts.where((t) => !_isLayerLocked(t.layerIndex)).toList();
     if (removable.isEmpty && images.isEmpty && texts.isEmpty && !hasSelectedGeometry) return;
     final geometryBefore = hasSelectedGeometry ? page.geometry : null;
@@ -693,7 +693,7 @@ mixin _CanvasSelection on _CanvasCore {
     }
 
     _transformImagesBefore ??=
-        selectedImages.where((i) => !_isLayerLocked(i.layerIndex)).toList();
+        selectedImages.where((i) => !i.locked && !_isLayerLocked(i.layerIndex)).toList();
     _transformTextsBefore ??=
         selectedTexts.where((t) => !_isLayerLocked(t.layerIndex)).toList();
     final imageIds = {for (final i in _transformImagesBefore!) i.id};
@@ -814,7 +814,7 @@ mixin _CanvasSelection on _CanvasCore {
     if (!_mapSelectedPoints((p) => p + delta, incremental: false)) return;
     // Images and text from the loop: they move from their initial status.
     _moveImagesBefore ??=
-        selectedImages.where((i) => !_isLayerLocked(i.layerIndex)).toList();
+        selectedImages.where((i) => !i.locked && !_isLayerLocked(i.layerIndex)).toList();
     _moveTextsBefore ??=
         selectedTexts.where((t) => !_isLayerLocked(t.layerIndex)).toList();
     for (final img in _moveImagesBefore!) {

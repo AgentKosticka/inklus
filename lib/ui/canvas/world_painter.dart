@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' hide Page;
 import '../../constants.dart';
 import '../../logic/stroke_engine.dart';
 import '../../models/image_item.dart';
+import '../theme/dark_page.dart';
 import '../../models/page.dart';
 import '../../logic/geometry_labels.dart';
 import '../../models/construction.dart';
@@ -31,7 +32,8 @@ const deskColorDark = kDeskColorDark;
 /// [omitTemplate] = true: does not draw the template (clear background). [omitImages] = true: Do
 /// not draw images (only strokes). [paintDesk] = false: does not paint the bottom of the desk (when
 /// several stackled leaves are painted, only the first paints them, otherwise they cover up the
-/// already drawn neighbours).
+/// already drawn neighbours). [darkPage] = true: what is painted will be shown through the dark page
+/// filter, so pictures are painted turned round beforehand and come out in their own colours.
 void paintWorld(
   Canvas canvas, {
   required Rect visibleWorldRect,
@@ -43,6 +45,7 @@ void paintWorld(
   bool omitImages = false,
   bool isDark = false,
   bool paintDesk = true,
+  bool darkPage = false,
   int? replayUntil,
 }) {
   final template = page.template;
@@ -178,7 +181,10 @@ void paintWorld(
   if (!omitImages) {
     for (final item in page.images) {
       if (!visibleWorldRect.overlaps(_imageBounds(item))) continue;
-      final img = imageCache[item.localPath];
+      // A photo with its lightness turned round is a negative. On a dark page it is painted
+      // already turned, so the page's filter turns it back.
+      final exactDark = darkPage && DarkPage.exact;
+      final img = imageCache[exactDark ? darkImageKey(item.localPath) : item.localPath];
       if (img == null) continue;
       if (!layers.enter(item.layerIndex)) continue;
       canvas.save();
@@ -186,9 +192,9 @@ void paintWorld(
       canvas.rotate(item.rotation);
       canvas.drawImageRect(
         img,
-        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        item.sourceRect(Size(img.width.toDouble(), img.height.toDouble())),
         Rect.fromCenter(center: Offset.zero, width: item.width, height: item.height),
-        _imagePaint,
+        darkPage && !exactDark ? _imagePaintUndoDark : _imagePaint,
       );
       canvas.restore();
     }
@@ -232,6 +238,9 @@ void paintWorld(
 }
 
 final Paint _imagePaint = Paint()..filterQuality = FilterQuality.medium;
+final Paint _imagePaintUndoDark = Paint()
+  ..filterQuality = FilterQuality.medium
+  ..colorFilter = kDarkPageUndoFilter;
 
 /// Reast that contains the image even if rotated (circle).
 Rect _imageBounds(ImageItem item) {

@@ -61,7 +61,7 @@ class SnapGuides {
     for (final img in images) {
       // The image that's been dragged up should have been put up with itself.
       if (img.id == excludeImageId) continue;
-      final r = img.rect;
+      final r = img.bounds;
       candidatesX.add(img.x);
       candidatesY.add(img.y);
       candidatesX.addAll([r.left, r.right]);

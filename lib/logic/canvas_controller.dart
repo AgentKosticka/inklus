@@ -1930,7 +1930,90 @@ class CanvasController extends _CanvasCore
   void selectImage(String? id) {
     if (_selectedImageId == id) return;
     _selectedImageId = id;
+    _croppingImageId = null;
     notifyListeners();
+  }
+
+  /// The picture picked on its own (a finger tap, or the select tool), with its current values.
+  ImageItem? get selectedImage {
+    final id = _selectedImageId;
+    if (id == null) return null;
+    for (final i in page.images) {
+      if (i.id == id) return i;
+    }
+    return null;
+  }
+
+  /// The topmost picture under [world] that can be picked: its layer is shown and not locked.
+  /// A picture locked from its own menu still counts, so that the menu can unlock it.
+  ImageItem? imageAt(Offset world) {
+    for (final item in page.images.reversed) {
+      if (!_isLayerVisible(item.layerIndex) || _isLayerLocked(item.layerIndex)) continue;
+      if (item.contains(world)) return item;
+    }
+    return null;
+  }
+
+  /// Pins [item] to the page or frees it (one undo step).
+  void setImageLocked(ImageItem item, bool locked) {
+    if (item.locked != locked) updateImage(item, item.copyWith(locked: locked));
+  }
+
+  /// A copy of [item] a little down and to the right, picked in its place.
+  void duplicateImage(ImageItem item) {
+    addImage(item.copyWith(id: newId('img'), x: item.x + 24, y: item.y + 24, locked: false));
+  }
+
+  /// The picture whose crop is being adjusted, if any (see `ImageCropOverlay`).
+  String? get croppingImageId =>
+      _croppingImageId != null && _croppingImageId == _selectedImageId ? _croppingImageId : null;
+  String? _croppingImageId;
+
+  void beginImageCrop(ImageItem item) {
+    if (item.locked || _isLayerLocked(item.layerIndex)) return;
+    _selectedImageId = item.id;
+    _croppingImageId = item.id;
+    notifyListeners();
+  }
+
+  /// Leaves crop mode. With [crop] (fractions of the whole source picture) the picture keeps its
+  /// scale on the page and shows only that part; the part stays where it was drawn.
+  void endImageCrop([Rect? crop]) {
+    final item = selectedImage;
+    final cropping = croppingImageId != null;
+    _croppingImageId = null;
+    if (!cropping || item == null || crop == null) {
+      notifyListeners();
+      return;
+    }
+    final old = item.crop ?? ImageItem.fullCrop;
+    final next = Rect.fromLTRB(
+      crop.left.clamp(0.0, 1.0),
+      crop.top.clamp(0.0, 1.0),
+      crop.right.clamp(0.0, 1.0),
+      crop.bottom.clamp(0.0, 1.0),
+    );
+    if (next.width < 0.01 || next.height < 0.01 || next == old) {
+      notifyListeners();
+      return;
+    }
+    // The whole source picture at the scale it is drawn now.
+    final fullW = item.width / old.width, fullH = item.height / old.height;
+    final centre = item.toWorld(Offset(
+      -item.width / 2 + (next.center.dx - old.left) * fullW,
+      -item.height / 2 + (next.center.dy - old.top) * fullH,
+    ));
+    updateImage(
+      item,
+      item.copyWith(
+        x: centre.dx,
+        y: centre.dy,
+        width: fullW * next.width,
+        height: fullH * next.height,
+        crop: next == ImageItem.fullCrop ? null : next,
+        clearCrop: next == ImageItem.fullCrop,
+      ),
+    );
   }
 
   // ------------------------------------------------------------------ TextItems (text boxes)

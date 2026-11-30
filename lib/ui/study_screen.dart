@@ -9,6 +9,7 @@ import '../models/flashcard.dart';
 import '../models/page.dart';
 import '../services/export_service.dart';
 import '../services/image_service.dart';
+import 'theme/dark_page.dart';
 import 'theme/inklus_colors.dart';
 import 'theme/tokens.dart';
 import 'widgets/dialogs.dart';
@@ -49,19 +50,18 @@ class _StudyScreenState extends State<StudyScreen> {
     return null;
   }
 
-  Future<Uint8List> _render(Page page, Rect region) async {
-    for (final item in page.images) {
-      await widget.imageService.ensureCached(item.localPath);
-    }
-    final tpl = page.template.imagePath;
-    if (tpl != null) await widget.imageService.ensureCached(tpl);
+  Future<Uint8List> _render(Page page, Rect region, bool darkPage) async {
+    await widget.imageService.ensurePageCached(page, darkPage: darkPage);
     return ExportService.renderPagePng(
       page,
       sheetSize: page.template.sheetSize,
       imageCache: widget.imageService.cache,
-      options: ExportOptions(maxDimension: 1400, region: region),
+      options: ExportOptions(maxDimension: 1400, region: region, darkPage: darkPage),
     );
   }
+
+  /// Rendered sides, kept so a rebuild does not render (and flash) them again.
+  final Map<(String, Rect, bool), Future<Uint8List>> _sides = {};
 
   void _grade(ReviewGrade g) {
     final card = _card;
@@ -94,15 +94,25 @@ class _StudyScreenState extends State<StudyScreen> {
     });
   }
 
-  Widget _image(Page page, Rect region) => FutureBuilder<Uint8List>(
-        future: _render(page, region),
+  /// A card is a piece of the page, so it is shown the way the editor shows the page: dark when
+  /// pages are dark.
+  Widget _image(Page page, Rect region) {
+    final dark = DarkPage.of(context);
+    return ClipRRect(
+      borderRadius: Radii.mdAll,
+      child: FutureBuilder<Uint8List>(
+        future: _sides.putIfAbsent((page.id, region, dark), () => _render(page, region, dark)),
         builder: (context, snap) => snap.hasData
-            ? Image.memory(snap.data!, fit: BoxFit.contain, gaplessPlayback: true)
+            ? DarkPageFilter(
+                child: Image.memory(snap.data!, fit: BoxFit.contain, gaplessPlayback: true),
+              )
             : const Padding(
                 padding: EdgeInsets.all(Spacing.xl),
                 child: Center(child: CircularProgressIndicator()),
               ),
-      );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

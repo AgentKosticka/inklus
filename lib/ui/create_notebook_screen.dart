@@ -558,7 +558,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
             padding: const EdgeInsets.all(Spacing.md),
             decoration: BoxDecoration(
               color: context.colors.primary.withAlpha(15),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: Radii.mdAll,
               border: Border.all(color: context.colors.primary.withAlpha(40)),
             ),
             child: Row(
@@ -567,11 +567,11 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
                 Container(
                   width: 40,
                   height: 56,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(6),
+                  decoration: const BoxDecoration(
+                    borderRadius: Radii.smAll,
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: Radii.smAll,
                     child: CustomPaint(
                       painter: NotebookCoverPainter(
                         style: _coverStyle,
@@ -772,7 +772,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
           color: isSelected
               ? context.colors.primary.withAlpha(20)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: Radii.mdAll,
           border: Border.all(
             color: isSelected ? context.colors.primary : context.colors.outline,
             width: isSelected ? 1.5 : 1,
@@ -873,7 +873,7 @@ class _CoverTile extends StatelessWidget {
                   ),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: Radii.smAll,
                   child: dashed
                       ? CustomPaint(
                           foregroundPainter: _DashedBorderPainter(

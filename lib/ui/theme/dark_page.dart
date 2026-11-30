@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,49 @@ const ColorFilter kDarkPageFilter = ColorFilter.matrix(<double>[
   -0.362, -1.216, 0.728, 0, 247, //
   0, 0, 0, 1, 0, //
 ]);
+
+/// Undoes [kDarkPageFilter]: a picture drawn through it and then shown on a dark page comes out
+/// in its own colours (the most vivid ones, which the matrix pushes off the scale, come out
+/// slightly muted).
+const ColorFilter kDarkPageUndoFilter = ColorFilter.matrix(<double>[
+  0.67543, -1.68304, -0.16886, 0, 290.588, //
+  -0.50104, -0.50657, -0.16886, 0, 290.588, //
+  -0.50104, -1.68304, 1.00761, 0, 290.588, //
+  0, 0, 0, 1, 0, //
+]);
+
+/// The cache key of the copy of the picture at [path] that a dark page shows in its own colours.
+String darkImageKey(String path) => '$path\u0000dark';
+
+/// [darkInk] applied to every pixel of [rgba] (premultiplied RGBA, four bytes a pixel), in place.
+/// The dark page turns each pixel round a second time, which gives the picture back as it was.
+Uint8List darkInkPixels(Uint8List rgba) {
+  for (var i = 0; i + 3 < rgba.length; i += 4) {
+    final a = rgba[i + 3];
+    if (a == 0) continue;
+    var r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+    if (a != 255) {
+      r = (r * 255 ~/ a).clamp(0, 255);
+      g = (g * 255 ~/ a).clamp(0, 255);
+      b = (b * 255 ~/ a).clamp(0, 255);
+    }
+    final hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    final lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    final shift = 255 - hi - lo;
+    r += shift;
+    g += shift;
+    b += shift;
+    if (a != 255) {
+      r = r * a ~/ 255;
+      g = g * a ~/ 255;
+      b = b * a ~/ 255;
+    }
+    rgba[i] = r;
+    rgba[i + 1] = g;
+    rgba[i + 2] = b;
+  }
+  return rgba;
+}
 
 /// [color] with its lightness turned round and its hue and vividness kept: all three channels
 /// move by the same amount, 255 - (highest + lowest). Applying it twice returns the original, and

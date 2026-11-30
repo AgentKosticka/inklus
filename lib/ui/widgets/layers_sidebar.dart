@@ -33,10 +33,11 @@ class LayersSidebar extends StatelessWidget {
         return Container(
           width: 240,
           decoration: BoxDecoration(
-            color: context.colors.surfaceContainerLow,
+            // The same docked surface as the pages panel on the other side.
+            color: context.inklus.toolbar,
             border: Border(
               right: BorderSide(
-                color: context.colors.outlineVariant,
+                color: context.inklus.toolbarBorder,
               ),
             ),
           ),
@@ -176,7 +177,7 @@ class _LayerTile extends StatelessWidget {
                       color: isActive
                           ? context.colors.primary
                           : context.colors.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: Radii.xsAll,
                     ),
                     child: Center(
                       child: Text(

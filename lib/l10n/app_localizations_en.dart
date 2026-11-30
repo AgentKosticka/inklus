@@ -1387,6 +1387,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get edDeleteImage => 'Delete image';
 
   @override
+  String get imgCrop => 'Crop';
+
+  @override
+  String get imgLock => 'Lock in place';
+
+  @override
+  String get imgUnlock => 'Unlock';
+
+  @override
+  String get imgCropDone => 'Done';
+
+  @override
+  String get imgCropReset => 'Show whole picture';
+
+  @override
   String get edExitPresent => 'Exit presentation';
 
   @override

@@ -1391,6 +1391,21 @@ class AppLocalizationsPt extends AppLocalizations {
   String get edDeleteImage => 'Excluir imagem';
 
   @override
+  String get imgCrop => 'Recortar';
+
+  @override
+  String get imgLock => 'Fixar no lugar';
+
+  @override
+  String get imgUnlock => 'Desbloquear';
+
+  @override
+  String get imgCropDone => 'Concluir';
+
+  @override
+  String get imgCropReset => 'Mostrar a imagem inteira';
+
+  @override
   String get edExitPresent => 'Sair da apresentação';
 
   @override

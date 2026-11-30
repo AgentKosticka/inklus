@@ -361,9 +361,11 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: Material(
-        color: scheme.surfaceContainerHigh,
-        elevation: Elevations.bar,
-        borderRadius: Radii.xlAll,
+        color: context.inklus.floating,
+        elevation: Elevations.floating,
+        shadowColor: context.inklus.shadow,
+        clipBehavior: Clip.antiAlias,
+        shape: context.surfaceShape(),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
@@ -509,7 +511,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
             height: 4,
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: Radii.xsAll,
               border: Border.all(color: context.colors.outlineVariant, width: 0.5),
             ),
           ),
@@ -523,7 +525,6 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
   // -------------------------------------------------------------------------
 
   Widget _buildPanel(TextItem item) {
-    final scheme = context.colors;
     final child = switch (_panel) {
       _Panel.geometry => SingleChildScrollView(
           child: Wrap(
@@ -573,9 +574,11 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 300, maxHeight: 280),
       child: Material(
-        color: scheme.surfaceContainerHigh,
-        elevation: Elevations.bar,
-        borderRadius: Radii.lgAll,
+        color: context.inklus.popover,
+        elevation: Elevations.popover,
+        shadowColor: context.inklus.shadow,
+        clipBehavior: Clip.antiAlias,
+        shape: context.surfaceShape(),
         child: Padding(
           padding: const EdgeInsets.all(Spacing.md),
           child: child,

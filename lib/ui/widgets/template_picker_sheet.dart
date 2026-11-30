@@ -656,14 +656,14 @@ class _TemplateTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: Radii.mdAll,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         width: 108,
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
           color: selected ? context.colors.secondaryContainer : context.colors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: Radii.mdAll,
           border: Border.all(
             color: selected ? context.colors.primary : context.colors.outlineVariant,
             width: selected ? 2 : 1,

@@ -59,17 +59,44 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: const RoundedRectangleBorder(borderRadius: Radii.lgAll),
       ),
+      // Dialogs and sheets are the nearest surfaces: the deepest shadow, the lightest surface
+      // in the dark theme, and the screen behind them dimmed.
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surfaceContainerHigh,
-        shape: const RoundedRectangleBorder(borderRadius: Radii.xlAll),
+        backgroundColor: extra.modal,
+        surfaceTintColor: Colors.transparent,
+        elevation: Elevations.modal,
+        shadowColor: extra.shadow,
+        barrierColor: extra.scrimModal,
+        shape: RoundedRectangleBorder(
+          borderRadius: Radii.xlAll,
+          side: BorderSide(color: extra.toolbarBorder),
+        ),
         titleTextStyle: text.titleLarge,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: extra.modal,
+        modalBackgroundColor: extra.modal,
+        surfaceTintColor: Colors.transparent,
+        elevation: Elevations.modal,
+        modalElevation: Elevations.modal,
+        shadowColor: extra.shadow,
+        modalBarrierColor: extra.scrimModal,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl)),
         ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: extra.modal,
+        surfaceTintColor: Colors.transparent,
+        elevation: Elevations.modal,
+        shadowColor: extra.shadow,
+        shape: const RoundedRectangleBorder(borderRadius: Radii.xlAll),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: extra.modal,
+        elevation: Elevations.modal,
+        shape: const RoundedRectangleBorder(borderRadius: Radii.xlAll),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -107,10 +134,31 @@ abstract final class AppTheme {
           vertical: Spacing.md,
         ),
       ),
+      // Menus sit with the popovers, one step above the bars they open from.
       popupMenuTheme: PopupMenuThemeData(
-        color: scheme.surfaceContainerHigh,
-        shape: const RoundedRectangleBorder(borderRadius: Radii.mdAll),
+        color: extra.popover,
+        surfaceTintColor: Colors.transparent,
+        elevation: Elevations.popover,
+        shadowColor: extra.shadow,
+        shape: RoundedRectangleBorder(
+          borderRadius: Radii.lgAll,
+          side: BorderSide(color: extra.toolbarBorder),
+        ),
         textStyle: text.bodyLarge,
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(extra.popover),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          elevation: const WidgetStatePropertyAll(Elevations.popover),
+          shadowColor: WidgetStatePropertyAll(extra.shadow),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: Radii.lgAll,
+              side: BorderSide(color: extra.toolbarBorder),
+            ),
+          ),
+        ),
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant,

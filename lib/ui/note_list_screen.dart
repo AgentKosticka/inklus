@@ -45,24 +45,22 @@ class _NoteListScreenState extends State<NoteListScreen> {
     _notebook = widget.notebook;
   }
 
-  Future<Uint8List> _thumbFor(Note note) =>
-      _thumbs.putIfAbsent(note.id, () => _renderThumb(note));
+  /// A thumbnail is rendered for the page it will be shown on (dark or light), so each is kept
+  /// under both.
+  Future<Uint8List> _thumbFor(Note note) {
+    final dark = DarkPage.of(context);
+    return _thumbs.putIfAbsent('${note.id}|$dark', () => _renderThumb(note, dark));
+  }
 
-  Future<Uint8List> _renderThumb(Note note) async {
+  Future<Uint8List> _renderThumb(Note note, bool darkPage) async {
     if (note.pages.isEmpty) throw StateError('No pages');
     final page = note.pages.first;
-    for (final item in page.images) {
-      await _imageService.ensureCached(item.localPath);
-    }
-    final templatePath = page.template.imagePath;
-    if (templatePath != null) {
-      await _imageService.ensureCached(templatePath);
-    }
+    await _imageService.ensurePageCached(page, darkPage: darkPage);
     return ExportService.renderPagePng(
       page,
       sheetSize: page.template.sheetSize,
       imageCache: _imageService.cache,
-      options: const ExportOptions(maxDimension: 320),
+      options: ExportOptions(maxDimension: 320, darkPage: darkPage),
     );
   }
 

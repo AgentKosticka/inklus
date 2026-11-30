@@ -2571,6 +2571,36 @@ abstract class AppLocalizations {
   /// **'Delete image'**
   String get edDeleteImage;
 
+  /// No description provided for @imgCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get imgCrop;
+
+  /// No description provided for @imgLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock in place'**
+  String get imgLock;
+
+  /// No description provided for @imgUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get imgUnlock;
+
+  /// No description provided for @imgCropDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get imgCropDone;
+
+  /// No description provided for @imgCropReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Show whole picture'**
+  String get imgCropReset;
+
   /// No description provided for @edExitPresent.
   ///
   /// In en, this message translates to:

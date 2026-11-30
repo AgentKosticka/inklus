@@ -31,6 +31,8 @@ import '../services/search_service.dart';
 import '../services/version_history_service.dart';
 import '../logic/pen_presets.dart';
 import 'canvas/drawing_canvas.dart';
+import 'editor/image_crop_overlay.dart';
+import 'editor/image_menu.dart';
 import 'editor/audio_controls.dart';
 import 'study_screen.dart';
 import 'widgets/notebook_covers.dart' show displayTitle;
@@ -299,17 +301,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _c.setTool(ToolType.select);
     } catch (e) {
       _snack(_l10n.edInsertImageFailed('$e'));
-    }
-  }
-
-  Future<void> _deleteSelectedImage() async {
-    final id = _c.selectedImageId;
-    if (id == null) return;
-    for (final item in _c.page.images) {
-      if (item.id == id) {
-        _c.removeImage(item);
-        return;
-      }
     }
   }
 
@@ -1002,11 +993,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final controller = _controller;
     // The structure only rebuilds after changing what affects them (and at every point). Each bar
     // hears his own separately.
-    final screen = ControllerSelector<CanvasController, (bool, bool)>(
+    final screen = ControllerSelector<CanvasController, (bool, String?)>(
       listenable: controller,
-      selector: (c) => (c.presentationMode, c.selectedImageId != null),
+      selector: (c) => (c.presentationMode, c.croppingImageId),
       builder: (context, state) {
-        final (presentMode, hasSelectedImage) = state;
+        final (presentMode, croppingImage) = state;
         return Scaffold(
           backgroundColor: context.inklus.desk,
           body: SafeArea(
@@ -1090,17 +1081,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   ),
                                 ),
                               ),
-                            if (hasSelectedImage && !presentMode)
-                              Positioned(
-                                top: Spacing.md,
-                                right: Spacing.md,
-                                child: FloatingActionButton.small(
-                                  heroTag: 'deleteImage',
-                                  tooltip: context.l10n.edDeleteImage,
-                                  backgroundColor: context.colors.errorContainer,
-                                  foregroundColor: context.colors.onErrorContainer,
-                                  onPressed: _deleteSelectedImage,
-                                  child: const Icon(Icons.delete_outline),
+                            // The picked picture's own menu, over the picture.
+                            Positioned.fill(child: ImageMenu(canvas: controller)),
+                            if (croppingImage != null && !presentMode)
+                              Positioned.fill(
+                                child: ImageCropOverlay(
+                                  key: ValueKey(croppingImage),
+                                  canvas: controller,
+                                  imageService: _imageService,
                                 ),
                               ),
                             if (!presentMode)
