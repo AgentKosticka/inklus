@@ -13,7 +13,6 @@ import '../../logic/canvas_controller.dart';
 import '../../logic/palm_rejection.dart';
 import '../../logic/snap_guides.dart';
 import '../../logic/stroke_engine.dart';
-import '../theme/dark_page.dart';
 import '../../models/image_item.dart';
 import '../../models/page.dart';
 import '../../models/stroke.dart';
@@ -21,6 +20,7 @@ import '../../services/image_service.dart';
 import '../editor/editor_shortcuts.dart';
 import '../widgets/text_edit_overlay.dart';
 import 'canvas_overlays.dart';
+import 'dark_canvas.dart';
 import 'world_painter.dart';
 import 'construction_tools.dart';
 
@@ -63,7 +63,7 @@ class CanvasPainter extends CustomPainter {
   final Offset translate;
   final bool isDark;
 
-  /// The layer is shown through the dark page filter (see `paintWorld(darkPage:)`).
+  /// The page is shown dark: it is painted through a [DarkCanvas].
   final bool darkPage;
 
   /// There's a move / zoom gesture currently under way.
@@ -103,6 +103,10 @@ class CanvasPainter extends CustomPainter {
 
   static final Paint _snapshotPaint = Paint()..filterQuality = FilterQuality.low;
 
+  /// Past this share of the view left uncovered by the kept picture during a long scroll, a new
+  /// picture is taken: what it does not cover has to be painted afresh on every frame.
+  static const double _maxUncovered = 0.25;
+
   @override
   void paint(Canvas canvas, Size size) {
     final snap = snapshot;
@@ -113,24 +117,35 @@ class CanvasPainter extends CustomPainter {
     }
 
     final key = Object.hash(page, contentVersion, imageCacheVersion, isDark, darkPage,
-        sheetSize, size, devicePixelRatio, Object.hashAll(neighbors.map((n) => n.page)));
-    final drift = snap.image == null ? 1.0 : scale / snap.scale;
-    if (snap.image == null ||
-        snap.key != key ||
-        drift > _maxSnapshotZoomDrift ||
-        drift < 1 / _maxSnapshotZoomDrift) {
-      _capture(snap, key, size);
+        replayUntil, sheetSize, size, devicePixelRatio,
+        Object.hashAll(neighbors.map((n) => n.page)));
+    final view = Offset.zero & size;
+    Rect coverOf(ViewSnapshot s) {
+      final k = scale / s.scale;
+      return Rect.fromLTWH(
+        translate.dx - s.translate.dx * k,
+        translate.dy - s.translate.dy * k,
+        size.width * k,
+        size.height * k,
+      );
     }
 
+    var stale = snap.image == null || snap.key != key;
+    if (!stale) {
+      final drift = scale / snap.scale;
+      stale = drift > _maxSnapshotZoomDrift || drift < 1 / _maxSnapshotZoomDrift;
+      // (Zoomed out, the picture cannot cover the view however it is taken.)
+      if (!stale && drift >= 1) {
+        final covered = view.intersect(coverOf(snap));
+        final area =
+            covered.width <= 0 || covered.height <= 0 ? 0.0 : covered.width * covered.height;
+        stale = area < (1 - _maxUncovered) * size.width * size.height;
+      }
+    }
+    if (stale) _capture(snap, key, size);
+
     final image = snap.image!;
-    final k = scale / snap.scale;
-    final cover = Rect.fromLTWH(
-      translate.dx - snap.translate.dx * k,
-      translate.dy - snap.translate.dy * k,
-      size.width * k,
-      size.height * k,
-    );
-    final view = Offset.zero & size;
+    final cover = coverOf(snap);
     for (final strip in uncoveredStrips(view, cover)) {
       canvas.save();
       canvas.clipRect(strip);
@@ -165,7 +180,9 @@ class CanvasPainter extends CustomPainter {
   }
 
   /// He paints the world in the area [screenRect] from the screen (including cueling).
-  void _paintLive(Canvas canvas, Rect screenRect, double scale, Offset translate) {
+  void _paintLive(Canvas into, Rect screenRect, double scale, Offset translate) {
+    // A dark page is painted in its own colours from the start (see [DarkCanvas]).
+    final canvas = darkPage ? DarkCanvas(into) : into;
     canvas.save();
     canvas.translate(translate.dx, translate.dy);
     canvas.scale(scale);
@@ -194,7 +211,6 @@ class CanvasPainter extends CustomPainter {
         sheetSize: nSize,
         imageCache: imageCache,
         isDark: isDark,
-        darkPage: darkPage,
         viewScale: scale,
         paintDesk: desk,
       );
@@ -208,7 +224,6 @@ class CanvasPainter extends CustomPainter {
       sheetSize: sheetSize,
       imageCache: imageCache,
       isDark: isDark,
-      darkPage: darkPage,
       viewScale: scale,
       paintDesk: desk,
       replayUntil: replayUntil,
@@ -304,7 +319,10 @@ class ActiveLayerPainter extends CustomPainter {
   }
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas into, Size size) {
+    // On a dark page the ink in progress, the selection and the tools go down in the colours the
+    // page shows, like the page itself.
+    final canvas = darkPage ? DarkCanvas(into) : into;
     final scale = controller.scale;
     final translate = controller.translate;
     final active = controller.activeStroke;
@@ -477,7 +495,7 @@ class ActiveLayerPainter extends CustomPainter {
     // ---- Lupa (drawn from screen space with its own save / restore) ----
     if (controller.magnifierEnabled && controller.isDrawing) {
       canvas.save();
-      drawMagnifier(canvas, controller, size, imageCache, darkPage: darkPage);
+      drawMagnifier(canvas, controller, size, imageCache);
       canvas.restore();
     }
 
@@ -713,7 +731,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                 fit: StackFit.expand,
                 children: [
                   // Reported plate, pitted by RepaintBoundary.
-                  _nightFilter(RepaintBoundary(
+                  RepaintBoundary(
                     child: ListenableBuilder(
                       listenable: Listenable.merge([widget.controller, _viewGesture]),
                       builder: (context, _) {
@@ -732,16 +750,16 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                             imageCacheVersion: widget.imageService.cache.version,
                             scale: widget.controller.scale,
                             translate: widget.controller.translate,
-                            // The dark page inverts everything it paints, so it starts from the light desk.
+                            // The dark page turns every colour it paints, so it starts from the light desk.
                             isDark: !widget.nightMode && Theme.of(context).brightness == Brightness.dark,
                             darkPage: widget.nightMode,
                           ),
                         );
                       },
                     ),
-                  )),
+                  ),
                   // Active layer (currently in place, cursor, selection).
-                  _nightFilter(ListenableBuilder(
+                  ListenableBuilder(
                     listenable: widget.controller,
                     builder: (context, _) => CustomPaint(
                       size: Size.infinite,
@@ -751,7 +769,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                         darkPage: widget.nightMode,
                       ),
                     ),
-                  )),
+                  ),
                 ],
               ),  // Stack
             ),    // ClipRect
@@ -770,25 +788,14 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     );
   }
 
-  /// Reverse light by keeping tone (inverting + tone rotation 180 °): dark → white paper, light →
-  /// black ink, red → red.
-  Widget _nightFilter(Widget child) => DarkPageLayer(dark: widget.nightMode, child: child);
-
   /// Decodifies (once) the images of the page and template to be padded. At the end, it reprints.
   void _ensureImagesDecoded() {
     final c = widget.controller;
     for (final page in [c.page, for (final n in c.stackedNeighbors) n.page]) {
-      // On the exact dark page each picture is painted from a copy that the page turns back,
-      // and the picture itself need not stay decoded beside it.
-      final darkCopies = widget.nightMode && DarkPage.exact;
       final cache = widget.imageService.cache;
       for (final item in page.images) {
-        final path = item.localPath;
-        if (cache.containsKey(darkCopies ? darkImageKey(path) : path)) continue;
-        (darkCopies
-                ? widget.imageService.ensureDarkCached(path)
-                : widget.imageService.ensureCached(path))
-            .then((_) {
+        if (cache.containsKey(item.localPath)) continue;
+        widget.imageService.ensureCached(item.localPath).then((_) {
           if (mounted) setState(() {});
         });
       }

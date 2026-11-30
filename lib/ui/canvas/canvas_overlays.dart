@@ -8,6 +8,7 @@ import '../../constants.dart';
 import '../../logic/canvas_controller.dart';
 import '../../logic/ruler.dart';
 import '../canvas/world_painter.dart';
+import 'dark_canvas.dart';
 
 // = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 // = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
@@ -58,7 +59,7 @@ void _drawLabel(Canvas canvas, String text, Offset center,
   final tp = TextPainter(
     text: TextSpan(
       text: text,
-      style: TextStyle(fontSize: fontSize, color: color, fontWeight: weight),
+      style: TextStyle(fontSize: fontSize, color: inkOn(canvas, color), fontWeight: weight),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
@@ -75,7 +76,11 @@ void _drawAnglePill(Canvas canvas, double angle) {
   final tp = TextPainter(
     text: TextSpan(
       text: text,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: inkOn(canvas, Colors.white),
+      ),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
@@ -211,9 +216,8 @@ void drawMagnifier(
   Canvas canvas,
   CanvasController controller,
   Size size,
-  Map<String, ui.Image> imageCache, {
-  bool darkPage = false,
-}) {
+  Map<String, ui.Image> imageCache,
+) {
   final worldPos = controller.magnifierPosition;
   // Retirement relative to today's light (earlier was complete: with high zoom the "magnifying"
   // could even show the smallest content).
@@ -262,7 +266,6 @@ void drawMagnifier(
     sheetSize: controller.sheetSize,
     imageCache: imageCache,
     viewScale: zoom,
-    darkPage: darkPage,
   );
   // The currently currently undergoing phase also appears to be enlarged.
   final active = controller.activeStroke;

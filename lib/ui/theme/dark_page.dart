@@ -142,6 +142,7 @@ abstract final class DarkPage {
 
   /// The exact dark-page shader, once loaded and only where the renderer can use it as a filter.
   static ui.FragmentProgram? program;
+
   static final ValueNotifier<bool> ready = ValueNotifier(false);
   static bool get exact => program != null;
 

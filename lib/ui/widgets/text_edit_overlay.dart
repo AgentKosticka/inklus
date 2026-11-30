@@ -5,6 +5,7 @@ import '../editor/palette_grid.dart';
 import '../../logic/canvas_controller.dart';
 import '../../models/text_item.dart';
 import '../../models/text_layout.dart';
+import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../../l10n/l10n.dart';
@@ -261,12 +262,15 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
               left: topLeft.dx - _pad,
               top: topLeft.dy - _pad,
               width: width + 2 * _pad,
-              child: Material(
+              // The box is a piece of the page, so it is shown as the page is: on a dark page the
+              // same filter turns paper dark and ink light, and the text does not change colour
+              // when the box closes. (No shadow there: the filter would turn it into a glow.)
+              child: DarkPageFilter(child: Material(
                 color: context.inklus.paper.withValues(alpha: 0.94),
-                elevation: Elevations.floating,
+                elevation: DarkPage.of(context) ? 0 : Elevations.floating,
                 shape: RoundedRectangleBorder(
                   borderRadius: Radii.smAll,
-                  side: BorderSide(color: context.colors.primary, width: 1.5),
+                  side: BorderSide(color: _onPage(context.colors.primary), width: 1.5),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(_pad),
@@ -281,7 +285,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
                     autofocus: true,
-                    cursorColor: context.colors.primary,
+                    cursorColor: _onPage(context.colors.primary),
                     decoration: InputDecoration(
                       isCollapsed: true,
                       filled: false,
@@ -299,7 +303,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
                     onTapOutside: (_) => _c.commitEditingText(),
                   )),
                 ),
-              ),
+              )),
             ),
             // ---- Asas: move (corner) and widen (right border) ----
             Positioned(
@@ -523,6 +527,10 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
   // -------------------------------------------------------------------------
   // Paneles desplegables
   // -------------------------------------------------------------------------
+
+  /// The colour to paint with so that the page shows [wanted]: on a dark page the box is drawn
+  /// through the page's filter, which would otherwise turn the accent nearly black.
+  Color _onPage(Color wanted) => DarkPage.of(context) ? darkPageStores(wanted) : wanted;
 
   Widget _buildPanel(TextItem item) {
     final child = switch (_panel) {

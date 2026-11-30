@@ -8,6 +8,7 @@ import '../../constants.dart';
 import '../../logic/stroke_engine.dart';
 import '../../models/image_item.dart';
 import '../theme/dark_page.dart';
+import 'dark_canvas.dart';
 import '../../models/page.dart';
 import '../../logic/geometry_labels.dart';
 import '../../models/construction.dart';
@@ -312,7 +313,9 @@ void _drawSheet(Canvas canvas, Size sheetSize, Page page, {ui.Image? image, bool
       image,
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
       sheetRect,
-      Paint()..filterQuality = FilterQuality.high,
+      Paint()
+        ..filterQuality = FilterQuality.high
+        ..colorFilter = _backgroundFilter(canvas),
     );
   }
 
@@ -406,6 +409,11 @@ void _drawGrid(Canvas canvas, Rect visible, PageTemplate template,
   }
 }
 
+/// A page's background picture (a PDF page, a scanned sheet) is paper: on a dark page it is shown
+/// turned, like the paper, so a white page with black print reads light on dark. Photos placed on
+/// the page keep their colours.
+ColorFilter? _backgroundFilter(Canvas canvas) => canvas is DarkCanvas ? kDarkPageFilter : null;
+
 void _drawTiledImage(Canvas canvas, Rect visible, ui.Image img, {double viewScale = 1}) {
   if (img.width == 0 || img.height == 0) return;
   final w = img.width.toDouble();
@@ -416,7 +424,9 @@ void _drawTiledImage(Canvas canvas, Rect visible, ui.Image img, {double viewScal
   final endX = (visible.right / w).ceil() - 1;
   final startY = (visible.top / h).floor();
   final endY = (visible.bottom / h).ceil() - 1;
-  final paint = Paint()..filterQuality = FilterQuality.low;
+  final paint = Paint()
+    ..filterQuality = FilterQuality.low
+    ..colorFilter = _backgroundFilter(canvas);
   final src = Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
   for (var ix = startX; ix <= endX; ix++) {
     for (var iy = startY; iy <= endY; iy++) {
@@ -437,6 +447,9 @@ void _drawTiledImage(Canvas canvas, Rect visible, ui.Image img, {double viewScal
 /// The spray particles have been chewed as Picture at the instance of a figure (before they were
 /// generated 12-20 circles per point at each repainting).
 final Expando<ui.Picture> _sprayCache = Expando('spray');
+
+/// The same particles recorded with the colours a dark page shows.
+final Expando<ui.Picture> _sprayCacheDark = Expando('spray dark');
 
 /// Draw the particles from the spray. Determinist seed per id: the result is identical while
 /// drawing and once confirmed.
@@ -469,12 +482,14 @@ void paintStroke(Canvas canvas, Stroke stroke) {
   // Aerosol: dispersed particles instead of a solid figure.
   if (stroke.tool == ToolType.spray) {
     if (stroke.points.length < 2) return;
-    var picture = _sprayCache[stroke];
+    final cache = canvas is DarkCanvas ? _sprayCacheDark : _sprayCache;
+    var picture = cache[stroke];
     if (picture == null) {
       final recorder = ui.PictureRecorder();
-      _drawSprayParticles(Canvas(recorder), stroke);
+      final into = Canvas(recorder);
+      _drawSprayParticles(canvas is DarkCanvas ? DarkCanvas(into) : into, stroke);
       picture = recorder.endRecording();
-      _sprayCache[stroke] = picture;
+      cache[stroke] = picture;
     }
     canvas.drawPicture(picture);
     return;
@@ -545,7 +560,7 @@ void _drawArrowHead(Canvas canvas, Stroke stroke) {
 
 void _paintTextItem(Canvas canvas, TextItem item) {
   final textPainter = TextPainter(
-    text: buildTextItemSpan(item, item.text, item.runs, textItemStyle(item)),
+    text: spanOn(canvas, buildTextItemSpan(item, item.text, item.runs, textItemStyle(item))),
     textAlign: textItemAlign(item),
     textDirection: TextDirection.ltr,
   );
@@ -872,7 +887,7 @@ void _paintGeometry(Canvas canvas, List<Construction> nodes, Rect bounds) {
     final text = geometryLabelText(nodes[i], f);
     if (text.isEmpty) continue;
     labels[i] = TextPainter(text: TextSpan(text: text,
-      style: TextStyle(color: pen.color, fontSize: 16, fontStyle: f.point ? null : FontStyle.italic)),
+      style: TextStyle(color: inkOn(canvas, pen.color), fontSize: 16, fontStyle: f.point ? null : FontStyle.italic)),
       textDirection: ui.TextDirection.ltr)..layout();
   }
   // Names sit where the construction leaves the most room; recomputed with the geometry.
