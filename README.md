@@ -231,3 +231,9 @@ Copyright © 2026 Pedro ([@Pedroj-64](https://github.com/Pedroj-64)) and Inklus 
 
 Every source file carries the header `// SPDX-License-Identifier: GPL-3.0-or-later`.
 Any modified version that is distributed must also be released under GPL-3.0 with its source code.
+
+### Publishing a version from your fork
+
+1. Set the release version and an increasing Android build number in `pubspec.yaml` (for example, `2.0.1+18`). Add the matching `## [2.0.1]` entry to `CHANGELOG.md` and merge both changes into `main`.
+2. Under **Settings → Secrets and variables → Actions**, configure `ANDROID_KEYSTORE_BASE64` (the base64-encoded release keystore), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Reuse the same signing key for subsequent Android updates.
+3. Open **Actions → CI — Inklus → Run workflow**, choose **main**, and run it. The release job uses the version in that commit, builds the Android and Linux downloads, and publishes a GitHub Release tagged with that version. Pushing a matching version tag also triggers the release. To retry a failed tag build, rerun its workflow.

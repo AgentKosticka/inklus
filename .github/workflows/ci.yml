@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  workflow_dispatch:
+
   pull_request:
     branches: [main]
 
@@ -101,10 +103,11 @@ jobs:
 
   release:
     name: Release firmado (tags v*)
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    concurrency: release-publication
     # No depende de build-linux: su test de integración con Xvfb es sensible al
     # entorno de CI y no debe impedir publicar la release.
-    needs: [analyze-and-test]
+    needs: [analyze-and-test, secret-scan]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -131,10 +134,11 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then
+          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
             echo "::error::Faltan los secretos de firma (ANDROID_KEYSTORE_BASE64...)"
             exit 1
           fi
+          umask 077
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
           cat > android/key.properties <<PROPS
           storePassword=$STORE_PASSWORD
@@ -148,14 +152,24 @@ jobs:
 
       # El tag debe coincidir con la versión de pubspec.yaml, y las notas de
       # la release son la sección de esa versión en CHANGELOG.md.
-      - name: Notas de la versión (CHANGELOG)
+      - name: Resolve release version
+        id: version
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          PUBSPEC=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([^+]*).*/\1/')
-          if [ "$VERSION" != "$PUBSPEC" ]; then
-            echo "::error::El tag $GITHUB_REF_NAME no coincide con pubspec.yaml ($PUBSPEC)"
+          VERSION=$(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)(\+[0-9]+)? *$/\1/p' pubspec.yaml)
+          [[ -n "$VERSION" ]] || { echo "::error::Invalid pubspec version"; exit 1; }
+          TAG="v$VERSION"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$TAG" ]]; then
+            echo "::error::Expected tag $TAG for this commit"
             exit 1
           fi
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            existing=$(git ls-remote --tags origin "refs/tags/$TAG")
+          fi
+          if [[ -n "${existing:-}" ]]; then
+            echo "::error::Tag $TAG already exists. Bump the version before starting a new release."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           awk -v v="$VERSION" '
             $0 ~ "^## \\[" v "\\]" {found=1; next}
             found && /^## \[/ {exit}
@@ -192,9 +206,11 @@ jobs:
           flutter build apk --release --target-platform android-arm64 --dart-define=INKLUS_LITE=true
           mkdir -p dist && mv build/app/outputs/flutter-apk/app-release.apk dist/inklus-lite-arm64-v8a.apk
           flutter build apk --release --split-per-abi
+          cp build/app/outputs/flutter-apk/app-{armeabi-v7a,arm64-v8a,x86_64}-release.apk dist/
           # Universal 32+64 bits: para móviles con userland de 32 bits sobre CPU arm64
           # (el APK arm64 se rechaza con "app ya no disponible para esta versión de Android")
           flutter build apk --release --target-platform android-arm,android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk dist/
           flutter build appbundle --release
 
       - name: Build Linux (release) + AppImage + tar.gz
@@ -208,12 +224,13 @@ jobs:
 
       - uses: softprops/action-gh-release@v3
         with:
-          name: Inklus ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Inklus ${{ steps.version.outputs.tag }}
           body_path: release_notes.md
           files: |
-            build/app/outputs/flutter-apk/*-release.apk
+            dist/*.apk
             build/app/outputs/bundle/release/app-release.aab
             Inklus-x86_64.AppImage
             inklus-linux-x64.tar.gz
-            dist/inklus-lite-arm64-v8a.apk
             inklus_*_amd64.deb
