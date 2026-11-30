@@ -9,13 +9,12 @@ import 'theme/tokens.dart';
 import '../l10n/l10n.dart';
 import 'widgets/dialogs.dart';
 
-/// Marketplace: paquetes gratuitos de la comunidad (plantillas, paletas y
-/// stickers). Todo el contenido es libre (licencias CC) y se verifica antes
-/// de instalarse.
+/// Market: free community packages (templates, paddles and stickers). All content is free (CC
+/// licenses) and checked before installing.
 class MarketplaceScreen extends StatefulWidget {
   const MarketplaceScreen({super.key, this.service});
 
-  /// Para tests; por defecto la instancia compartida.
+  /// For tests and by default the shared instance.
   final MarketplaceService? service;
 
   @override
@@ -66,7 +65,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     showSnack(context, m);
   }
 
-  /// Cabecera con degradado de marca y el buscador integrado.
+  /// Rig with branded and integrated search engine.
   Widget _hero(BuildContext context) {
     final scheme = context.colors;
     return Container(
@@ -214,8 +213,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   }
 }
 
-/// Nombre/descripción traducidos de los paquetes incluidos en la app; los del
-/// catálogo remoto se muestran tal como se publicaron.
+/// Name / description translated from the packages included in the app and those from the remote
+/// catalogue are shown as published.
 String _packName(AppLocalizations l10n, MarketplacePack p) => switch (p.id) {
       'cuadernos-clasicos' => l10n.packClassicName,
       'papel-tecnico' => l10n.packTechName,
@@ -346,8 +345,7 @@ class _PackCard extends StatelessWidget {
     );
   }
 
-  /// Vista previa: imagen del paquete, o una generada (plantilla real /
-  /// colores / icono).
+  /// Previous view: package image, or a generated (actual template / colors / icon).
   Widget _preview(BuildContext context) {
     if (pack.preview != null) {
       return Image.network(
@@ -385,7 +383,7 @@ class _PackCard extends StatelessWidget {
   }
 }
 
-/// Vista previa de una plantilla con su tipo y color de línea reales.
+/// A previous view of a template with its real line type and color.
 class _TemplatePreview extends CustomPainter {
   _TemplatePreview(this.t);
 
@@ -397,7 +395,7 @@ class _TemplatePreview extends CustomPainter {
     final line = Paint()
       ..color = color
       ..strokeWidth = 1;
-    // El espaciado real (≈50) se reduce para que se vea el patrón entero.
+    // The actual space (.50) is reduced to see the whole pattern.
     final gap = (t.spacing / 3.4).clamp(9.0, 26.0);
     switch (t.type) {
       case TemplateType.grid:

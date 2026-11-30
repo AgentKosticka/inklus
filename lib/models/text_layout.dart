@@ -3,7 +3,7 @@ import 'package:flutter/painting.dart';
 
 import 'text_item.dart';
 
-/// Familia de fuente de Flutter para el id guardado en el modelo.
+/// Flt's Flow Fountain Family for the id saved in model.
 String? textFontFamily(String id) => switch (id) {
       'serif' => 'serif',
       'mono' => 'monospace',
@@ -18,7 +18,7 @@ String? textFontFamily(String id) => switch (id) {
       _ => null, // fuente por defecto del sistema
     };
 
-/// Nombre que ve el usuario para cada familia.
+/// Name that users see for each family.
 String textFontLabel(String id) => switch (id) {
       'sans' => 'Sans',
       'lato' => 'Lato',
@@ -34,9 +34,8 @@ String textFontLabel(String id) => switch (id) {
       _ => id,
     };
 
-/// Estilo de una caja de texto. **Única fuente** para el lienzo, la
-/// exportación y el campo de edición (lo que editas es lo que se pinta).
-/// [scale] convierte el tamaño de mundo a pantalla (1 en el mundo).
+/// A text box's style. ** The only source ** for the canvas, export and editing field (what you
+/// edit is what you paint). [scale] converts world size to screen (1 in the world).
 TextStyle textItemStyle(TextItem item, {double scale = 1}) => TextStyle(
       color: item.color,
       fontSize: item.fontSize * scale,
@@ -59,9 +58,8 @@ TextAlign textItemAlign(TextItem item) => switch (item.align) {
       _ => TextAlign.left,
     };
 
-/// Construye el árbol de tramos de [text] sobre el estilo base [base]
-/// (ya con el zoom aplicado). [extraCuts] parte el texto en más puntos
-/// (p. ej. la región de composición del teclado).
+/// Building the tree of sections of [text] with the base style [base] (with the zoom applied).
+/// [extraCuts] parts text at more points (e.g. keyboard composition region).
 TextSpan buildTextItemSpan(
   TextItem item,
   String text,
@@ -110,8 +108,8 @@ TextSpan buildTextItemSpan(
   return TextSpan(style: base, children: children);
 }
 
-/// Altura del texto de [item] maquetado a su ancho. Cachea el último
-/// resultado por instancia (el pintado la pide en cada frame).
+/// Height of the text of [item] matlage at its width. It catches the last result by instance (the
+/// painting orders at each frame).
 double measureTextItemHeight(TextItem item) {
   final key = Object.hash(item.text, item.width, item.fontSize, item.bold,
       item.italic, item.fontFamily, item.lineHeight, Object.hashAll(item.runs.map((r) => Object.hash(r.start, r.end, r.bold, r.italic, r.font))));
@@ -122,7 +120,7 @@ double measureTextItemHeight(TextItem item) {
     textAlign: textItemAlign(item),
     textDirection: TextDirection.ltr,
   )..layout(minWidth: item.width, maxWidth: item.width);
-  // Una caja vacía ocupa una línea (si no, desaparece de la selección).
+  // An empty box occupies a line (otherwise, it disappears from selection).
   final h = painter.height < item.fontSize * item.lineHeight
       ? item.fontSize * item.lineHeight
       : painter.height;

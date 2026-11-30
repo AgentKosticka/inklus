@@ -9,7 +9,7 @@ void main() {
   const day = Duration.millisecondsPerDay;
   const card = Flashcard(id: 'c', pageId: 'p', front: Rect.fromLTWH(0, 0, 10, 10));
 
-  test('una tarjeta nueva toca ya', () => expect(card.isDue(now), isTrue));
+  test('A new card\'s been playing', () => expect(card.isDue(now), isTrue));
 
   test('«Bien» sigue 1 → 3 → intervalo × facilidad', () {
     var c = reviewCard(card, ReviewGrade.good, now);
@@ -22,7 +22,7 @@ void main() {
     expect(c.intervalDays, (3 * 2.5).round());
   });
 
-  test('«Otra vez» reinicia, baja la facilidad (mín. 1,3) y vuelve en 10 min', () {
+  test('Reboot again, lower ease (min. 1.3) and back in 10 min', () {
     var c = reviewCard(reviewCard(card, ReviewGrade.good, now), ReviewGrade.again, now);
     expect(c.reps, 0);
     expect(c.ease, closeTo(2.3, 1e-9));
@@ -33,13 +33,13 @@ void main() {
     expect(c.ease, 1.3);
   });
 
-  test('«Fácil» alarga el intervalo y sube la facilidad', () {
+  test(') Easy to lengthen the range and up the ease', () {
     final c = reviewCard(card, ReviewGrade.easy, now);
     expect(c.intervalDays, 2);
     expect(c.ease, closeTo(2.65, 1e-9));
   });
 
-  test('JSON de ida y vuelta', () {
+  test('JSON back and forth', () {
     final c = reviewCard(card.copyWith(back: const Rect.fromLTWH(0, 20, 10, 5)), ReviewGrade.good, now);
     final back = Flashcard.fromJson(c.toJson());
     expect(back.back, c.back);

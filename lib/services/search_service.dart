@@ -8,10 +8,10 @@ import '../models/note.dart';
 import 'file_utils.dart';
 import 'storage_service.dart';
 
-/// De dónde viene el texto que coincidió.
+/// Where's the text that's been matching from.
 enum SearchSource { title, typed, handwriting }
 
-/// Una coincidencia dentro de una nota.
+/// A coincidence inside a note.
 class SearchMatch {
   const SearchMatch({
     required this.pageIndex,
@@ -20,14 +20,14 @@ class SearchMatch {
     required this.source,
   });
 
-  /// Página (0-based) o -1 si coincidió el título.
+  /// Page (0-based) or -1 if the title coincided.
   final int pageIndex;
   final String? pageId;
   final String snippet;
   final SearchSource source;
 }
 
-/// Resultado: una nota con sus coincidencias.
+/// Result: a note with his coincidences.
 class SearchResult {
   const SearchResult({
     required this.noteId,
@@ -42,18 +42,18 @@ class SearchResult {
   final List<SearchMatch> matches;
 }
 
-/// Índice de búsqueda de contenido (offline, local).
+/// Content search index (offline, local).
 ///
-/// Por cada nota guarda su título y, por página, el **texto tecleado**
-/// (cajas de texto, se recalcula al indexar) y la **escritura reconocida**
-/// (OCR/ML Kit, se conserva hasta que se vuelva a reconocer esa página).
+/// For each note, his title remains and, by page, his ** text ** (text boxes, recalculates as an
+/// indexer) and his ** recognized writing ** (OCR / ML Kit, remains unchanged until his and his
+/// and his new page are recognised).
 ///
-/// La búsqueda ignora mayúsculas y acentos ("matematicas" encuentra
-/// "Matemáticas"). Archivo: `<appSupport>/inklus/search_index.json`.
+/// The search ignores capital and accents ("mathematicians" finds "Mathematics"). Archive:
+/// `<appSupport>/inklus/search_index.json`.
 class SearchService {
   SearchService({StorageService? storage}) : _storage = storage ?? StorageService.instance;
 
-  /// Instancia compartida (biblioteca y editor ven el mismo índice).
+  /// A shared instance (library and editor) sees the same index.
   static final SearchService instance = SearchService();
 
   static const _fileName = 'search_index.json';
@@ -68,8 +68,8 @@ class SearchService {
     return File('${base.path}/$_fileName');
   }
 
-  /// Carga el índice (una vez). Índices de versiones antiguas se descartan
-  /// y se reconstruyen al abrir las notas.
+  /// Loan the index (once). Old version indices are discarded and rebuilt at the opening of the
+  /// notes.
   Future<void> load() async {
     if (_loaded) return;
     _loaded = true;
@@ -100,8 +100,8 @@ class SearchService {
     }
   }
 
-  /// (Re)indexa una nota. El texto tecleado se toma de la nota; la escritura
-  /// reconocida previamente se conserva por página.
+  /// (re) indicates a note. The text typed is taken from the note and previously recognised writing
+  /// is preserved by page.
   Future<void> indexNote(String notebookId, Note note) async {
     await load();
     final previous = _index[note.id];
@@ -125,7 +125,7 @@ class SearchService {
     await _save();
   }
 
-  /// Guarda el texto reconocido de la escritura de una página.
+  /// Save the recognized text from a page's write.
   Future<void> setHandwriting(String noteId, String pageId, String text) async {
     await load();
     final note = _index[noteId];
@@ -141,7 +141,7 @@ class SearchService {
     if (_index.remove(noteId) != null) await _save();
   }
 
-  /// Busca en todas las notas indexadas (o solo en [onlyNoteId]).
+  /// Search all indexed notes (or only at [onlyNoteId]).
   List<SearchResult> search(String query, {String? onlyNoteId}) {
     final q = normalize(query.trim());
     if (q.isEmpty) return [];
@@ -186,7 +186,7 @@ class SearchService {
     return results;
   }
 
-  /// Minúsculas y sin acentos, para comparar.
+  /// Minipes and with no accents to compare.
   static String normalize(String s) {
     const from = 'áàäâãéèëêíìïîóòöôõúùüûñç';
     const to = 'aaaaaeeeeiiiiooooouuuunc';
@@ -199,8 +199,8 @@ class SearchService {
     return buf.toString();
   }
 
-  /// Fragmento de ~70 caracteres alrededor de la coincidencia, o null.
-  /// (La normalización no cambia la longitud, así que los índices valen.)
+  /// Fragment of ~ 70 characters around coincidence, or null. (Normalization does not change
+  /// length, so the indexes are valid.)
   static String? _snippet(String text, String normalizedQuery) {
     if (text.isEmpty) return null;
     final idx = normalize(text).indexOf(normalizedQuery);

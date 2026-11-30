@@ -38,15 +38,14 @@ import '../services/update_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/text_layout.dart';
 
-/// Archivos `.inklus` recibidos como argumento al arrancar (escritorio).
+/// Files `.inklus` received as an argument at startup (desk).
 List<String> launchFiles = const [];
 
-/// Biblioteca de cuadernos (pantalla de inicio).
+/// Loretnote library (start screen).
 ///
-/// Muestra la lista de cuadernos guardados con una miniatura de su primera
-/// página y permite crear, abrir, renombrar, duplicar, eliminar, buscar,
-/// ordenar y asignar color de portada. Al tocar un cuaderno se navega al
-/// editor ([HomeScreen]); al volver, se refresca la lista.
+/// It shows the list of notebooks with a miniature of its first page and allows to create, open,
+/// rename, double, remove, search, order and assign cover color. When a notebooks are sailed to the
+/// editor ([HomeScreen]) and once back, the list will be refreshed.
 class NotebookLibraryScreen extends StatefulWidget {
   final VoidCallback? onToggleTheme;
 
@@ -59,22 +58,22 @@ class NotebookLibraryScreen extends StatefulWidget {
 class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
   final StorageService _storage = StorageService.instance;
 
-  /// null mientras carga el índice por primera vez.
+  /// null while charging the index for the first time.
   List<NotebookMeta>? _metas;
 
-  /// Texto de búsqueda.
+  /// Search text.
   String _searchQuery = '';
 
-  /// Criterio de ordenación.
+  /// Management criterion.
   _SortBy _sortBy = _SortBy.updatedDesc;
 
-  /// Carpeta dinámica activa (null = ver todos).
+  /// Active dynamic folder (null = see all).
   SmartFolder? _activeFolder;
 
-  /// Sección de la navegación lateral.
+  /// Section of lateral navigation.
   _Section _section = _Section.all;
 
-  /// Vista en cuadrícula (portadas) o lista (compacta). Se recuerda.
+  /// A grid view (cover) or list (compact). Remember.
   bool _listView = false;
   static const _prefListView = 'library_list_view';
 
@@ -110,7 +109,7 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
           : context.l10n.libSyncStopped(meta.title),
     );
     if (!enable || !DriveSyncService.instance.isSignedIn) return;
-    // Primera subida (silenciosa) del cuaderno recién activado.
+    // First (silent) rise of the newly activated notebook.
     final nb = await _storage.loadNotebook(meta.id);
     for (final note in nb?.notes ?? const <Note>[]) {
       try {
@@ -125,7 +124,7 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     }
   }
 
-  /// Aviso de versión nueva (como mucho una vez al día; apagable en Configuración).
+  /// New version notice (at most once a day).
   Future<void> _checkUpdates() async {
     final info = await UpdateService.check();
     if (info == null || !mounted) return;
@@ -148,11 +147,11 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     super.initState();
     _reload();
     _loadViewPref();
-    // Restaura la sesión de Google (silenciosa).
+    // Reinstates Google's (silent) session.
     DriveSyncService.instance.restoreSession();
     _checkUpdates();
-    // Archivos .inklus abiertos desde fuera (Drive, Archivos…), Android.
-    // Escritorio: archivos pasados como argumento (doble clic / «Abrir con»).
+    // .inklus Files open from outside (Drive, Files), Android. Desk: Files passed as argument
+    // (double click /).
     for (final f in launchFiles) {
       _importIncoming(f);
     }
@@ -196,11 +195,11 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     setState(() => _metas = metas);
   }
 
-  /// Lista filtrada y ordenada de cuadernos.
+  /// Retiring and tidy list of notebooks.
   List<NotebookMeta> get _filteredMetas {
     var list = _metas ?? [];
 
-    // Sección de la navegación lateral.
+    // Section of lateral navigation.
     switch (_section) {
       case _Section.all:
         break;
@@ -211,12 +210,12 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
         list = list.where((m) => m.favorite).toList();
     }
 
-    // Aplicar carpeta dinámica.
+    // Apply dynamic folder.
     if (_activeFolder != null) {
       list = _activeFolder!.apply(list);
     }
 
-    // Aplicar búsqueda (título + tags).
+    // Apply search (title + tags).
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
       list = list.where((m) {
@@ -247,9 +246,10 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     return list;
   }
 
-  // -------------------------------------------------------------------------
-  // Acciones de navegación
-  // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------
+  // Navigation actions
+  // ---------------------------------------------------------------------------------------------------
+  // ---
 
   void _openSettings() {
     Navigator.of(context).push(
@@ -259,9 +259,9 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Acciones sobre cuadernos
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- actions
+  // about
+  // -------------------------------------------------------------------------------------------------------------------------------------
 
   Future<void> _openNotebook(NotebookMeta meta) => _openNotebookById(meta.id);
 
@@ -333,7 +333,7 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     await _reload();
   }
 
-  /// Asigna un color de portada al cuaderno.
+  /// Assign a cover color to the notebook.
   Future<void> _setNotebookColor(NotebookMeta meta) async {
     const colors = kCoverColors;
     final selected = await showModalBottomSheet<int?>(
@@ -401,8 +401,8 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     await _reload();
   }
 
-  /// Importa un cuaderno `.inklus` o un respaldo completo `.zip` (el tipo se
-  /// detecta por el contenido, ver [ImportService]).
+  /// It matters a notebook `.inklus` or a complete backup `.zip` (type detects by content, see
+  /// [ImportService]).
   Future<void> _importInklus() async {
     final l10n = context.l10n;
     try {
@@ -427,12 +427,12 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => NoteListScreen(notebook: nb)),
     );
-    // No limpiar _thumbs: la caché versionada se invalida
-    // automáticamente si el notebook fue modificado (updatedAt).
+    // Do not clear _ thumbs: the versioned cache will be automatically invalidated if the notebook
+    // was modified (updatedAt).
     await _reload();
   }
 
-  /// Búsqueda global de contenido; abre la nota en la página encontrada.
+  /// Overall search for content and open note to found page.
   Future<void> _searchInContent() async {
     await showSearchSheet(
       context,
@@ -495,7 +495,7 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     }
   }
 
-  /// Edita las etiquetas de un cuaderno.
+  /// Edit the labels of a notebook.
   Future<void> _editTags(NotebookMeta meta) async {
     final allTags = await _storage.allTags();
     if (!mounted) return;
@@ -598,7 +598,7 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     );
   }
 
-  /// Navegación: secciones, carpetas inteligentes, papelera y ajustes.
+  /// Navigation: sections, smart folders, bin and settings.
   Widget _navList({required bool inDrawer}) {
     Widget tile(
       IconData icon,
@@ -687,7 +687,7 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     );
   }
 
-  /// Menú ⋮ (solo en pantallas estrechas; en tablet todo está en el lateral).
+  /// Menu päntit (only with narrow screens and with tablet everything's on the side).
   Widget _moreMenu() => MenuAnchor(
     menuChildren: [
       MenuItemButton(
@@ -720,7 +720,7 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
         _Section.favorites => context.l10n.libNavFavorites,
       };
 
-  /// Título, búsqueda y controles de orden/vista.
+  /// Title, search and order / view controls.
   Widget _buildHeader(int total) {
     final shown = _filteredMetas.length;
     return Padding(
@@ -854,7 +854,7 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
         sliver: SliverGrid.builder(
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 220,
-            // Portada (~220) + bloque de texto, que crece con textScaler.
+            // Home cover (~ 220) + text block, growing with textScaler.
             mainAxisExtent:
                 220 +
                 80 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.6),
@@ -894,13 +894,13 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
   }
 }
 
-/// Criterios de ordenación.
+/// Management criteria.
 enum _SortBy { updatedDesc, updatedAsc, titleAsc, titleDesc }
 
-/// Secciones de la navegación lateral.
+/// Section of lateral navigation.
 enum _Section { all, recent, favorites }
 
-/// Logo + nombre de la app.
+/// Loan + name of the app.
 class _Brand extends StatelessWidget {
   const _Brand();
 
@@ -923,8 +923,8 @@ class _Brand extends StatelessWidget {
   );
 }
 
-/// Tarjeta de un cuaderno. En cuadrícula: portada grande + título, fecha,
-/// etiquetas y estrella de favorito. En lista ([compact]): fila compacta.
+/// A notebook card. A grid: big cover + title, date, labels and favorite star.[compact]): compact
+/// row.
 class _NotebookCard extends StatelessWidget {
   const _NotebookCard({
     required this.meta,
@@ -1069,7 +1069,7 @@ class _NotebookCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Portada con sombra suave, como un cuaderno físico.
+                  // A soft shade with a physical notebook.
                   DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: Radii.mdAll,
@@ -1134,9 +1134,9 @@ class _NotebookCard extends StatelessWidget {
   }
 }
 
-/// Icono que muestra el estado de sincronización de un cuaderno.
-/// Se auto-suscribe a DriveSyncService para actualizarse solo cuando
-/// cambia el estado de ESTE cuaderno, sin reconstruir toda la grilla.
+/// Icon showing the status of synchronization of a notebook. Self-subscribes to DriveSyncService to
+/// get up to date only after changing the status of this notebook, without rebuilding the whole
+/// grid.
 class _SyncIcon extends StatelessWidget {
   final String notebookId;
   final bool syncEnabled;
@@ -1180,7 +1180,7 @@ class _SyncIcon extends StatelessWidget {
   }
 }
 
-/// Opción de ordenación en el bottom sheet.
+/// The planning option for the bottom sheet.
 class _SortOption extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1218,8 +1218,8 @@ class _SortOption extends StatelessWidget {
   }
 }
 
-/// Portada estética para cuadernos sin contenido.
-/// Muestra un gradiente con icono y título estilizado.
+/// Stretch cover for notebooks with no contents. It shows a gradient with an icon and stylized
+/// title.
 class _NotebookCover extends StatelessWidget {
   final Color? color;
   final String title;
@@ -1227,7 +1227,7 @@ class _NotebookCover extends StatelessWidget {
   final String coverStyle;
   final String? coverImagePath;
 
-  /// Radio de la esquina: el de la tarjeta que la contiene.
+  /// Corner radio: That of the card that contains it.
   final BorderRadius radius;
 
   const _NotebookCover({
@@ -1272,8 +1272,8 @@ class _NotebookCover extends StatelessWidget {
   }
 }
 
-/// Placa de papel con el título: contraste garantizado sobre cualquier
-/// color o imagen de portada (tinta oscura sobre papel claro).
+/// Paper plate with title: guaranteed contrast about any cover color or image (dark ink on light
+/// paper).
 class _TitlePlate extends StatelessWidget {
   const _TitlePlate(this.title);
   final String title;
@@ -1311,8 +1311,8 @@ class _TitlePlate extends StatelessWidget {
   }
 }
 
-/// Limita el ancho del contenido en pantallas muy anchas (la rejilla de
-/// cuadernos no se estira indefinidamente) y lo centra.
+/// It limits the width of the contents on very broad screens (the notebooks grid does not stretch
+/// indefinitely) and focuses them.
 class _MaxWidth extends StatelessWidget {
   const _MaxWidth({required this.child});
   final Widget child;

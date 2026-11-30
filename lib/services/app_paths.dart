@@ -6,20 +6,24 @@ import 'package:path_provider/path_provider.dart';
 
 import 'file_utils.dart';
 
-/// Rutas de datos de la app. **Única fuente** de `<appSupport>/inklus` y de
-/// sus subcarpetas: ningún servicio vuelve a construirlas a mano.
+/// Data routes from the app. ** Unite source ** of `<appSupport>/inklus` and its subfolders: No
+/// service will be built again by hand.
 ///
 /// ```
 /// inklus/
-///   index.json · notebooks/ · notes/ · trash/        (StorageService)
-///   images/ · restored/<id>/ · pdf_imports/          (imágenes)
-///   templates/ · marketplace/ · versions/ · exports/
-///   stats.json · reminders.json · calendar.json …
+///   index.json notebooks / _ note / _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+///   _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+///   _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+///   _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+///   _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+///   _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _StorageService) images / · restored /
+///   < id > / · pdf_imports/ (images) templates / _ BAR _ stats.json · reminders.json ·
+///   calendar.json …
 /// ```
 abstract final class AppPaths {
   static Directory? _rootOverride;
 
-  /// Carpeta raíz para tests (null = la real).
+  /// Retirement kit for tests (null = actual).
   @visibleForTesting
   static set rootOverride(Directory? dir) => _rootOverride = dir;
 
@@ -33,14 +37,14 @@ abstract final class AppPaths {
     return dir;
   }
 
-  /// Subcarpeta [relative] de la raíz, creada si no existe.
+  /// Subfolder [relative] from the root, created if it doesn't exist.
   static Future<Directory> dir(String relative) async {
     final dir = Directory('${(await root()).path}/$relative');
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }
 
-  /// Archivo [name] en la raíz (no lo crea).
+  /// File [name] at the root (do not believe).
   static Future<File> file(String name) async => File('${(await root()).path}/$name');
 
   static Future<Directory> images() => dir('images');
@@ -49,6 +53,6 @@ abstract final class AppPaths {
   static Future<Directory> templates() => dir('templates');
   static Future<Directory> exports() => dir('exports');
 
-  /// Imágenes extraídas de un `.inklus` importado o restaurado.
+  /// Images from an `.inklus` imported or restored.
   static Future<Directory> restored(String id) => dir('restored/$id');
 }

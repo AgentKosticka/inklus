@@ -1,36 +1,32 @@
-# 🚀 Publicar una versión
+# Publishing a release
 
-Distribución sin Google Play: **GitHub Releases** (APK/AAB firmados por la CI en tags `v*`) e idealmente IzzyOnDroid. Licencia GPL-3.0-or-later.
+Inklus distributes signed Android APKs, an Android App Bundle, and Linux packages through GitHub Releases under GPL-3.0-or-later.
 
-## Antes de etiquetar
+## Prepare the version
 
-1. `flutter analyze` (0 issues), `flutter test`, `flutter test integration_test -d linux`.
-2. Prueba en tablet con el guion de [`testing.md`](testing.md).
-3. Sube la versión en **`pubspec.yaml`** (`version: X.Y.Z+N`, `N` siempre creciente) y en **`lib/constants.dart`** (`kAppVersion`). `test/app_version_test.dart` comprueba que coincidan.
-4. Añade la sección `## [X.Y.Z] — AAAA-MM-DD` a `CHANGELOG.md`, **en español y en inglés** (sección `### English`): el workflow copia esa sección completa a las notas de la release.
-5. Actualiza `ROADMAP.md` si cambia el estado del proyecto.
+1. Run `flutter analyze`, `flutter test`, and `flutter test integration_test -d linux`. Follow the tablet checks in [Device testing](testing.md).
+2. Update `version: X.Y.Z+N` in `pubspec.yaml`. Increase the Android build number `N` and set `kAppVersion` in `lib/constants.dart` to the same public version. The version test checks these values.
+3. Add a matching `## [X.Y.Z]` section to `CHANGELOG.md`. CI copies that section into the release notes. Update the roadmap if the project status has changed.
 
-## Etiquetar
+## Publish
 
-```bash
+Run **CI — Inklus** manually on `main`, or push the matching version tag:
+
+```sh
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 
-La CI (`.github/workflows/ci.yml`, job `release`) comprueba que el tag coincida con `pubspec.yaml`, firma el APK/AAB y crea la release con las notas del CHANGELOG.
+The workflow checks the tag against the app version, builds the packages, and publishes the release. A regular push to main runs the checks and builds.
 
-## Firma (una sola vez, manual)
+## Android signing
 
-- Genera un keystore **y guárdalo a buen recaudo**: si cambia la clave, los usuarios deben desinstalar para actualizar.
-- Secretos del repositorio (Settings → Secrets → Actions): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-- Para builds locales firmados usa `android/key.properties` (**nunca versionado**) con las mismas cuatro claves; sin él, release firma con la clave de debug.
-- Para huellas SHA-1 (registro de Google Sign-In) usa `keytool -list`; son públicas, las contraseñas no.
-- **Nunca** subas `key.properties`, `*.jks` ni `client_secret*.json`; la CI ejecuta gitleaks.
+Keep a private backup of the keystore. Android requires the same signing identity for in-place updates. Configure the repository’s Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`.
 
-## Google Sign-In / Drive
+For local signed builds, configure `android/key.properties`. Without it, local release builds use debug signing. Keep keystores, passwords, and client secrets out of version control.
 
-Las SHA-1 de debug y de release deben estar registradas en Google Cloud (cliente OAuth Android). Para uso público, publica la pantalla de consentimiento (*Publish app*) con la URL de [`privacy.md`](privacy.md); si no, 100 usuarios de prueba y tokens de 7 días.
+## Google sign-in and Drive
 
-## Después
+Register the SHA-1 fingerprints of both debug and release certificates in the Android OAuth client in Google Cloud. Use `keytool -list` to inspect the public fingerprints. For public use, publish the consent screen and supply the [privacy policy](privacy.md). Testing-mode limits include 100 test users and seven-day tokens.
 
-Descarga el APK de la release y compruébalo en un dispositivo limpio (instalación, abrir cuaderno, escribir, exportar).
+After publishing, download the signed APK and test installation, opening a notebook, handwriting, and export on a clean device.

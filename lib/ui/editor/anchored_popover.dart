@@ -3,12 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 
-/// Muestra [builder] en una tarjeta flotante **anclada** bajo el widget de
-/// [anchorContext] (p. ej. el botón de la herramienta). Se cierra al tocar
-/// fuera o con atrás. Devuelve el valor con el que se haga `Navigator.pop`.
+/// Sample [builder] on a floating card ** anchored ** under the widget of [anchorContext] (e.g.
+/// tool button). Closed at play outside or with back. Returns the value with which you do
+/// `Navigator.pop`.
 ///
-/// Se usa para las opciones de cada herramienta: así no ocupan una barra fija
-/// y el lienzo queda libre (patrón de GoodNotes/Notability).
+/// It's used for the options of each tool: so they don't have a fixed bar and the canvas's free (
+/// GoodNotes/ Notability).
 Future<T?> showAnchoredPopover<T>({
   required BuildContext context,
   required BuildContext anchorContext,

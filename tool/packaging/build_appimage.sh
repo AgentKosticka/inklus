@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Empaqueta el build de Linux de Inklus como AppImage (un solo archivo
-# ejecutable que funciona en casi cualquier distribución x86_64).
+# Packages Inklus's Linux Building as AppImage (a single executable file that works at nearly any
+# distribution) x86_64).
 #
 #   flutter build linux --release
 #   APPIMAGETOOL=/ruta/appimagetool-x86_64.AppImage tool/packaging/build_appimage.sh
 #
-# Resultado: dist/Inklus-<versión>-x86_64.AppImage
-# appimagetool: https://github.com/AppImage/appimagetool/releases (continuous).
+# Result: disc / Inklus- < version > -x86_64.AppImage appimagetool:
+# https://github.com/AppImage/appimagetool/releases (continuous).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -18,13 +18,13 @@ APPDIR="$ROOT/build/Inklus.AppDir"
 OUT="$ROOT/dist/Inklus-$VERSION-x86_64.AppImage"
 TOOL="${APPIMAGETOOL:-appimagetool}"
 
-[ -x "$BUNDLE/inklus" ] || { echo "Falta $BUNDLE: ejecuta 'flutter build linux --release'"; exit 1; }
+[ -x "$BUNDLE/inklus" ] || { echo "Missing $BUNDLE. Run 'flutter build linux --release'"; exit 1; }
 
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" "$ROOT/dist"
 cp -r "$BUNDLE/." "$APPDIR/usr/bin/"
 
-# Punto de entrada: el bundle de Flutter busca lib/ y data/ junto al binario.
+# The entrance point: Flutter's Bundle looks for lib / and datus / next to the binary.
 cat > "$APPDIR/AppRun" <<'RUN'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
@@ -47,6 +47,6 @@ DESK
 cp "$ROOT/assets/icon/app_icon.png" "$APPDIR/inklus.png"
 ln -sf inklus.png "$APPDIR/.DirIcon"
 
-# APPIMAGE_EXTRACT_AND_RUN: funciona aunque el sistema no tenga FUSE.
+# APPIMAGE_EXTRACT_AND_RUN: works even if the system does not have FUSE.
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" --no-appstream "$APPDIR" "$OUT"
 echo "AppImage: $OUT"

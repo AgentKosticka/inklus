@@ -11,8 +11,8 @@ import 'package:inklus/services/import_service.dart';
 import 'package:inklus/services/inklus_format.dart';
 import 'package:inklus/services/storage_service.dart';
 
-/// Entradas hostiles/corruptas: nunca deben escribir fuera de la carpeta ni
-/// lanzar `Error`s no controlados (RangeError, TypeError…), solo excepciones.
+/// Hostile / corrupt inputs: never write out of folder or launch `Error`Uncontrolled (RangeError,
+/// TypeError), only exceptions.
 void main() {
   late Directory tmp;
   setUp(() => tmp = Directory.systemTemp.createTempSync('inklus_host_'));
@@ -33,7 +33,7 @@ void main() {
     }
   }
 
-  test('zip-slip: imágenes con ../ no escapan de la carpeta de extracción',
+  test('Keep archive image paths inside the extraction directory',
       () async {
     final extract = Directory('${tmp.path}/a/b')..createSync(recursive: true);
     final nb = utf8.encode(jsonEncode({'id': 'nb', 'title': 't', 'noteIds': []}));
@@ -52,7 +52,7 @@ void main() {
     expect(escaped, isEmpty, reason: 'archivos fuera: $escaped');
   });
 
-  test('basura aleatoria y zips truncados solo lanzan Exception', () async {
+  test('Reject random and truncated ZIP archives with an exception', () async {
     final r = Random(5);
     final valid = zip({
       'notebook.json':
@@ -77,7 +77,7 @@ void main() {
     expect(bad, isEmpty, reason: bad.take(5).join('; '));
   });
 
-  test('JSON con tipos incorrectos no revienta con Error', () async {
+  test('Handle JSON fields of the wrong type without throwing an Error', () async {
     final cases = <Map<String, Object?>>[
       {'title': 't', 'noteIds': []}, // sin id
       {'id': 5, 'title': 't', 'noteIds': []},
@@ -97,7 +97,7 @@ void main() {
   });
 
   group('BackupCrypto', () {
-    test('cualquier byte alterado o truncado hace fallar el descifrado',
+    test('Reject tampered and truncated encrypted backups',
         () async {
       final plain = Uint8List.fromList(utf8.encode('contenido secreto ñ 🔐' * 5));
       final enc = await BackupCrypto.encrypt(plain, 'clave');
@@ -114,7 +114,7 @@ void main() {
       }
     });
 
-    test('cifrar dos veces da salidas distintas (sal/nonce aleatorios)',
+    test('Use a fresh salt and nonce for each encryption',
         () async {
       final p = Uint8List.fromList([1, 2, 3]);
       final a = await BackupCrypto.encrypt(p, 'k');

@@ -1,80 +1,80 @@
-# Inklus — Plan de rework (base, comunidad y UI premium)
+# Inklus rework plan
 
-> Estado (2026-10-15): **Fases A–D ejecutadas**; queda la *Ronda 2* y lo marcado «pendiente» abajo. Auditoría del 2026-10-14. Documento de traspaso: quien retome el trabajo puede empezar aquí. Contexto técnico en `ROADMAP.md`; arquitectura en `docs/ARCHITECTURE.md` (Fase A la crea a partir de la guía técnica actual).
+> Status (2026-10-15): ** Fases A ″ D executed ** and the * Ronda 2 * and the marked "pounding") down. Audit of 2026-10-14. Transfer document: whoever takes up work can start here. `ROADMAP.md`architecture `docs/ARCHITECTURE.md` (A phase creates from the current technical guide).
 
-## Objetivo
-Dejar Inklus listo para colaboradores y hacer que biblioteca, portadas y barra del editor se sientan como un producto premium (nivel GoodNotes/Notability), manteniendo: gratis, offline-first, GPL-3.0-or-later, multilingüe.
+## Objective
+Let Inklus ready for partners and make library, cover and bar of the editor feel as a premium product (level GoodNotes/ Notability), while maintaining: free, offlinesfirst, GPL-3.0-or -later, multilingual.
 
-## Reglas del proyecto (aplican a toda ejecución)
-- Todo a nombre del mantenedor (Pedro, `Pedroj-64`) con su identidad de git/gh. Sin trailers ni menciones de herramientas de generación de código en commits, PR, docs o código.
-- No hacer commit/push/PR sin petición explícita del mantenedor.
+## Project rules
+- All in the name of the maintainer (Peter, `Pedroj-64`) with his git / gh identity. Without trailer or code generation tools mentioned in commits, PR, docs or code.
+- Do not make commit / push / PR without explicit request from the maintainer.
 - Nunca versionar secretos (`key.properties`, `*.jks`, `client_secret*.json`).
-- Idiomas objetivo: es, en, pt-BR, fr, de. Texto nuevo siempre por ARB (`context.l10n`).
-- Historial de git: no reescribir (decisión tomada).
+- Target languages: es, in, pt-BR, fr, from. New text always by ARB (`context.l10n`).
+- Git History: Do not rewrite (decision made).
 
-> **Pendiente de las fases A–D:** `Hero` tarjeta→editor (no se hizo: el editor es un lienzo pesado, no tiene un elemento destino equivalente); revisión nativa de pt/fr/de; READMEs pt/fr/de (se deja es/en); títulos por defecto guardados en datos ('Sin título'); una pasada de `dart format` (el repo no está formateado y hacerlo ensuciaría el historial).
+> **To be completed with phases A and D: ** `Hero` → editor card (did not: the editor is a heavy canvas, does not have an equivalent destination item); native review of pt / fr / de and Readms sts / fr / de (lt's been put at / at) and default titings saved in data ('Without title') and a passing of `dart format` (The repo isn't formatted and to do so would get his record dirty).
 
-## Fase A — Limpieza y gobernanza (sin tocar código de la app)
-1. **Limpiar el árbol**: `ROADMAP.md` (líneas 3 y 5, "para la IA" → "para colaboradores"); `.gitignore` (bloque de asistentes, L154-187: dejar reglas neutras; lo local va al ignore global del desarrollador); borrar `.github/modernize/`; `AGENTS.md` sale del repo y su contenido pasa a `docs/ARCHITECTURE.md` redactado como guía para contribuidores.
-2. **Archivos de comunidad** (es/en donde sea público):
-   - `CONTRIBUTING.md` (+ `.es.md`): setup, `flutter analyze` en 0, tests, Conventional Commits, ramas, DCO (`Signed-off-by`, sin CLA), flujo de PR, cómo traducir.
-   - `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md` (reporte privado vía GitHub Security Advisories), `SUPPORT.md`, `GOVERNANCE.md` corto (mantenedor principal, cómo se decide), `CODEOWNERS`.
+## Phase A — Repository cleanup and governance
+1. **Clean up the tree **: `ROADMAP.md` (lines 3 and 5, "for IA" → "for partners") `.gitignore` (attendance block, L154-187: leave neutral rules; local goes to the developers' global ignore) `.github/modernize/`; `AGENTS.md` and its contents are moved to `docs/ARCHITECTURE.md` as a guide for contributors.
+2. **Community archives ** (es / where public):
+   - `CONTRIBUTING.md` (+ `.es.md`): situp, `flutter analyze` in 0, tests, conventional commits, branches, DCO (`Signed-off-by`without a), PR flow, how to translate.
+   - `CODE_OF_CONDUCT.md` (contributor Covenant 2.1), `SECURITY.md` (private report via GitHub Security Advisories), `SUPPORT.md`, `GOVERNANCE.md` shortterm (main maintainer, how to decide), `CODEOWNERS`.
    - `.github/ISSUE_TEMPLATE/{bug,feature,translation}.yml` + `config.yml`, `.github/pull_request_template.md`, `dependabot.yml`.
-   - Licencia: mantener GPL-3.0-or-later; documentar fuentes OFL (`third_party_licenses/`) y regla CC0/CC-BY para el marketplace.
-3. **Docs**: `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md` (tokens, reglas de UI, checklist premium), `docs/TRANSLATING.md`, `docs/RELEASING.md` (firma, tags, CHANGELOG; sin secretos). Enlazar desde ambos README. Reducir `ROADMAP.md` a estado + próximas rondas.
+   - License: maintain GPL-3.0-or-later and document OFL sources (`third_party_licenses/`) and CC0 / CC-BY rule for the market place.
+3. **Docs **: `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md` (tokens, IU rules, premium checklist), `docs/TRANSLATING.md`, `docs/RELEASING.md` (sign, tags, CHANGELOG, without secrets). `ROADMAP.md` a status + next rounds.
 
-## Fase B — Datos seguros
-- `WidgetsBindingObserver` → `flush()` en `paused/inactive/detached` (`lib/logic/canvas_controller.dart`, `lib/ui/home_screen.dart`).
-- Aviso visible si falla el guardado (hoy solo `debugPrint` en `saveNow`); enrutar los `catch (_)` críticos de `storage_service.dart` a `ErrorLog`.
-- `schemaVersion` por nota (`Note.toJson/fromJson`) con migración trivial y test de ida y vuelta.
-- `analysis_options.yaml`: `strict-casts`, `strict-raw-types`, `unawaited_futures`, `use_build_context_synchronously`, `prefer_const_constructors`; corregir lo que salga sin suprimir.
+## Phase B — Data safety
+- `WidgetsBindingObserver` → `flush()` in `paused/inactive/detached` (`lib/logic/canvas_controller.dart`, `lib/ui/home_screen.dart`).
+- Visible notice if the saved fails (today only `debugPrint` in `saveNow`) and routing them with `catch (_)` and `storage_service.dart` a `ErrorLog`.
+- `schemaVersion` by note (`Note.toJson/fromJson`) with trivial migration and back and forth.
+- `analysis_options.yaml`: `strict-casts`, `strict-raw-types`, `unawaited_futures`, `use_build_context_synchronously`, `prefer_const_constructors`Retiring anything that goes without abolishing.
 
-## Fase C — Consistencia de UI y sensación premium
+## Phase C — Interface consistency
 Reutilizar `ui/theme/tokens.dart`, `inklus_colors.dart`, `ui/widgets/page_scaffold.dart`, `dialogs.dart`.
-1. Borrar código muerto `lib/utils/design_tokens.dart` y `lib/utils/theme_colors.dart`.
-2. Tokens nuevos: elevaciones/sombras (hoy 6 `BoxShadow` y 12 `elevation:` sueltos) y roles de texto para los ~58 `fontSize:` inline; unificar el azul de marca (`app_theme.dart:19` 0xFF3B6FF6 vs `constants.dart:135` 0xFF3B82F6; `kAccentDark`).
-3. Migrar a tokens: `create_notebook_screen.dart` (45 literales), `template_picker_sheet.dart` (36), `notebook_library.dart` (17), `custom_color_dialog.dart`, `layers_sidebar.dart` (L160 rompe modo oscuro). Quitar texto <12 pt y objetivos <48 dp.
-4. Componentes únicos: biblioteca usa `EmptyState`; hojas con `SheetHeader`; menú de tarjetas con `MenuAnchor` (`note_list_screen.dart:339`); helper único de snackbar; `showConfirmDialog/showTextPrompt` con etiquetas l10n obligatorias.
-5. **Notas elegantes**: portadas con miniatura de la página 1 o placa de título (fuentes empaquetadas), color de título con contraste automático, radio del painter = radio de tarjeta, sombras en capas, `Hero` tarjeta→editor, feedback de pulsación y háptico; barra del editor flotante y redondeada con glifos propios (punta, grosor y color en vivo); `textScaler` y celdas flexibles; ancho máximo de contenido en pantallas anchas; semantics en swatches, portadas y miniaturas.
-6. Verificación visual: `flutter test tool/screenshots/screenshots_test.dart` en claro/oscuro, es/en y un idioma largo (de).
+1. Delete Dead Code `lib/utils/design_tokens.dart` and `lib/utils/theme_colors.dart`.
+2. New Tokens: elevations / shadows (today 6 `BoxShadow` and 12 `elevation:` and text roles for ~ 58 `fontSize:` inline; unify the branded blue (`app_theme.dart:19` 0xFF3B6FF6 vs `constants.dart:135` 0xFF3B82F6; `kAccentDark`).
+3. To migrate to tokens: `create_notebook_screen.dart` (45 literal), `template_picker_sheet.dart` (36), `notebook_library.dart` (17), `custom_color_dialog.dart`, `layers_sidebar.dart` (L160 breaks dark mode). Remove text < 12 sts and targets < 48 dp.
+4. Unique components: library uses `EmptyState`with a `SheetHeader`and card menu with `MenuAnchor` (`note_list_screen.dart:339`) and a single snack helper `showConfirmDialog/showTextPrompt` with required l10N labels.
+5. **Stylish note **: with miniature cover of page 1 or tipboard (packed sources), title color with automatic contrast, pinterlight = card radius, layers shadows, `Hero` → editor, pounding and daptic feedback card and floating and rounded editor bar with its own gloves (end, thickness and live color) `textScaler` and flexible cells, maximum width of contents on broad screens and weekly with swatches, gates and miniatures.
+6. Visual check: `flutter test tool/screenshots/screenshots_test.dart` in light / dark, it's / in and a long (from) language.
 
-## Fase D — Multilingüe
-- Añadir `app_pt.arb` (pt-BR), `app_fr.arb`, `app_de.arb` desde `app_es.arb` (603 claves). Extender `test/l10n_test.dart` a los cinco idiomas.
-- Pasar a l10n los literales restantes (`Half Ltr`, `Hex`, nombres de `kCoverColors`). Los títulos por defecto guardados en datos ('Sin título', 'Mi cuaderno') quedan como deuda documentada: clave neutra + migración en una ronda posterior.
-- READMEs pt/fr/de mínimos o dejar es/en y pedir ayuda comunitaria en `docs/TRANSLATING.md`.
+## Phase D — Localization
+- Add `app_pt.arb` (pt-BR), `app_fr.arb`, `app_de.arb` from `app_es.arb` (603 keys) Extender `test/l10n_test.dart` to all five languages.
+- To put the remaining literals to lt (`Half Ltr`, `Hex`, names `kCoverColors`). The default titings saved in data ("Without title," "My notebook") are as documented debt: neutral key and migration at a later round.
+- Readms pt / fr / minimum or leave es / in and demand Community assistance at `docs/TRANSLATING.md`.
 
-## Ronda 2 (después)
-Latencia de tinta (`getCoalescedEvents`, puntos predichos, trazo activo incremental, curva de presión/calibración); dividir `StorageService` (1606 l.) y `HomeScreen` (1783 l.); tests de borrador, lazo, undo, painters con goldens; PDF vectorial; accesibilidad completa; marketplace con contenido real.
+## Second round
+Ink latency (`getCoalescedEvents`, preset points, incremental active strap, pressure curve / calibration), divide `StorageService` (1606 l.) and `HomeScreen` (1783 l.); paper, loop, undo, painters with golds; PDF vector; complete accessibility; market place with real content.
 
-## Verificación
+## Verification
 - `flutter analyze` → 0 issues; `flutter test`; `flutter test integration_test -d linux`.
-- Capturas claro/oscuro y recorrido manual biblioteca → cuaderno → editor (`flutter run -d linux`); prueba en tablet según `docs/testing.md`.
-- Búsqueda en el árbol (excluyendo `.git`, `build`, `.dart_tool`) de menciones a herramientas de generación de código o a "la IA" sin resultados, salvo el reconocimiento de escritura on-device (ML Kit), que es legítimo.
+- clear and dark capture and manual library tour → notebook → editor (`flutter run -d linux`) and tablet testing `docs/testing.md`.
+- Search in the tree (excluding `.git`, `build`, `.dart_tool`) from references to code generation tools or to "IA" with no results, except for recognition of on-device (ML Kit), which is legitimate.
 
 ---
 
-# Anexo — Hallazgos de la auditoría (2026-10-14)
+# Appendix — October 14, 2026 audit findings
 
-## Gobernanza
-- Existen: `LICENSE` (GPL-3.0), `CHANGELOG.md`, `ROADMAP.md`, `docs/{privacy,testing}.md`, `third_party_licenses/` (8 OFL), `marketplace/`, CI en `.github/workflows/ci.yml`.
-- Faltan: CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT, GOVERNANCE, CODEOWNERS, plantillas de issue/PR, dependabot.
-- Siete commits antiguos (v1.1–1.3) llevan trailers automáticos de una herramienta externa; se dejan como están (no reescribir historia).
-- i18n (al auditar): solo es/en, 603 claves cada uno; ahora son 5 idiomas con paridad exigida por `test/l10n_test.dart`.
+## Governance
+- There are: `LICENSE` (GPL-3.0), `CHANGELOG.md`, `ROADMAP.md`, `docs/{privacy,testing}.md`, `third_party_licenses/` (8 OFL), `marketplace/`, `.github/workflows/ci.yml`.
+- Failed: CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUpport, GOVERNANCE, CODEOWNERS, issue / PR templates, dependent.
+- Seven old commitments (v1.1) have automatic trailer from an outside tool and are put as they are (do not rewrite history).
+- i18N (while listening): only is / in, 603 keys each, and they are now 5 languages with parity required by `test/l10n_test.dart`.
 
-## Código y lienzo
-1. Sin flush de autoguardado al pausar la app → se pueden perder los últimos trazos (<600 ms).
-2. `saveNow` solo hace `debugPrint` si falla; 19 `catch (_)` silenciosos.
-3. Sin `schemaVersion` por nota.
-4. Tinta: sin `getCoalescedEvents` ni puntos predichos; presión 0/>1 → 0.5, sin curva ni tilt; `getStroke` recalcula el trazo activo entero por frame (`world_painter.dart:466-476`); `CanvasPainter.shouldRepaint` crea listas por llamada (`drawing_canvas.dart:230-241`).
+## Canvas and source code
+1. Without autosaved flush while pausing the app → you can miss the last strokes (< 600 ms).
+2. `saveNow` Just do `debugPrint` if it fails, 19 `catch (_)` Silent.
+3. Without `schemaVersion` by note.
+4. Ink: without `getCoalescedEvents` and preset points and pressures 0 / > 1 → 0.5, with no curve or tilt; `getStroke` recalculates the whole active frame (`world_painter.dart:466-476`); `CanvasPainter.shouldRepaint` create lists by call (`drawing_canvas.dart:230-241`).
 5. Archivos grandes: `home_screen.dart` 1783, `storage_service.dart` 1606, `canvas_controller.dart` 1544, `drawing_canvas.dart` 1273, `notebook_library.dart` 1195.
-6. Sin tests de: borrador, lazo, undo_stack, bucket_fill, stroke_engine, painters (sin goldens), Drive, OCR, PDF.
-7. Solo `flutter_lints`; importación/exportación PDF raster; `cupertino_icons` y `_discoveryapis_commons` posiblemente innecesarios; único TODO en `world_painter.dart:61`.
+6. No tests of: draft, loop, undo_stack, bucket_fill, stroke_engine, painters (without golds), Drive, OCR, PDF.
+7. Alone `flutter_lints`and export and export of ppg and pg `cupertino_icons` and `_discoveryapis_commons` and possibly unnecessary; only anything at `world_painter.dart:61`.
 
-## UI
-- Sistema de diseño existente: `ui/theme/{app_theme,inklus_colors,tokens}.dart`, `ui/widgets/{page_scaffold,dialogs}.dart`. Adopción: Spacing 211 usos, Radii 37, Motion 7; ~58 `fontSize:` inline, ~69 `Color(0x..)`, 51 `Colors.x`.
-- Violaciones de las reglas de UI: `layers_sidebar.dart:160`, `text_edit_overlay.dart:295,712`, `notebook_library.dart:968`, `create_notebook_screen.dart:449,463`, `template_picker_sheet.dart:806`, `tool_popovers.dart:298,351`. Texto <12 pt: `note_list_screen.dart:509`, `layers_sidebar.dart:195,286`, `custom_color_dialog.dart:61,82`, `template_picker_sheet.dart:374,907`. Objetivos <48 dp: `editor_toolbar.dart:382`, `notebook_library.dart:986`.
-- Inconsistencias: empty state duplicado (`notebook_library.dart:750-821`); hojas sin `SheetHeader` (`notebook_library.dart:293,455`, `home_screen.dart:659,1408`, `template_picker_sheet.dart`); `MenuAnchor` vs `PopupMenuButton`; 'Aceptar/Cancelar' fijos en `dialogs.dart:19-20,113-114`; ~33 snackbars sin helper.
-- Brechas frente a GoodNotes/Notability/Samsung Notes: portadas sin miniatura ni materiales, sin `Hero`, barra no flotante, iconos genéricos, sin multiselección ni arrastrar a carpetas, sin `textScaler`, sin ancho máximo, semantics incompletos.
+## Interface
+- Existing design system: `ui/theme/{app_theme,inklus_colors,tokens}.dart`, `ui/widgets/{page_scaffold,dialogs}.dart`. Adoption: Spating211 uses, Radii 37, Motion 7, ~ 58 `fontSize:` inline, ~ 69 `Color(0x..)`, 51 `Colors.x`.
+- IU rule violations: `layers_sidebar.dart:160`, `text_edit_overlay.dart:295,712`, `notebook_library.dart:968`, `create_notebook_screen.dart:449,463`, `template_picker_sheet.dart:806`, `tool_popovers.dart:298,351`. Text < 12 pt: `note_list_screen.dart:509`, `layers_sidebar.dart:195,286`, `custom_color_dialog.dart:61,82`, `template_picker_sheet.dart:374,907`. Objectives < 48 dp: `editor_toolbar.dart:382`, `notebook_library.dart:986`.
+- Inconstrictions: empty state duplicated (`notebook_library.dart:750-821`) and sheets without `SheetHeader` (`notebook_library.dart:293,455`, `home_screen.dart:659,1408`, `template_picker_sheet.dart`); `MenuAnchor` vs `PopupMenuButton`To accept and cancel as established at `dialogs.dart:19-20,113-114`• 33 snackbars without a helper.
+- Brechas versus GoodNotes/ Notability / Samsung Notes: No miniature and no material bearing `Hero`Non-floating bar, generic icons, without multiselection or drag to folders, without `textScaler`No maximum width, incomplete weekies.
 
-## Referentes (solo ideas; respetar licencias)
-Saber (Flutter, GPL-3.0, github.com/saber-notes/saber), Xournal++ (formato `.xopp`, audio, LaTeX), GoodNotes y Notability (UX). Flutter y DevTools como modelo de CONTRIBUTING y CODE_OF_CONDUCT.
+## Reference projects and licensing
+Know (Flutter, GPL-3.0, github.com / saber -notes / know), Xournal + + (format `.xopp`, audio, LaTeX), GoodNotes and Notability (UX). Flutter and DevTools as model of CONTRIBUTING and CODE_OF_CONDUCT.

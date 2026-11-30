@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inklus/logic/shape_detector.dart';
 import 'package:inklus/models/stroke.dart';
 
-/// Recorre un polígono a mano alzada (con un pequeño temblor).
+/// A high-rise polygon (with a small tremor).
 List<StrokePoint> polygon(List<Offset> vertices, {int perSide = 20}) {
   final rnd = Random(7);
   final pts = <StrokePoint>[];
@@ -21,7 +21,7 @@ List<StrokePoint> polygon(List<Offset> vertices, {int perSide = 20}) {
 }
 
 void main() {
-  test('rectángulo: la figura queda CERRADA (4 lados)', () {
+  test('rectangle: figure remains CERRADA (4 sides)', () {
     final shape = ShapeDetector.detect(polygon(const [
       Offset(0, 0), Offset(300, 0), Offset(300, 200), Offset(0, 200),
     ]));
@@ -31,7 +31,7 @@ void main() {
     expect(pts.length, greaterThan(20), reason: 'lados densificados');
   });
 
-  test('óvalo alargado se mantiene como elipse (no círculo)', () {
+  test('elongated oval remains as ellipse (no circle)', () {
     final pts = [
       for (var i = 0; i <= 60; i++)
         StrokePoint(200 + cos(i / 60 * 2 * pi) * 200, 100 + sin(i / 60 * 2 * pi) * 80, 0.5),
@@ -45,7 +45,7 @@ void main() {
     expect(w / h, greaterThan(2), reason: 'conserva la proporción dibujada');
   });
 
-  test('triángulo', () {
+  test('triangle', () {
     final shape = ShapeDetector.detect(polygon(const [
       Offset(150, 0), Offset(300, 260), Offset(0, 260),
     ], perSide: 25));
@@ -53,7 +53,7 @@ void main() {
     expect(shape!.normalizedPoints.first.offset, shape.normalizedPoints.last.offset);
   });
 
-  test('triángulo rectángulo NO se vuelve rectángulo', () {
+  test('rectangle triangle NOT turns rectangle', () {
     for (final v in const [
       [Offset(0, 0), Offset(300, 0), Offset(0, 250)],
       [Offset(0, 0), Offset(300, 250), Offset(0, 250)],
@@ -63,8 +63,8 @@ void main() {
     }
   });
 
-  /// Recta a mano alzada de (0,0) a (to) que ondula ±[wobble] (un temblor
-  /// de baja frecuencia, como el de una mano real).
+  /// Retirement with high and high (0.0) to (to) that waves ±[wobble] (low frequency tremor, as
+  /// with a real hand).
   List<StrokePoint> wobblyLine(Offset to, double wobble) {
     final dir = to / to.distance;
     final normal = Offset(-dir.dy, dir.dx);
@@ -75,8 +75,8 @@ void main() {
     ];
   }
 
-  test('resaltador: una raya temblorosa se endereza y queda horizontal', () {
-    // 400 px con ±60 px de ondulación: el lapicero no la aceptaría, el marcador sí.
+  test('Highlights: A shivering line tipples and remains horizontal', () {
+    // 400 px with ± 60 px wavelenging: the pen would not accept it, the marker did.
     final pts = wobblyLine(const Offset(400, 12), 60);
     expect(ShapeDetector.detect(pts), isNull);
     final shape = ShapeDetector.detect(pts, lineOnly: true);
@@ -86,14 +86,14 @@ void main() {
         reason: 'casi horizontal → horizontal exacta');
   });
 
-  test('resaltador: nunca devuelve figuras (solo rectas)', () {
+  test('Highlights: never returns figures (only straight)', () {
     final pts = polygon(const [
       Offset(0, 0), Offset(300, 0), Offset(300, 200), Offset(0, 200),
     ]);
     expect(ShapeDetector.detect(pts, lineOnly: true), isNull);
   });
 
-  test('una diagonal real NO se fuerza a un eje', () {
+  test('A real diagonal will NOT be forced onto an axis', () {
     final shape = ShapeDetector.detect(wobblyLine(const Offset(300, 300), 2));
     expect(shape?.type, ShapeType.line);
     final a = shape!.normalizedPoints.first, b = shape.normalizedPoints.last;

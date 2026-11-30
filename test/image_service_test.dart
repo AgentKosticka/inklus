@@ -9,7 +9,7 @@ import 'package:inklus/services/low_power_mode.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('modo ahorro: caché e imágenes del lienzo más pequeñas, y se recuerda', () async {
+  test('saving mode: cache and smaller canvas images, and remember', () async {
     SharedPreferences.setMockInitialValues({});
     addTearDown(() => LowPowerMode.set(false));
     final normal = BoundedImageCache().maxBytes;
@@ -22,20 +22,20 @@ void main() {
   });
 
   group('ImageService.fitWithin', () {
-    test('no reduce lo que ya cabe o sin límite', () {
+    test('does not reduce what already remains or without a limit', () {
       expect(ImageService.fitWithin(800, 600, 2560), isNull);
       expect(ImageService.fitWithin(2560, 100, 2560), isNull);
       expect(ImageService.fitWithin(9000, 6000, null), isNull);
     });
 
-    test('reduce el lado mayor conservando la proporción', () {
+    test('reduces the upper end while maintaining the ratio', () {
       expect(ImageService.fitWithin(4000, 3000, 2000), (2000, 1500));
       expect(ImageService.fitWithin(3000, 4000, 2000), (1500, 2000));
       expect(ImageService.fitWithin(10000, 1, 1000), (1000, 1));
     });
   });
 
-  testWidgets('decode entrega la imagen reducida al lado máximo', (tester) async {
+  testWidgets('decode delivers reduced image to the maximum side', (tester) async {
     await tester.runAsync(() async {
       final dir = Directory.systemTemp.createTempSync('inklus_img_');
       addTearDown(() => dir.deleteSync(recursive: true));

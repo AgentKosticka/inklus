@@ -7,23 +7,22 @@ import 'package:printing/printing.dart';
 import 'file_utils.dart';
 import 'app_paths.dart';
 
-/// Servicio de importación de PDF.
+/// PDF Import Service.
 ///
-/// Renderiza páginas de un archivo PDF como imágenes PNG para usar como
-/// plantilla de fondo en el editor. Usa el paquete `printing` que delega
-/// el renderizado a la plataforma nativa (Android/iOS).
+/// It renderates pages from a PDF file as PNG images to use as a background template in the editor.
+/// `printing` that delegate the renderization to the native platform (Android /iOS).
 ///
-/// En escritorio rasteriza con PDFium (incluido en el bundle de `printing`).
+/// On a Rast Desk with PDFium (included in the pdFim `printing`).
 class PdfImportService {
   const PdfImportService._();
 
-  /// Si la plataforma soporta renderizado de PDF.
+  /// If the platform supports rendering of PDF.
   static bool get isSupported => !kIsWeb;
 
-  /// Renderiza la primera página de un PDF como imagen PNG.
+  /// It renderates the first page of a PDF as a PNG image.
   ///
-  /// Devuelve los bytes PNG de la imagen renderizada, o null si falla.
-  /// [maxWidth] controla la resolución máxima de renderizado (píxeles).
+  /// Returns the PNG bytes from the rendered image, or null if it fails. [maxWidth] controls the
+  /// maximum resolution of rendering (pixels).
   static Future<Uint8List?> renderFirstPage(
     String pdfPath, {
     int maxWidth = 1200,
@@ -36,8 +35,8 @@ class PdfImportService {
 
       final images = await Printing.raster(
         bytes,
-        pages: [0], // Solo la primera página
-        dpi: 150, // Resolución de renderizado
+        pages: [0], // Render only the first page.
+        dpi: 150, // Render resolution.
       ).toList();
 
       if (images.isEmpty) return null;
@@ -51,9 +50,9 @@ class PdfImportService {
     }
   }
 
-  /// Renderiza todas las páginas de un PDF como imágenes PNG.
+  /// It renounces all pages of a PDF as PNG images.
   ///
-  /// Devuelve una lista de bytes PNG (una por página), o lista vacía si falla.
+  /// Returns a list of PNG bytes (one per page), or an empty list if you miss.
   static Future<List<Uint8List>> renderAllPages(
     String pdfPath, {
     int maxWidth = 1200,
@@ -81,11 +80,10 @@ class PdfImportService {
     }
   }
 
-  /// Importa **todas** las páginas de un PDF para anotarlas: renderiza cada
-  /// página y la guarda en `inklus/pdf_imports/` de una en una (sin tener
-  /// todo el PDF rasterizado en memoria). Emite (ruta, ancho px, alto px).
+  /// It matters ** all ** pages of a PDF to write them down: it gives up every page and keeps
+  /// them at `inklus/pdf_imports/` One at a time (without have all PDF been rastered into memory).
   ///
-  /// [onPage] informa del progreso (páginas procesadas).
+  /// [onPage] report progress (processed pages).
   static Stream<PdfPageImage> importPages(
     String pdfPath, {
     double dpi = 150,
@@ -107,8 +105,7 @@ class PdfImportService {
     }
   }
 
-  /// Guarda una imagen PNG renderizada del PDF en la carpeta de la app
-  /// y devuelve la ruta local.
+  /// Save a rendered PNG image of PDF to the app folder and return local path.
   static Future<String?> saveRenderedPage(
     Uint8List pngBytes, {
     String? name,
@@ -127,7 +124,7 @@ class PdfImportService {
   }
 }
 
-/// Una página de PDF ya rasterizada y guardada en disco.
+/// A PDF page already rastered and saved onto disk.
 class PdfPageImage {
   const PdfPageImage(this.path, this.widthPx, this.heightPx);
   final String path;

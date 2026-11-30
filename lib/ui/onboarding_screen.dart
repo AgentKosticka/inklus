@@ -7,14 +7,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'theme/inklus_colors.dart';
 import 'theme/tokens.dart';
 
-/// Pantalla de onboarding que se muestra la primera vez que se abre la app.
+/// The onboard screen shown first time the app will be opened.
 ///
-/// Muestra 4 páginas (cómo usar la app) con ilustraciones.
-/// Se guarda en SharedPreferences que ya se vio, para no mostrar de nuevo.
+/// Sample 4 pages (how to use the app) with illustrations. SharedPreferences That's been seen, so
+/// we can't show again.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, this.onDone});
 
-  /// Callback cuando se completa el onboarding (debe navegar a la biblioteca).
+  /// Callback after completion of onboarding (you have to navigate to the library).
   final VoidCallback? onDone;
 
   static Future<bool> shouldShow() async {
@@ -45,8 +45,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ];
   }
 
-  /// Color de cada página y su color de texto encima (roles del tema:
-  /// funciona en claro y oscuro).
+  /// Color of each page and its text color above (theme roles: works in clear and dark).
   (Color, Color) _accentPair(BuildContext context, int i) => switch (i) {
         0 => (context.colors.primary, context.colors.onPrimary),
         1 => (context.colors.tertiary, context.colors.onTertiary),

@@ -9,12 +9,12 @@ import 'ui/theme/app_theme.dart';
 import 'ui/notebook_library.dart';
 import 'ui/onboarding_screen.dart';
 
-/// Widget raíz de Inklus.
+/// Widget root of Inklus.
 ///
-/// Soporta tema claro y oscuro. El usuario puede alternar desde la
-/// configuración del sistema o desde un toggle manual.
+/// It holds clear and dark theme. The user can alternate from system configuration or from a manual
+/// toggle.
 class InklusApp extends StatefulWidget {
-  /// Solo para tests: fija el idioma (null = el del sistema).
+  /// For tests only: sets the language (null = that of the system).
   const InklusApp({super.key, this.locale});
 
   final Locale? locale;
@@ -52,7 +52,8 @@ class _InklusAppState extends State<InklusApp> {
       themeMode: themeMode,
       localizationsDelegates: kLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      // Sin `locale`: sigue el idioma del sistema; si no hay traducción, inglés.
+      // Without `locale`:: Following the system's language and if there are no translation,
+      // English.
       locale: widget.locale,
       localeListResolutionCallback: resolveAppLocale,
       home: _showOnboarding
@@ -65,8 +66,8 @@ class _InklusAppState extends State<InklusApp> {
   }
 }
 
-/// Primer idioma preferido del sistema que Inklus traduce (es, en, pt, fr, de);
-/// si ninguno, inglés (sin esto caería en el primero de la lista: alemán).
+/// First preferred system language Inklus translates (es, pt, fr, de) and if none, English (without
+/// this it would fall into first list: German).
 Locale resolveAppLocale(List<Locale>? preferred, Iterable<Locale> supported) {
   for (final p in preferred ?? const <Locale>[]) {
     for (final s in supported) {

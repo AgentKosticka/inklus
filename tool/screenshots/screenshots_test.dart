@@ -3,13 +3,12 @@
 // Capturas de la UI real (biblioteca, editor, regla) a PNG, sin dispositivo.
 // Útil para revisar el diseño y comparar antes/después.
 //
-//   flutter test tool/screenshots/screenshots_test.dart
-//   flutter test --dart-define=SHOT_LOCALE=de tool/screenshots/screenshots_test.dart
+//   Flutter Test tool/screenshots/screenshots_test.dart Flutter test --dart-defines =SHOT_LOCALE=
+//   tool/screenshots/screenshots_test.dart
 //
-// Salida: $INKLUS_SHOTS_DIR (por defecto build/screenshots). Está fuera de
-// test/ a propósito: no forma parte de la suite ni de la CI.
-// Nota: el texto pintado directamente en un Canvas (números de la regla) sale
-// como cajas porque el entorno de test no tiene fuente por defecto.
+// Departure: $INKLUS_SHOTS_DIR (by default build / screenshots). It's out of test / by purpose:
+// it's not part of the suite or CI. Note: text directly painted in a Canvas (rule number) goes as
+// boxes because the test environment has no source by default.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -63,7 +62,7 @@ Future<void> loadFonts() async {
   await icons.load();
 }
 
-/// Idioma de las capturas (por defecto el de la app; p. ej. `de` para textos largos).
+/// The language of catches (by default that of the app, e. g. `de` for long text).
 const Locale _shotLocale = Locale(String.fromEnvironment('SHOT_LOCALE', defaultValue: 'es'));
 
 Future<void> shot(WidgetTester tester, String name) async {
@@ -147,7 +146,7 @@ void main() {
       await settle(tester);
       await shot(tester, 'editor_$tag');
       if (!dark) {
-        // Tocar la pluma activa abre su popover de opciones.
+        // Touch the activated pen opens its options pover.
         final l10n = AppLocalizations.of(tester.element(find.byType(HomeScreen)));
         await tester.tap(find.byTooltip(l10n.tbPenSlot(l10n.toolPen, 1)));
         await settle(tester);
@@ -199,7 +198,7 @@ void main() {
     await shot(tester, 'marketplace');
   });
 
-  // --- Resto de pantallas y hojas (revisión del sistema de diseño) ---------
+  // --- Rest of screens and sheets (design system review) --- --- ---
   Future<void> app(WidgetTester tester, Widget home, {bool dark = false}) async {
     tester.view.physicalSize = const Size(2560, 1600);
     tester.view.devicePixelRatio = 2;
@@ -214,7 +213,7 @@ void main() {
     await settle(tester);
   }
 
-  /// Pantalla con un botón que abre una hoja/diálogo; captura con ella abierta.
+  /// Display with a button that opens a sheet / dialog and catches with it open.
   Future<void> sheet(WidgetTester tester, String name,
       Future<void> Function(BuildContext) open, {bool dark = false}) async {
     await app(
@@ -254,7 +253,7 @@ void main() {
   testWidgets('editor hojas apiladas', (tester) async {
     tester.view.physicalSize = const Size(2560, 1600);
     tester.view.devicePixelRatio = 2;
-    // Solo lápiz: un dedo desplaza la página.
+    // Just pencil: a finger moves the page.
     SharedPreferences.setMockInitialValues({
       'onboarding_seen': false,
       'finger_drawing': false,
@@ -316,7 +315,7 @@ void main() {
     await shot(tester, 'stats');
   });
 
-  testWidgets('stats con datos', (tester) async {
+  testWidgets('datapies', (tester) async {
     await tester.runAsync(() async {
       final now = DateTime.now();
       final days = <String, dynamic>{};
@@ -342,7 +341,7 @@ void main() {
     File('${tmp.path}/inklus/stats.json').deleteSync();
   });
 
-  testWidgets('trash con cuadernos', (tester) async {
+  testWidgets('trish with notebooks', (tester) async {
     await tester.runAsync(() async {
       final nb = await StorageService.instance
           .createNotebook(title: 'Apuntes viejos', colorValue: 0xFF8E24AA);

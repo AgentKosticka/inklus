@@ -14,7 +14,7 @@ void main() {
 
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  test('registra, cuenta y borra', () async {
+  test('record, count and clear', () async {
     await ErrorLog.record(StateError('uno'), StackTrace.current);
     await ErrorLog.record(ArgumentError('dos'), null, context: 'prueba');
     expect(await ErrorLog.count(), 2);
@@ -25,7 +25,7 @@ void main() {
     expect(await ErrorLog.count(), 0);
   });
 
-  test('no crece sin límite y conserva lo más reciente', () async {
+  test('does not grow without a limit and preserves the most recent', () async {
     final big = 'x' * 5000;
     for (var i = 0; i < 120; i++) {
       await ErrorLog.record('error $i $big', null);

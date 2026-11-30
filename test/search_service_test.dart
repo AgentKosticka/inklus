@@ -24,13 +24,13 @@ void main() {
     return n;
   }
 
-  test('ignora mayúsculas y acentos', () async {
+  test('ignores capital and accents', () async {
     await search.indexNote('nb', noteWithText('Álgebra', 'Ecuación de segundo grado'));
     expect(search.search('ECUACION').single.matches.single.pageIndex, 0);
     expect(search.search('algebra').single.matches.first.source, SearchSource.title);
   });
 
-  test('la escritura reconocida se conserva al reindexar', () async {
+  test('The recognised writing remains at reeling', () async {
     final note = noteWithText('Física', 'hola');
     await search.indexNote('nb', note);
     await search.setHandwriting(note.id, note.pages.first.id, 'velocidad angular');
@@ -39,7 +39,7 @@ void main() {
     expect(m.source, SearchSource.handwriting);
   });
 
-  test('persiste en disco', () async {
+  test('remains in disc', () async {
     final note = noteWithText('Química', 'enlace covalente');
     await search.indexNote('nb', note);
     final reopened = SearchService(storage: StorageService(baseDir: tmp));
@@ -47,7 +47,7 @@ void main() {
     expect(reopened.search('covalente'), isNotEmpty);
   });
 
-  test('solo en una nota', () async {
+  test('only in a note', () async {
     final a = noteWithText('A', 'manzana');
     final b = noteWithText('B', 'manzana');
     await search.indexNote('nb', a);

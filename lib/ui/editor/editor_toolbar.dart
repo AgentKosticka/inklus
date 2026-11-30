@@ -15,15 +15,13 @@ import '../../l10n/l10n.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/notebook_covers.dart';
 
-/// Barra superior única del editor (sustituye al riel lateral y a la barra
-/// inferior): deja todo el resto de la pantalla al lienzo.
+/// Unique top bar of the editor (replaced with the lateral rail and lower bar): leave all the rest
+/// of the screen to the canvas.
 ///
-/// ```
-/// [←] Título · Pág. 2/5 | ✎ ✎ ✎  ▌  ⌫  ◌  T  🖼  📏  ⋯ | ↶ ↷  ▯ ☰  ☁ ⋮
-/// ```
+/// ``` [←] Title · Page 2/5 | ✎ ✎ ✎  ▌  ⌫  ◌  T  🖼  📏  ⋯ | ↶ ↷  ▯ ☰  ☁ ⋮ ```
 ///
-/// Tocar una herramienta la activa; tocarla **otra vez** abre sus opciones
-/// en un popover anclado (color, grosor, modo…).
+/// Touch a tool and play it again and again and open up its options with an anchor (color,
+/// thickness, mode).
 class EditorToolbar extends StatelessWidget {
   const EditorToolbar({
     super.key,
@@ -53,17 +51,16 @@ class EditorToolbar extends StatelessWidget {
   final bool layersOpen;
   final VoidCallback onToggleLayers;
 
-  /// Acciones de la derecha (nube, menú ⋮) que construye la pantalla.
+  /// The actions of the right (cloud, menu) that build the screen.
   final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < Breakpoints.expanded;
-    // Barra flotante y redondeada sobre el escritorio (no una franja pegada
-    // al borde): deja respirar la hoja y se lee como una herramienta aparte.
-    // Texto del sistema muy grande: la barra lo acota (alto fijo de 48 dp);
-    // el lienzo y las demás pantallas siguen la escala completa.
+    // Float and rounded bar onto the desk (and not a fringes attached to the edge): let the blade
+    // be breathed and read as a separate tool. A very large system text: the bar clings (high set
+    // at 48 dp) and the canvas and other screens follow the complete scale.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Padding(
@@ -185,7 +182,7 @@ class EditorToolbar extends StatelessWidget {
     ];
   }
 
-  /// Ranura de pluma favorita / resaltador.
+  /// Favorite pen Slot / Highlights.
   Widget _penSlot(BuildContext context, int slot, ToolType currentTool) {
     final preset = presets.presetAt(slot);
     final showing = presets.isShowing(slot, currentTool);
@@ -216,7 +213,7 @@ class EditorToolbar extends StatelessWidget {
     );
   }
 
-  /// Herramienta que, si ya está activa, abre su popover al tocarla.
+  /// Tool that, if already activated, opens its popover by touching it.
   Widget _toolWithOptions(
     BuildContext context,
     ToolType type,
@@ -244,7 +241,7 @@ class EditorToolbar extends StatelessWidget {
   }
 }
 
-/// "Más herramientas": mover, rellenar, lupa, plantillas.
+/// "More tools": move, fill, magnify, templates.
 class _MoreToolsButton extends StatelessWidget {
   const _MoreToolsButton({
     required this.canvas,
@@ -345,7 +342,7 @@ class _TitleButton extends StatelessWidget {
       child: ControllerSelector<CanvasController, (String, int, int)>(
         listenable: canvas,
         selector: (c) => (c.note.title, c.pageIndex, c.pageCount),
-        // scaleDown: con texto grande, título y página siguen cabiendo en 48 dp.
+        // scaleDown: with large text, title and page remains at 48 dp.
         builder: (context, state) => FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -399,8 +396,7 @@ class _UndoRedo extends StatelessWidget {
       );
 }
 
-/// Botón de la barra: icono con fondo tonal cuando está activo y, para las
-/// plumas, una barrita con el color de tinta.
+/// Bar Button: icon with tonal background while activated and for pens a bar with ink color.
 class _ToolbarButton extends StatelessWidget {
   const _ToolbarButton({
     required this.icon,
@@ -417,7 +413,7 @@ class _ToolbarButton extends StatelessWidget {
   final bool selected;
   final Color? inkColor;
 
-  /// Grosor del trazo: el indicador de tinta crece con él (3–7 dp).
+  /// Threshold of the strap: The ink indicator grows with it (3 ″ 7 dp).
   final double? inkSize;
 
   @override

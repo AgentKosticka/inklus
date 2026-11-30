@@ -8,7 +8,7 @@ import '../models/note.dart';
 import 'file_utils.dart';
 import 'storage_service.dart';
 
-/// Una versión guardada de una nota.
+/// A saved version of a note.
 class NoteVersion {
   final String noteId;
   final DateTime savedAt;
@@ -23,12 +23,11 @@ class NoteVersion {
   });
 }
 
-/// Historial de versiones **local** (offline, sin cuenta).
+/// History of ** local ** versions (offline, without account).
 ///
-/// Guarda instantáneas comprimidas de cada nota en
-/// `<appSupport>/inklus/versions/<noteId>/<millis>.json.gz` y conserva las
-/// [maxVersions] más recientes. Complementa (no sustituye) las revisiones de
-/// Google Drive.
+/// Stretch compressed snapshots from each note at
+/// `<appSupport>/inklus/versions/<noteId>/<millis>.json.gz` and keeps [maxVersions] more recent. To
+/// complete (does not replace) revisions to Google Drive.
 class VersionHistoryService {
   VersionHistoryService({
     StorageService? storage,
@@ -38,20 +37,20 @@ class VersionHistoryService {
 
   final StorageService _storage;
 
-  /// Número máximo de versiones por nota (las más antiguas se borran).
+  /// Maximum number of versions per note (older ones are deleted).
   final int maxVersions;
 
-  /// Separación mínima entre instantáneas automáticas.
+  /// Minimum separation between automatic snapshots.
   final Duration minInterval;
 
   Future<Directory> _dirFor(String noteId) async {
     final base = await _storage.baseDirectory();
-    // El id viene de nuestros propios modelos, pero se sanea igualmente.
+    // The id comes from our own models but it's also healed.
     final safe = noteId.replaceAll(RegExp(r'[^A-Za-z0-9_\-]'), '_');
     return Directory('${base.path}/versions/$safe');
   }
 
-  /// Lista las versiones de una nota, de la más reciente a la más antigua.
+  /// List the versions of a note, from the most recent to the oldest.
   Future<List<NoteVersion>> list(String noteId) async {
     final dir = await _dirFor(noteId);
     if (!await dir.exists()) return [];
@@ -72,10 +71,10 @@ class VersionHistoryService {
     return versions;
   }
 
-  /// Guarda una instantánea de [note].
+  /// Save a snapshot of [note].
   ///
-  /// Si [force] es false, se omite cuando la última versión es más reciente
-  /// que [minInterval]. Devuelve true si se escribió una versión nueva.
+  /// Yes [force] Fasse, omits if the latest version is more recent than [minInterval]. Reacts true
+  /// if a new version was written.
   Future<bool> snapshot(Note note, {bool force = false}) async {
     try {
       final existing = await list(note.id);
@@ -88,7 +87,7 @@ class VersionHistoryService {
       final bytes = gzip.encode(utf8.encode(json));
       final dir = await _dirFor(note.id);
       var millis = DateTime.now().millisecondsSinceEpoch;
-      // Evita colisiones si se guardan dos versiones en el mismo ms.
+      // Avoid collisions if you save two versions of them at the same more.
       if (existing.isNotEmpty &&
           existing.first.savedAt.millisecondsSinceEpoch >= millis) {
         millis = existing.first.savedAt.millisecondsSinceEpoch + 1;
@@ -102,13 +101,13 @@ class VersionHistoryService {
     }
   }
 
-  /// Carga el contenido de una versión.
+  /// Loads the contents of a version.
   Future<Note> load(NoteVersion version) async {
     final raw = utf8.decode(gzip.decode(await File(version.path).readAsBytes()));
     return Note.fromJson(await decodeJsonAsync(raw) as Map<String, dynamic>);
   }
 
-  /// Borra las versiones que exceden [maxVersions].
+  /// Expand versions that exceed [maxVersions].
   Future<void> _prune(String noteId) async {
     final versions = await list(noteId);
     for (final v in versions.skip(maxVersions)) {

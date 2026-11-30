@@ -11,21 +11,19 @@ import '../models/page.dart';
 import 'app_paths.dart';
 import 'low_power_mode.dart';
 
-/// Lado mayor (px) con que se decodifican las imágenes para el **lienzo**.
-/// Una foto de 12 MP a tamaño completo ocupa ~48 MB en memoria; a 2560 px
-/// ~20 MB (y la mayoría, bastante menos). En pantalla no se nota: la imagen
-/// ocupa una parte de la hoja y la hoja rara vez supera ese ancho en píxeles.
+/// A photo of 12 MP with full size takes about 48 MB in memory and 2560 px ~ 20 MB (and most of
+/// them are quite less). The screen does not have a place to figure out how to get a part of the
+/// sheet and the sheet rarely goes beyond that width at pixels.
 const int kCanvasImageMaxSide = 2560;
 
-/// Resuelve las imágenes que necesita una página al exportarla.
+/// Solves images that a page needs when exporting them.
 typedef ExportImageResolver = Future<Map<String, ui.Image>> Function(Page page);
 
-/// Gestión de imágenes del dispositivo:
-/// - copia los archivos elegidos a la carpeta de datos de la app (para que
-///   el documento siga siendo válido aunque se mueva el archivo original);
-/// - decodifica `ui.Image` para poder pintarlas/medirlas.
+/// Unit Image Management: - copies the select files to the app's data folder (so that
+///   The document remains valid even if the original file is moved)
+/// - Decodifies `ui.Image` so that they can be pitted and measured.
 class ImageService {
-  /// Copia un archivo elegido a `inklus/images/` y devuelve la nueva ruta.
+  /// Copy an elected file to `inklus/images/` and back the new route.
   Future<String> importToApp(String sourcePath) async {
     final folder = await AppPaths.images();
     final ext = sourcePath.contains('.')
@@ -36,11 +34,10 @@ class ImageService {
     return dest;
   }
 
-  /// Lee y decodifica una imagen local. Si su lado mayor supera [maxSide]
-  /// se decodifica ya reducida (conservando la proporción); `null` = tamaño
-  /// original.
+  /// Read and decode a local image. If its bigger side goes beyond [maxSide] and decodification as
+  /// low as possible (while maintaining the ratio). `null` = original size.
   Future<ui.Image> decode(String path, {int? maxSide = kCanvasImageMaxSide}) async {
-    // El valor por defecto del lienzo se adapta al «modo ahorro».
+    // The default value of the canvas is adapted to the saving mode).
     if (maxSide == kCanvasImageMaxSide) maxSide = LowPowerMode.canvasImageMaxSide;
     final bytes = await File(path).readAsBytes();
     final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
@@ -59,8 +56,8 @@ class ImageService {
     }
   }
 
-  /// Tamaño reducido para que el lado mayor de [width]×[height] no pase de
-  /// [maxSide], o null si ya cabe (o no hay límite).
+  /// Reduction size for that bigger side of [width]×[height] Do not pass [maxSide]or null if it
+  /// already fits (or there's no limit).
   @visibleForTesting
   static (int, int)? fitWithin(int width, int height, int? maxSide) {
     final longest = width > height ? width : height;
@@ -69,11 +66,10 @@ class ImageService {
     return ((width * f).round().clamp(1, maxSide), (height * f).round().clamp(1, maxSide));
   }
 
-  /// Imágenes (fotos y plantilla) de [pages] para exportar a [maxDimension]
-  /// px. Hasta la resolución del lienzo se reutiliza la caché; por encima se
-  /// decodifican a la resolución de la exportación para que no pierdan
-  /// nitidez. El mapa devuelto retiene sus imágenes aunque la caché las
-  /// desaloje durante la exportación.
+  /// Images (photos and template) of [pages] to export to [maxDimension] px. Until the resolution
+  /// of the canvas the cache is re-used and above them are decoded to export resolution so that
+  /// they do not lose their sharpness. The returned map retains their images even though cache
+  /// evicted them while export.
   Future<Map<String, ui.Image>> imagesForExport(
     Iterable<Page> pages, {
     int maxDimension = kCanvasImageMaxSide,
@@ -101,16 +97,15 @@ class ImageService {
     return result;
   }
 
-  /// Cache de imágenes decodificadas (clave = ruta local), acotada por
-  /// memoria con desalojo LRU. El lienzo lo consulta para pintar; aquí se
-  /// puebla de forma asíncrona.
+  /// A collection of decoded images (key = local path), accompanied by memory with an LRU eviction.
+  /// The canvas is consulted to paint and asynchronous and asynchronous form.
   final BoundedImageCache cache = BoundedImageCache();
 
-  /// Rutas en decodificación (evita decodificar la misma imagen dos veces
-  /// cuando varias llamadas llegan antes de terminar la primera).
+  /// Decoding routes (prevents decoding the same image twice as several calls come before the
+  /// first).
   final Map<String, Future<void>> _pending = {};
 
-  /// Asegura que la imagen de [path] esté decodificada y en cache.
+  /// Assure that the image of [path] It's decoded and cache.
   Future<void> ensureCached(String path) {
     if (cache.containsKey(path)) return Future.value();
     return _pending.putIfAbsent(path, () async {
@@ -125,11 +120,10 @@ class ImageService {
   }
 }
 
-/// Map de imágenes con presupuesto de memoria (bytes de píxeles RGBA).
+/// Mapping images with memory budget (RGBA pixel bytes).
 ///
-/// Al superar [maxBytes] se desalojan las menos usadas recientemente. Las
-/// imágenes desalojadas no se `dispose()`an explícitamente (podrían estar
-/// en uso por un frame o una exportación en curso); las libera el GC.
+/// Overcome [maxBytes] The least used images have been evicted recently. `dispose()`an explicitly
+/// (they may be in use by an currently undergoing frame or export) and are released by the GC.
 class BoundedImageCache extends MapBase<String, ui.Image> {
   BoundedImageCache({int? maxBytes}) : maxBytes = maxBytes ?? LowPowerMode.imageCacheBytes;
 
@@ -140,8 +134,8 @@ class BoundedImageCache extends MapBase<String, ui.Image> {
 
   int get currentBytes => _bytes;
 
-  /// Aumenta con cada imagen añadida: los painters lo comparan para saber
-  /// si deben repintar (la instancia del Map es siempre la misma).
+  /// It increases with each added image: the painters compare them to figure out if they should
+  /// repaint (the instance of the Map is always the same).
   int get version => _version;
   int _version = 0;
 
@@ -162,7 +156,7 @@ class BoundedImageCache extends MapBase<String, ui.Image> {
     _map[key] = value;
     _bytes += _sizeOf(value);
     _version++;
-    // Desaloja las más antiguas, pero nunca la recién insertada.
+    // Uncover old ones but never put them back into them.
     while (_bytes > maxBytes && _map.length > 1) {
       final oldestKey = _map.keys.first;
       final evicted = _map.remove(oldestKey)!;

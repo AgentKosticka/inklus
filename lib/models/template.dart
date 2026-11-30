@@ -1,23 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'dart:ui' show Color, Size;
 
-/// Tipo de plantilla de fondo de una página.
+/// A type of background template of a page.
 ///
-/// - [blank]: lienzo infinito en blanco (se alarga al escribir).
-/// - [sheet]: hoja normal de tamaño fijo (tipo papel A4), como el mercado actual.
-/// - [ruled]: rayas tipo cuaderno, infinitas.
-/// - [grid]: cuadrícula tipo cuaderno, infinita.
-/// - [custom]: plantilla de usuario (imagen subida del dispositivo). Puede
-///   usarse como hoja fija o como relleno infinito (se repite al escribir).
+/// - [blank]: Infinite blank canvas (lengthens while writing). - [sheet]: regular sheet with a
+/// fixed size (A4 paper) as currently market. [ruled]: notebooks, endless. [grid]: an infinite
+/// notebook with an infinite grid. [custom]: user template (device uploading).
+///   used as a fixed sheet or as an infinite fill (repeated as a write).
 ///
-/// Hojas con estructura ([cornell], [weekly], [monthly], [todo], [storyboard])
-/// son SIEMPRE de tamaño fijo; [millimeter] es papel milimetrado infinito.
+/// Fitted sheets ([cornell], [weekly], [monthly], [todo], [storyboard]) are Fitted-sized LEVEL
+/// [millimeter] That's an infinite millimetric paper.
 enum TemplateType {
   blank, sheet, ruled, grid, custom, music, planner, habit, dots,
   cornell, weekly, monthly, todo, storyboard, millimeter,
 }
 
-/// Hojas con estructura propia, siempre de tamaño fijo.
+/// Sheets with their own structure, always of fixed size.
 const kStructuredTemplates = {
   TemplateType.cornell,
   TemplateType.weekly,
@@ -29,29 +27,28 @@ const kStructuredTemplates = {
 TemplateType templateTypeFromName(String name) => TemplateType.values
     .firstWhere((t) => t.name == name, orElse: () => TemplateType.blank);
 
-/// Configuración de la plantilla de fondo de una página.
+/// Configure a bottom template of a page.
 ///
-/// Los valores están en unidades de "mundo" (1 unidad ≈ 1 píxel lógico a
-/// zoom 100%). Una hoja A4 a ~144 dpi son 1191 × 1684.
+/// The values are in "world" units (1 unit) and 1 logical pixel to zoom 100%. A sheet A4 to ~ 144
+/// dpi are 1191 × 1684.
 class PageTemplate {
   final TemplateType type;
 
-  /// Color de las líneas (rayas/cuadrícula) o del marco de la hoja.
+  /// Color of the lines (stripes / grid) or of the frame of the sheet.
   final int lineColorValue;
 
-  /// Separación entre rayas o tamaño de celda de la cuadrícula.
+  /// Separation between stripes or cell size from grid.
   final double spacing;
 
-  /// Ruta local (copia en la app) de la imagen para plantillas [custom].
+  /// Local path (copies of the app) of the image for templates [custom].
   final String? imagePath;
 
-  /// En plantillas [custom]: true = la imagen se repite infinitamente
-  /// (relleno); false = la imagen actúa como hoja de tamaño fijo.
+  /// Section 3 [custom]: true = the image is repeated infinitely (filled) and false = the image
+  /// acts as a fixed-size sheet.
   final bool infiniteFill;
 
-  /// En plantillas [custom] con [infiniteFill] = false: tamaño de la hoja
-  /// en unidades de mundo (por defecto, las dimensiones en píxeles de la
-  /// imagen subida).
+  /// Section 3 [custom] with [infiniteFill] = false: leaf size in world units (by default, pixels
+  /// dimensions of the uploaded image).
   final double? customWidth;
   final double? customHeight;
 
@@ -67,28 +64,28 @@ class PageTemplate {
 
   Color get lineColor => Color(lineColorValue);
 
-  /// Tamaño de la hoja cuando la plantilla es finita ([sheet] o [custom] sin relleno).
-  /// Para [custom] se ajusta en runtime según las dimensiones de la imagen.
+  /// Loan size when template is finite ([sheet] or [custom] without fill). [custom] It's
+  /// adjusted to run as a result of the image's dimensions.
   static const double sheetWidth = 1191;
   static const double sheetHeight = 1684;
 
-  /// Si el tipo de plantilla debe ser infinito cuando infiniteFill no está
-  /// establecido explícitamente (es decir, el campo no viene en el JSON guardado).
-  /// B6: ruled/grid/dots/planner son infinitos por defecto; el usuario puede
-  /// volverlos finitos desde el template picker (checkbox "Lienzo infinito").
+  /// If the template type should be infinite when infiniteFill It's not explicitly established
+  /// (that's to say, the field doesn't come with JSON saved). B6: ruled / grid / dots / planner are
+  /// infinity by default and the user can turn them finite from the picker (check box "Infinite
+  /// Pipe").
   static bool _shouldBeInfiniteByDefault(TemplateType type) =>
       type == TemplateType.blank || type == TemplateType.music ||
       type == TemplateType.habit || type == TemplateType.ruled ||
       type == TemplateType.grid || type == TemplateType.dots ||
       type == TemplateType.planner || type == TemplateType.millimeter;
 
-  /// Tamaño efectivo de la hoja de esta plantilla.
-  /// Usa [customWidth]/[customHeight] si están (imagen propia, página de PDF
-  /// o preset A4/Carta/B5 elegido en el selector); si no, A4.
+  /// Effective sheet size of this template. [customWidth]/[customHeight] if they are (own image,
+  /// PDF page or A4 preset / Letter / B5 chosen from the selector), if they are) and if they are,
+  /// A4.
   Size get sheetSize =>
       Size(customWidth ?? sheetWidth, customHeight ?? sheetHeight);
 
-  /// Tipos cuyo modo infinito/finito se puede cambiar en el selector.
+  /// Types whose infinity / finite mode can be changed to select.
   static bool supportsInfiniteToggle(TemplateType type) =>
       type != TemplateType.blank &&
       type != TemplateType.sheet &&
@@ -96,10 +93,9 @@ class PageTemplate {
       type != TemplateType.habit &&
       !kStructuredTemplates.contains(type);
 
-  /// Si la plantilla es finita (hoja de tamaño fijo).
-  /// B6: ruled/grid/dots/planner son infinitos por defecto. El usuario puede
-  /// volverlos finitos desde el template picker (checkbox "Lienzo infinito").
-  /// sheet siempre es finito. blank/music/habit siempre son infinitos.
+  /// If the template is finite (fixed-size sheet). B6: ruled / grid / dotes / planner are infinite
+  /// by default. The user can turn them finite from the picker (check box "Infinite Pig"). Sheet is
+  /// always finite. Blank / music / haven are always infinite.
   bool get isFinite => type == TemplateType.sheet ||
       kStructuredTemplates.contains(type) ||
       (type != TemplateType.blank && type != TemplateType.music &&
@@ -126,8 +122,8 @@ class PageTemplate {
 
   factory PageTemplate.fromJson(Map<String, dynamic> json) {
         final type = templateTypeFromName(json['type'] as String? ?? 'blank');
-        // B6: si el campo infiniteFill no está en el JSON (templates antiguos),
-        // usamos el default apropiado para el tipo.
+        // B6: if the field infiniteFill It's not JSON (old temptates), we use the proper default
+        // for the type.
         final hasInfiniteFill = json.containsKey('infiniteFill');
         final infiniteFill = hasInfiniteFill
             ? json['infiniteFill'] as bool

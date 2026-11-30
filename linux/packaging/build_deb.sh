@@ -1,6 +1,6 @@
 #!/bin/sh
-# Empaqueta build/linux/x64/release/bundle como inklus_<versión>_amd64.deb.
-# Uso (desde la raíz): flutter build linux --release && linux/packaging/build_deb.sh
+# Packaging built / linux / x64 / release / bundle as an inklus _ < version > _ amd64.de. Use (from
+# root): flutter build linux --release & & linux/packaging/build_deb.sh
 set -eu
 VERSION=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([^+]*).*/\1/')
 BUNDLE=build/linux/x64/release/bundle

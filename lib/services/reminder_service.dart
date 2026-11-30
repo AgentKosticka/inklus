@@ -7,19 +7,19 @@ import 'file_utils.dart';
 import '../models/id.dart';
 import 'app_paths.dart';
 
-/// Un recordatorio vinculado a un cuaderno.
+/// A reminder linked to a notebook.
 class Reminder {
   final String id;
   final String documentId;
   final String documentTitle;
 
-  /// Fecha y hora del recordatorio.
+  /// Retirement date and time.
   DateTime dateTime;
 
   /// Mensaje opcional.
   String message;
 
-  /// Si ya se disparó.
+  /// If she's been fired.
   bool fired;
 
   Reminder({
@@ -50,10 +50,10 @@ class Reminder {
       };
 }
 
-/// Servicio de recordatorios locales.
+/// Local reminders service.
 ///
-/// Persiste en `inklus/reminders.json`. No usa alarma del sistema
-/// (sería nativo); en su lugar, verifica al abrir la app y al guardar.
+/// It persists in `inklus/reminders.json`. Do not use system alarm (would be native) and instead
+/// check when opening and saving the app.
 class ReminderService {
   static const _fileName = 'reminders.json';
   List<Reminder> _reminders = [];
@@ -62,7 +62,7 @@ class ReminderService {
     return AppPaths.file(_fileName);
   }
 
-  /// Carga los recordatorios desde disco.
+  /// Load reminders from disc.
   Future<void> load() async {
     try {
       final f = await _file();
@@ -88,10 +88,10 @@ class ReminderService {
     }
   }
 
-  /// Lista de todos los recordatorios (pendientes + disparados).
+  /// List of all reminders (outstanding and fired).
   List<Reminder> get reminders => List.unmodifiable(_reminders);
 
-  /// Recordatorios pendientes (no disparados y en el futuro).
+  /// Outstanding reminders (and in future).
   List<Reminder> get pending =>
       _reminders.where((r) => !r.fired).toList()
         ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
@@ -99,7 +99,7 @@ class ReminderService {
   /// Recordatorios vencidos/disparados.
   List<Reminder> get fired => _reminders.where((r) => r.fired).toList();
 
-  /// Crea un recordatorio.
+  /// He's creating a reminder.
   Future<void> create({
     required String documentId,
     required String documentTitle,
@@ -117,13 +117,13 @@ class ReminderService {
     await _save();
   }
 
-  /// Elimina un recordatorio.
+  /// Just clear a reminder.
   Future<void> remove(String id) async {
     _reminders.removeWhere((r) => r.id == id);
     await _save();
   }
 
-  /// Marca un recordatorio como disparado.
+  /// He's been tipping a reminder as a fire.
   Future<void> markFired(String id) async {
     final r = _reminders.where((rem) => rem.id == id);
     if (r.isNotEmpty) {
@@ -132,8 +132,8 @@ class ReminderService {
     }
   }
 
-  /// Verifica si hay recordatorios vencidos (llamar al arrancar/al guardar).
-  /// Devuelve la lista de recordatorios que acaban de dispararse.
+  /// Check if there are missed reminders (call at startup / saving). Returns the list of reminders
+  /// that have just been fired.
   List<Reminder> checkFired() {
     final now = DateTime.now();
     final newFired = <Reminder>[];
@@ -147,7 +147,7 @@ class ReminderService {
     return newFired;
   }
 
-  /// Elimina todos los recordatorios de un cuaderno.
+  /// It removes all reminders from a notebook.
   Future<void> removeAllForDocument(String documentId) async {
     _reminders.removeWhere((r) => r.documentId == documentId);
     await _save();

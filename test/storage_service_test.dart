@@ -25,7 +25,7 @@ void main() {
   });
 
   group('StorageService', () {
-    test('create guarda el documento y lo lista en el índice', () async {
+    test('create keeps document and lists them in the index', () async {
       final doc = await storage.create(title: 'Matemáticas');
 
       final metas = await storage.loadIndex();
@@ -40,11 +40,11 @@ void main() {
       expect(loaded.pages.length, 1);
     });
 
-    test('load de un id inexistente devuelve null', () async {
+    test('Load from an missing id returns null', () async {
       expect(await storage.load('doc_inexistente'), isNull);
     });
 
-    test('save actualiza el título y el índice', () async {
+    test('save updates title and index', () async {
       final doc = await storage.create(title: 'Original');
       doc.title = 'Renombrado';
       await storage.save(doc);
@@ -55,7 +55,7 @@ void main() {
       expect((await storage.load(doc.id))!.title, 'Renombrado');
     });
 
-    test('rename actualiza documento e índice', () async {
+    test('rename updates document and index', () async {
       final doc = await storage.create(title: 'Antes');
       await storage.rename(doc.id, 'Después');
 
@@ -64,7 +64,7 @@ void main() {
       expect(metas.first.title, 'Después');
     });
 
-    test('duplicate crea una copia profunda con id y título nuevos', () async {
+    test('double creates a profound copies with new id and title', () async {
       final doc = await storage.create(title: 'Apuntes');
       final page = doc.pages.first;
       page.strokes.add(
@@ -90,7 +90,7 @@ void main() {
       expect(metas.length, 2);
     });
 
-    test('delete elimina el archivo y la entrada del índice', () async {
+    test('delete removes file and index entry', () async {
       final doc = await storage.create(title: 'Temporal');
       await storage.delete(doc.id);
 
@@ -102,11 +102,11 @@ void main() {
       expect(docFile.existsSync(), isFalse);
     });
 
-    test('el índice se ordena por updatedAt descendente', () async {
+    test('The index is ordered by updatedAt descend', () async {
       final a = await storage.create(title: 'A');
       final b = await storage.create(title: 'B');
 
-      // A se tocó después (en la app lo hace CanvasController._touch).
+      // A was later touched (on the app does CanvasController. _ touch).
       await Future<void>.delayed(const Duration(milliseconds: 5));
       a.title = 'A (editado)';
       a.updatedAt = DateTime.now();
@@ -118,7 +118,7 @@ void main() {
       expect(metas.last.id, b.id);
     });
 
-    test('migra el antiguo current_document.json al nuevo formato', () async {
+    test('The old current_document.json to new format', () async {
       final legacy = File('${tempDir.path}/current_document.json');
       final doc = Document.newBlank(title: 'Legacy');
       legacy.writeAsStringSync(jsonEncode(doc.toJson()));
@@ -127,23 +127,23 @@ void main() {
 
       expect(metas.length, 1);
       expect(metas.first.title, 'Legacy');
-      // El legacy desaparece tras la migración.
+      // Legacy goes after migration.
       expect(legacy.existsSync(), isFalse);
-      // El contenido vive en notebooks/<id>.json + notes/note_<id>.json
+      // The content lives at notebooks / < id > .json + notes / note _ < id > .json
       final nbFile = File('${tempDir.path}/notebooks/${doc.id}.json');
       expect(nbFile.existsSync(), isTrue);
       final noteFile = File('${tempDir.path}/notes/note_${doc.id}.json');
       expect(noteFile.existsSync(), isTrue);
     });
 
-    test('sin datos previos el índice está vacío y no migra nada', () async {
+    test('without previous data the index\'s empty and doesn\'t migrate anything', () async {
       final metas = await storage.loadIndex();
       expect(metas, isEmpty);
     });
   });
 
   group('Respaldo local completo', () {
-    test('exportFullBackup + importFullBackup restaura Notebook+Note e imágenes',
+    test('exportFullBackup + importFullBackup restore Notebook + Note and Images',
         () async {
       final imagesDir = Directory('${tempDir.path}/images')..createSync();
       final img = File('${imagesDir.path}/foto.png')..writeAsBytesSync([1, 2, 3]);
@@ -163,7 +163,7 @@ void main() {
 
       final zip = await storage.exportFullBackup();
 
-      // Restaurar en "otro equipo" (otra carpeta base).
+      // Reput with "other computer" (another base folder).
       final otherDir = Directory.systemTemp.createTempSync('inklus_restore_');
       try {
         final other = StorageService(baseDir: otherDir);
@@ -177,7 +177,7 @@ void main() {
         final restored = await other.loadNotebook(nb.id);
         expect(restored, isNotNull);
         final restoredImg = restored!.notes.first.pages.first.images.single;
-        // La ruta absoluta se re-mapea a la nueva carpeta base.
+        // The absolute path re- mapes to the new base folder.
         expect(restoredImg.localPath, '${otherDir.path}/images/foto.png');
         expect(File(restoredImg.localPath).readAsBytesSync(), [1, 2, 3]);
       } finally {
@@ -201,7 +201,7 @@ void main() {
       }
     });
 
-    test('importFullBackup ignora rutas con .. (zip-slip)', () async {
+    test('importFullBackup Ignore routes with.. (zip-slip)', () async {
       final archive = Archive()
         ..addFile(ArchiveFile('images/../../evil.txt', 1, [65]))
         ..addFile(ArchiveFile('/abs.txt', 1, [65]));
@@ -212,7 +212,7 @@ void main() {
       expect(File('/abs.txt').existsSync(), isFalse);
     });
 
-    test('backup antiguo (solo documents/) se migra a Notebook+Note', () async {
+    test('old backup (only documents) migrates to Notebook + Note', () async {
       final doc = Document.newBlank(title: 'Viejo');
       final archive = Archive()
         ..addFile(ArchiveFile.string(
@@ -234,8 +234,8 @@ void main() {
     });
   });
 
-  group('Robustez del índice', () {
-    test('índice corrupto se reconstruye desde notebooks/', () async {
+  group('Rebustness of the Index', () {
+    test('corrupt index is rebuilt from notebooks /', () async {
       final a = await storage.createNotebook(title: 'Uno');
       final b = await storage.createNotebook(title: 'Dos');
       File('${tempDir.path}/index.json').writeAsStringSync('{"formatVers');
@@ -244,7 +244,7 @@ void main() {
       expect(metas.map((m) => m.id).toSet(), {a.id, b.id});
     });
 
-    test('guardados concurrentes no pierden entradas del índice', () async {
+    test('concurrently saved do not lose index inputs', () async {
       final nbs = await Future.wait(
         List.generate(8, (i) => storage.createNotebook(title: 'NB $i')),
       );
@@ -270,10 +270,10 @@ void main() {
     });
   });
 
-  group('Notas sin reescribir el cuaderno', () {
+  group('Unrewrote notes', () {
     File noteFile(String id) => File('${tempDir.path}/notes/$id.json');
 
-    test('saveNote guarda en disco el updatedAt de ese guardado', () async {
+    test('saveNote keeps them on disc updatedAt That\'s his place.', () async {
       final nb = await storage.createNotebook(title: 'Fechas');
       final note = nb.notes.first;
       final before = note.updatedAt;
@@ -286,7 +286,7 @@ void main() {
       expect(onDisk, note.updatedAt);
     });
 
-    test('createNote, renameNote y duplicateNote no tocan las otras notas',
+    test('createNote, renameNote and duplicateNote Do not touch the other notes',
         () async {
       final nb = await storage.createNotebook(title: 'Grande');
       final first = nb.notes.first;
@@ -303,7 +303,7 @@ void main() {
       expect(loaded.notes[1].title, 'Renombrada');
     });
 
-    test('deleteNote quita la nota pero nunca la última', () async {
+    test('deleteNote Take the note but never the last note', () async {
       final nb = await storage.createNotebook(title: 'Borrar');
       final extra = await storage.createNote(nb.id);
 
@@ -317,7 +317,7 @@ void main() {
       expect(loaded.notes.length, 1);
     });
 
-    test('renombrar, color y etiquetas actualizan cuaderno e índice', () async {
+    test('rename, color and labels update notebook and index', () async {
       final nb = await storage.createNotebook(title: 'Antes', colorValue: 0xFF112233);
       await storage.renameNotebook(nb.id, 'Después');
       await storage.setNotebookTags(nb.id, ['física']);
@@ -334,7 +334,7 @@ void main() {
       expect(loaded.notes.length, 1);
     });
 
-    test('createNote en un cuaderno inexistente no deja la nota huérfana',
+    test('createNote in an nonexistent notebook does not leave an orphan note',
         () async {
       await expectLater(storage.createNote('nb_no_existe'), throwsStateError);
       final notesDir = Directory('${tempDir.path}/notes');
@@ -342,7 +342,7 @@ void main() {
       expect(left, isEmpty);
     });
 
-    test('writeJsonAtomic en segundo plano escribe el mismo JSON', () async {
+    test('writeJsonAtomic at background writes the same JSON', () async {
       final f = File('${tempDir.path}/big.json');
       final json = {'a': List.generate(1000, (i) => {'x': i, 'y': i / 2})};
       await writeJsonAtomic(f, json, background: true);
@@ -354,7 +354,7 @@ void main() {
   group('Papelera', () {
     Directory trash() => Directory('${tempDir.path}/trash');
 
-    test('un cuaderno borrado es UNA entrada, con sus notas y su fecha', () async {
+    test('A deleted notebook is an entry with his notes and his date', () async {
       final nb = await storage.createNotebook(title: 'Física');
       await storage.createNote(nb.id, title: 'Tema 2');
       await storage.deleteNotebook(nb.id);
@@ -366,7 +366,7 @@ void main() {
       expect(DateTime.now().difference(entries.single.deletedAt).inMinutes, 0);
     });
 
-    test('una nota borrada vuelve a su cuaderno', () async {
+    test('A purified note goes back to his notebook', () async {
       final nb = await storage.createNotebook(title: 'Química');
       final extra = await storage.createNote(nb.id, title: 'Enlaces');
       await storage.deleteNote(nb.id, extra.id);
@@ -382,7 +382,7 @@ void main() {
       expect((await storage.loadIndex()).length, 1, reason: 'sin cuaderno nuevo');
     });
 
-    test('si su cuaderno ya no existe, la nota vuelve en uno nuevo', () async {
+    test('If his notebook doesn\'t exist anymore, his note goes back to a new one.', () async {
       final nb = await storage.createNotebook(title: 'Historia');
       final extra = await storage.createNote(nb.id, title: 'Roma');
       await storage.deleteNote(nb.id, extra.id);
@@ -396,14 +396,14 @@ void main() {
       expect(restored.notes.single.title, 'Roma');
     });
 
-    test('borrar definitivamente un cuaderno borra también sus notas', () async {
+    test('definitely erase a notebook and his notes', () async {
       final nb = await storage.createNotebook(title: 'Temporal');
       await storage.deleteNotebook(nb.id);
       await storage.purgeFromTrash(nb.id);
       expect(trash().listSync(), isEmpty);
     });
 
-    test('restaurar un cuaderno recupera todas sus notas', () async {
+    test('Reforms a notebook regains all his notes', () async {
       final nb = await storage.createNotebook(title: 'Arte');
       final n2 = await storage.createNote(nb.id, title: 'Color');
       await storage.deleteNotebook(nb.id);
@@ -416,7 +416,7 @@ void main() {
       expect(raw.contains('_trash'), isFalse);
     });
 
-    test('lo que lleva más de 30 días se borra solo', () async {
+    test('That\'s what\'s been going on for more than 30 days and it\'s been been been been been been been been been been by itself.', () async {
       final nb = await storage.createNotebook(title: 'Viejo');
       await storage.deleteNotebook(nb.id);
       final f = File('${trash().path}/${nb.id}.json');

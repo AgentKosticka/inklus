@@ -4,8 +4,7 @@
 // ============================================================================
 import '../l10n/l10n.dart';
 
-/// Antigüedad legible de una fecha: "ahora", "hace 5 min", "hace 3 h",
-/// "hace 2 d" o "dd/mm/aaaa" (≥ 7 días).
+/// Legible age of a date: "now," "5 min ago," "3 h ago," "2 d ago" or "dd / mm / aa" (≥ 7 days).
 String relativeTime(AppLocalizations l10n, DateTime time) {
   final diff = DateTime.now().difference(time);
   if (diff.inMinutes < 1) return l10n.timeNow;
@@ -15,7 +14,7 @@ String relativeTime(AppLocalizations l10n, DateTime time) {
   return _date(time);
 }
 
-/// Igual que [relativeTime] pero para elementos de la papelera.
+/// Just as [relativeTime] but for bin elements.
 String deletedAgo(AppLocalizations l10n, DateTime time) {
   final diff = DateTime.now().difference(time);
   if (diff.inMinutes < 1) return l10n.timeDeletedNow;

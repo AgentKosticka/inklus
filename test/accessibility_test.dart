@@ -17,8 +17,7 @@ import 'package:inklus/ui/study_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Guías de accesibilidad de Flutter (TalkBack): todo botón tiene nombre y
-/// un objetivo táctil ≥ 48 dp.
+/// Flutter accessibility guides (TalkBack): every button has a name and a touch target ≥ 48 dp.
 void main() {
   late Directory tmp;
   setUp(() {
@@ -63,9 +62,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('configuración', (tester) => check(tester, const SettingsScreen()));
+  testWidgets('configuration', (tester) => check(tester, const SettingsScreen()));
 
-  testWidgets('estudiar (sin tarjetas)', (tester) async {
+  testWidgets('study (without cards)', (tester) async {
     final c = CanvasController(StorageService(baseDir: tmp));
     addTearDown(c.dispose);
     await check(tester, StudyScreen(controller: c, imageService: ImageService()));
@@ -76,7 +75,7 @@ void main() {
     ('biblioteca', () => const NotebookLibraryScreen()),
     ('configuración', () => const SettingsScreen()),
   ]) {
-    testWidgets('$name con texto del sistema al 200 % no desborda', (tester) async {
+    testWidgets('$name with system text at 200% unbailed', (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);

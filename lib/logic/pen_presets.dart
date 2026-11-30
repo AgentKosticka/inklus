@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/stroke.dart';
 import 'canvas_controller.dart';
 
-/// Una pluma guardada: herramienta + color + grosor.
+/// A pen saved: tool + color + thickness.
 @immutable
 class PenPreset {
   const PenPreset({required this.tool, required this.colorValue, required this.size});
@@ -44,21 +44,20 @@ class PenPreset {
   int get hashCode => Object.hash(tool, colorValue, size);
 }
 
-/// Plumas favoritas del editor (como en GoodNotes): tres plumas + el
-/// resaltador, cada una con su **propio** color y grosor, recordados entre
-/// sesiones. También lleva la lista de colores recientes.
+/// Favorite copies of the editor (as in GoodNotes): three pens and the highlight, each with its own
+/// ** color and thickness, remembered between sessions. Also with a list of recent colors.
 ///
-/// Uso: la barra llama a [activate]; cuando el usuario cambia color/grosor
-/// en el lienzo, [syncFrom] actualiza la pluma activa.
+/// Use: The bar calls to [activate]and if the user changes color / thickness at the canvas,
+/// [syncFrom] update the activated pen.
 class PenPresetsController extends ChangeNotifier {
   PenPresetsController({this.persist = true});
 
-  /// false en tests (no toca SharedPreferences).
+  /// Falle at tests (do not play SharedPreferences).
   final bool persist;
 
   static const _prefKey = 'pen_presets_v1';
   static const slotCount = 3;
-  static const highlighterSlot = slotCount; // índice del resaltador
+  static const highlighterSlot = slotCount; // Highlighter slot.
   static const maxRecent = 8;
 
   static const defaultPens = [
@@ -78,12 +77,12 @@ class PenPresetsController extends ChangeNotifier {
   PenPreset get highlighter => _highlighter;
   List<Color> get recentColors => [for (final c in _recent) Color(c)];
 
-  /// Índice de la pluma activa (0..2, o [highlighterSlot]).
+  /// The number of the activated pen (0.. 2) or [highlighterSlot]).
   int get activeSlot => _active;
 
   PenPreset presetAt(int slot) => slot == highlighterSlot ? _highlighter : _pens[slot];
 
-  /// true si la herramienta del lienzo corresponde a la ranura [slot].
+  /// true if the canvas tool corresponds to the slot [slot].
   bool isShowing(int slot, ToolType currentTool) {
     if (slot != _active) return false;
     return slot == highlighterSlot
@@ -91,12 +90,12 @@ class PenPresetsController extends ChangeNotifier {
         : currentTool != ToolType.highlighter && presetAt(slot).tool == currentTool;
   }
 
-  /// Aplica la pluma [slot] al lienzo.
+  /// Apply the pen [slot] To the canvas.
   void activate(int slot, CanvasController canvas) {
     _active = slot;
     final p = presetAt(slot);
-    // setTool/setColor notifican de inmediato: sin esta guarda, syncFrom
-    // copiaría el color de la pluma anterior en la nueva.
+    // setTool/setColor notify them immediately: without this care, syncFrom I would copies the
+    // color of the earlier pen into the new one.
     _applying = true;
     try {
       canvas.setTool(p.tool);
@@ -110,8 +109,8 @@ class PenPresetsController extends ChangeNotifier {
 
   bool _applying = false;
 
-  /// Copia al preset activo el estado actual del lienzo (tras cambiar
-  /// color, grosor o tipo de pluma en el popover).
+  /// Copies to the preset the current status of the canvas (after changing color, thickness or type
+  /// of pen at the popover).
   void syncFrom(CanvasController canvas) {
     if (_applying) return;
     final tool = canvas.tool;
@@ -133,7 +132,7 @@ class PenPresetsController extends ChangeNotifier {
     _save();
   }
 
-  /// Registra un color usado (al principio de la lista de recientes).
+  /// It registers a used color (at the beginning of the list of recent).
   void addRecentColor(Color color) {
     final v = color.toARGB32();
     _recent

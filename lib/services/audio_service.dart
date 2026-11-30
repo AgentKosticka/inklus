@@ -11,10 +11,10 @@ import '../models/note.dart';
 import 'app_errors.dart';
 import 'app_paths.dart';
 
-/// Grabación y reproducción del audio de las notas (todo local, sin red).
+/// Record and play of audio of notes (all local, without network).
 ///
-/// Singleton: solo hay un micrófono y una reproducción a la vez. La UI
-/// escucha este [ChangeNotifier] (estado) y [position] (posición en vivo).
+/// Singleton: there's only one bug and one playback at a time. The IU hears this [ChangeNotifier]
+/// (status) and [position] (live).
 class AudioService extends ChangeNotifier {
   AudioService._();
   static final instance = AudioService._();
@@ -24,7 +24,7 @@ class AudioService extends ChangeNotifier {
   StreamSubscription<Duration>? _posSub;
   StreamSubscription<void>? _doneSub;
 
-  /// Grabación en curso: nota, inicio (ms desde epoch) y archivo.
+  /// Reregistration currently under way: note, start (ms from epoch) and file.
   ({int startedAt, String path})? _recording;
   bool get isRecording => _recording != null;
   int? get recordingStartedAt => _recording?.startedAt;
@@ -34,17 +34,17 @@ class AudioService extends ChangeNotifier {
   bool _paused = false;
   bool get isPaused => _paused;
 
-  /// Posición de la reproducción actual.
+  /// Position of current reproduction.
   final position = ValueNotifier<Duration>(Duration.zero);
 
-  /// Empieza a grabar para [noteId]. Lanza [AppError] si no hay permiso.
+  /// Start filming for [noteId]. Loan [AppError] If there's no permission.
   Future<void> start(String noteId) async {
     if (isRecording) return;
     await stopPlayback();
     final rec = _recorder ??= AudioRecorder();
     if (!await rec.hasPermission()) throw const AppError(AppErrorCode.micPermission);
     final dir = await AppPaths.audio(noteId);
-    // Linux graba con parecord: WAV lo escribe sin ffmpeg (16 kHz mono ≈ 2 MB/min).
+    // Linux record with an opinion: WAV writes without ffmpeg (16 kHz ).
     final linux = Platform.isLinux;
     final path = '${dir.path}/${newId('rec')}.${linux ? 'wav' : 'm4a'}';
     final startedAt = DateTime.now().millisecondsSinceEpoch;
@@ -57,7 +57,7 @@ class AudioService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Termina la grabación y devuelve su ficha (null si no había).
+  /// Finish the recording and return your tab (null if there was no).
   Future<AudioRecording?> stop() async {
     final r = _recording;
     if (r == null) return null;
@@ -72,7 +72,8 @@ class AudioService extends ChangeNotifier {
     );
   }
 
-  /// Reproduce [rec] desde [from] (o continúa si ya era la actual y estaba en pausa).
+  /// Reproduction [rec] from [from] (or continues if it was currently the current and was at
+  /// pause).
   Future<void> play(String noteId, AudioRecording rec, {Duration? from}) async {
     if (isRecording) return;
     final player = _player ??= AudioPlayer();
@@ -105,7 +106,7 @@ class AudioService extends ChangeNotifier {
     await _player?.seek(to);
   }
 
-  /// Cierra la reproducción (la barra desaparece).
+  /// Close the playback (bar goes).
   Future<void> stopPlayback() async {
     if (_playing == null) return;
     await _player?.stop();
@@ -115,7 +116,7 @@ class AudioService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Borra el archivo de una grabación (la ficha la quita el controlador).
+  /// Delete a record file (the tab is removed by the controller).
   Future<void> deleteFile(String noteId, AudioRecording rec) async {
     if (_playing?.id == rec.id) await stopPlayback();
     final f = File(rec.path);

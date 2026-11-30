@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
 
-/// Envoltorio táctil de tarjetas: onda de tinta, ligera reducción al
-/// pulsar y un toque háptico suave. Respeta "reducir animaciones".
+/// Tactile card wrappings: ink wave, light reduction while clicking and a soft damper touch.
+/// "reduce animations" back.
 class PressableScale extends StatefulWidget {
   const PressableScale({
     super.key,

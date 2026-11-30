@@ -6,14 +6,13 @@ import 'color_wheel_picker.dart';
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
 
-/// Diálogo de color personalizado (rueda HSV + hex), compartido por los
-/// popovers de herramienta y la barra de selección.
-/// Actualiza el hex del controlador de texto a partir de un HSVColor.
+/// Custom Color dialog (HSV + hex wheel), shared by tool popouvers and selection bar. Upgrade text
+/// controller hex from an HSVColor.
 void _syncHex(TextEditingController hexCtrl, HSVColor hsv) {
   hexCtrl.text = '#${hsv.toColor().toARGB32().toRadixString(16).substring(2).toUpperCase()}';
 }
 
-/// Parsea un string hex a Color. Devuelve null si es inválido.
+/// Fan a string hex to Color. Returns null if invalid.
 Color? _parseHex(String hex) {
   final clean = hex.replaceAll('#', '').trim();
   if (clean.length != 6 && clean.length != 8) return null;
@@ -24,11 +23,10 @@ Color? _parseHex(String hex) {
   }
 }
 
-/// Diálogo de color personalizado con dos modos:
-/// - **Rueda**: selector visual tipo rueda de color (intuitivo)
-/// - **Sliders**: sliders HSV con gradiente (preciso)
+/// Custom Color Dialogue with Two Modes: - ** Wheel **: visual select with a (intuitive) color
+/// wheel - ** Sleads **: HSV leaders with a gradient (precise)
 ///
-/// Ambos modos comparten el preview Actual/Nuevo y el campo hex.
+/// Both modes share the actual / new preview and hex field.
 Future<void> showCustomColorDialog(
   BuildContext context,
   CanvasController controller,
@@ -150,9 +148,9 @@ Future<void> showCustomColorDialog(
               ),
               const SizedBox(height: Spacing.md),
 
-              // ---- Contenido según modo ----
+              // ---- Content as per mode -- --
               if (mode == 0)
-                // Rueda de color
+                // Color Wheel
                 ColorWheelPicker(
                   initialColor: hsv,
                   size: 260,

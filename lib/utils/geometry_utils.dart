@@ -3,16 +3,24 @@ import 'dart:ui';
 
 import '../models/stroke.dart';
 
-// ============================================================================
-// Utilidades geométricas compartidas
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = =
 //
-// Extraídas de duplicados en drawing_canvas.dart, shape_detector.dart,
-// snap_guides.dart y world_painter.dart.
-// ============================================================================
+// Expand from duplicates drawing_canvas.dart, shape_detector.dart, snap_guides.dart and
+// world_painter.dart. = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = =
 
-/// Calcula el bounding box de una lista de puntos.
+/// Calculates the bounding box from a list of points.
 ///
-/// Devuelve `Rect.zero` si la lista está vacía.
+/// Returns `Rect.zero` If the list's empty.
 Rect boundingBoxFromPoints(List<StrokePoint> points) {
   if (points.isEmpty) return Rect.zero;
   var left = double.infinity;
@@ -28,12 +36,12 @@ Rect boundingBoxFromPoints(List<StrokePoint> points) {
   return Rect.fromLTRB(left, top, right, bottom);
 }
 
-/// Calcula el bounding box de una lista de trazos (todos sus puntos, sin
-/// grosor). Alias de [selectionBounds].
+/// Calculates the bounding box of a list of strokes (all its points, without thickness).
+/// [selectionBounds].
 Rect boundingBoxFromStrokes(List<Stroke> strokes) => selectionBounds(strokes);
 
-/// Rectángulo que envuelve los puntos de varios trazos (usa el bounding box
-/// cacheado de cada [Stroke]; sin grosor).
+/// A rectangle that wraps the points of several strokes (using the bounding box pitted from each
+/// [Stroke]and without thickness).
 Rect selectionBounds(Iterable<Stroke> strokes) {
   Rect? result;
   for (final s in strokes) {
@@ -44,10 +52,9 @@ Rect selectionBounds(Iterable<Stroke> strokes) {
   return result ?? Rect.zero;
 }
 
-/// Algoritmo ray-casting para determinar si un punto está dentro de un polígono.
+/// Algimeter ray-casting to determine if a point is inside a polygon.
 ///
-/// Método estándar O(n) con un solo recorrido. Usado por el lazo, bucket fill
-/// y hit-test de imágenes.
+/// A standard O (N) method with a single path. Used by the loop, picket and hyt-photo test.
 bool pointInPolygon(Offset point, List<Offset> polygon) {
   var inside = false;
   for (var i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -63,7 +70,7 @@ bool pointInPolygon(Offset point, List<Offset> polygon) {
   return inside;
 }
 
-/// Centro (promedio) de un polígono.
+/// The (average) centre of a polygon.
 Offset polygonCenter(List<Offset> polygon) {
   if (polygon.isEmpty) return Offset.zero;
   var x = 0.0;
@@ -75,7 +82,7 @@ Offset polygonCenter(List<Offset> polygon) {
   return Offset(x / polygon.length, y / polygon.length);
 }
 
-/// Longitud total del camino recorrido por una lista de puntos.
+/// The total length of the path followed by a list of points.
 double pathLength(List<StrokePoint> points) {
   var length = 0.0;
   for (var i = 1; i < points.length; i++) {

@@ -7,8 +7,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-/// Recibe archivos `.inklus` (Drive, Archivos, compartir…): copia el contenido a la
-/// caché y se lo da a Dart, que lo importa con ImportService.
+/// Receives Files `.inklus` (Drive, Files, share): copies the contents to cache and gives them to
+/// Dart, that matters with ImportService.
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var pending: String? = null

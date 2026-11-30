@@ -1,16 +1,11 @@
-## Qué cambia / What changes
+## What changed?
 
-<!-- Resumen breve y el porqué. Enlaza el issue: Closes #123 -->
+Describe the change and link its issue.
 
-## Cómo se probó / How it was tested
+## Verification
 
-- [ ] `flutter analyze` sin issues
-- [ ] `flutter test` en verde (tests nuevos o actualizados si hay lógica)
-- [ ] Probado a mano (dispositivo / `flutter run -d linux`)
-
-## Checklist
-
-- [ ] Texto nuevo en los ARB (`app_es.arb` y `app_en.arb`), sin literales en widgets
-- [ ] Colores, medidas y texto del tema (`docs/DESIGN_SYSTEM.md`)
-- [ ] Capturas (claro y oscuro) si cambia la interfaz
-- [ ] Commits firmados (`git commit -s`, DCO) y sin secretos
+- [ ] Ran `flutter analyze` and the relevant tests.
+- [ ] Tested the affected workflow on a device or with `flutter run -d linux`.
+- [ ] Added translations for new UI text and checked the design system.
+- [ ] Attached light and dark screenshots for interface changes.
+- [ ] Signed off commits with `git commit -s` and checked for secrets.

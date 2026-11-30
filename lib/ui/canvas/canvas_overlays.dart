@@ -9,19 +9,21 @@ import '../../logic/canvas_controller.dart';
 import '../../logic/ruler.dart';
 import '../canvas/world_painter.dart';
 
-// ============================================================================
-// Overlays del canvas: Regla virtual, Lupa, Marching Ants
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = =
 //
-// Extraídos de drawing_canvas.dart para reducir su tamaño y mejorar la
-// separación de responsabilidades. Estas funciones dibujan overlays visuales
-// sobre el canvas del editor (no son widgets de Flutter, son CustomPainter).
-// ============================================================================
+// Expand drawing_canvas.dart to reduce its size and improve the separation of responsibilities.
+// These functions draw visual overlays about the editor's canga (they are not Flt's widgets, they
+// are CustomPainter). ============================================================================
 
-/// Dibuja la regla virtual en el canvas (en espacio de pantalla).
+/// Draw the virtual rule into the canga (in screen space).
 ///
-/// La regla tiene tamaño constante en pantalla (ver [RulerGeometry]) y su
-/// escala está en centímetros **de la hoja** (coincide con la página A4 a
-/// cualquier zoom).
+/// The rule has constant size on display (see [RulerGeometry]) and its scale is at cm ** of the
+/// sheet ** (coincides with page A4 to any zoom).
 void drawRuler(Canvas canvas, CanvasController controller, Size size) {
   switch (controller.rulerType) {
     case RulerType.straight:
@@ -33,8 +35,8 @@ void drawRuler(Canvas canvas, CanvasController controller, Size size) {
   }
 }
 
-// Estilo "acrílico": cuerpo blanco translúcido, marcas oscuras. Se lee bien
-// sobre papel blanco y sobre el escritorio oscuro.
+// "Acrylic" style: translucent white body, dark brands. It's best read about white paper and about
+// the dark desk.
 const Color _rulerBody = Color(0xD9FFFFFF);
 const Color _rulerBorder = Color(0x33000000);
 const Color _rulerTick = Color(0xCC1F2937);
@@ -63,7 +65,7 @@ void _drawLabel(Canvas canvas, String text, Offset center,
   tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
 }
 
-/// Píldora con el ángulo actual (siempre legible: nunca boca abajo).
+/// Pig with currently angle (always legible: never face down).
 void _drawAnglePill(Canvas canvas, double angle) {
   final deg = RulerGeometry.degrees(angle);
   var shown = deg.round();
@@ -103,7 +105,7 @@ void _drawStraightRuler(Canvas canvas, CanvasController controller) {
   canvas.drawRRect(body, _rulerBodyPaint);
   canvas.drawRRect(body, _rulerBorderPaint);
 
-  // Escala: cm de la hoja → px de pantalla según el zoom.
+  // Scale: cm of the sheet → px of screen as per the zoom.
   final cmPx = kWorldUnitsPerCm * controller.scale;
   final mmPx = cmPx / 10;
   final showMm = mmPx >= 4;
@@ -119,7 +121,7 @@ void _drawStraightRuler(Canvas canvas, CanvasController controller) {
     final isHalf = !isCm && perCm >= 2 && i % (perCm ~/ 2) == 0;
     final tick = isCm ? 16.0 : (isHalf ? 11.0 : 6.0);
     _tickPaint.color = isCm ? _rulerTick : _rulerTickMinor;
-    // Marcas en ambos bordes (como una regla real).
+    // Marks at both edges (as a real rule).
     canvas.drawLine(Offset(x, -w / 2), Offset(x, -w / 2 + tick), _tickPaint);
     canvas.drawLine(Offset(x, w / 2), Offset(x, w / 2 - tick * 0.6), _tickPaint);
     final cm = i ~/ perCm;
@@ -128,14 +130,14 @@ void _drawStraightRuler(Canvas canvas, CanvasController controller) {
     }
   }
 
-  // Borde en uso (el trazo se está dibujando a lo largo de él).
+  // Loan in use (the figure's been drawn throughout).
   final snap = controller.activeRulerSnap;
   if (snap == RulerSnap.edgeTop || snap == RulerSnap.edgeBottom) {
     final y = snap == RulerSnap.edgeTop ? -w / 2 : w / 2;
     canvas.drawLine(Offset(-len / 2 + 6, y), Offset(len / 2 - 6, y), _snapEdgePaint);
   }
 
-  // Ángulo en el centro (legible: se endereza si la regla está invertida).
+  // The angle at the centre (legible: straight if the rule is reversed).
   canvas.translate(0, w / 2 - 16);
   if (cos(g.angle) < 0) canvas.rotate(pi);
   _drawAnglePill(canvas, g.angle);
@@ -151,7 +153,7 @@ void _drawProtractor(Canvas canvas, CanvasController controller) {
   canvas.translate(screenCenter.dx, screenCenter.dy);
   canvas.rotate(g.angle);
 
-  // Semicírculo "encima" de la base (y negativa en el marco local).
+  // Semicircle "above" of base (and negative at local level).
   final body = Path()
     ..moveTo(-r - 10, 0)
     ..arcTo(Rect.fromCircle(center: Offset.zero, radius: r + 10), pi, pi, false)
@@ -171,7 +173,7 @@ void _drawProtractor(Canvas canvas, CanvasController controller) {
     _tickPaint.color = is10 ? _rulerTick : _rulerTickMinor;
     canvas.drawLine(dir * r, dir * (r - tick), _tickPaint);
     if (is10) {
-      // Escala exterior 0→180 e interior 180→0, como un transportador real.
+      // Exterior scale 0 → 180 and internal 180 → 0 as a real carrier.
       _drawLabel(canvas, '${180 - deg}', dir * (r - 28), fontSize: 10);
       if (deg % 30 == 0) {
         _drawLabel(canvas, '$deg', dir * (r - 48),
@@ -179,7 +181,7 @@ void _drawProtractor(Canvas canvas, CanvasController controller) {
       }
     }
   }
-  // Base y punto central.
+  // Base and central point.
   _tickPaint.color = _rulerTick;
   canvas.drawLine(const Offset(-r, 0), const Offset(r, 0), _tickPaint);
   canvas.drawCircle(Offset.zero, 4, Paint()..color = kAccentColor);
@@ -201,10 +203,10 @@ void _drawProtractor(Canvas canvas, CanvasController controller) {
   canvas.restore();
 }
 
-/// Dibuja la lupa (vista magnificada circular) cerca del stylus.
+/// Draw the magnified circular light (glass) near the stylus.
 ///
-/// Muestra una copia ampliada del contenido del mundo en la posición actual
-/// del trazo, para que el usuario pueda ver detalles mientras escribe.
+/// It shows an enlarged copies of the world's content at the current stage's place so that the user
+/// can see details while writing.
 void drawMagnifier(
   Canvas canvas,
   CanvasController controller,
@@ -212,13 +214,13 @@ void drawMagnifier(
   Map<String, ui.Image> imageCache,
 ) {
   final worldPos = controller.magnifierPosition;
-  // Aumento RELATIVO a la vista actual (antes era absoluto: con zoom alto
-  // la "lupa" podía incluso mostrar el contenido más pequeño).
+  // Retirement relative to today's light (earlier was complete: with high zoom the "magnifying"
+  // could even show the smallest content).
   final zoom = controller.magnifierZoom * controller.scale;
   final radius = controller.magnifierRadius * 1.5;
 
-  // La lupa sigue al lápiz: arriba a la izquierda de la punta (para no
-  // taparla con la mano de un diestro); si no cabe, se recoloca dentro.
+  // The magnifying glass follows the pencil: up to the left of the tipstick (so as to avoid cover
+  // with a right hand) and if it does not fit, it will be replaced inside.
   final pen = worldPos * controller.scale + controller.translate;
   var magnifierCenter = pen + Offset(-radius * 1.3, -radius * 1.5);
   magnifierCenter = Offset(
@@ -226,26 +228,26 @@ void drawMagnifier(
     magnifierCenter.dy.clamp(radius + kMagnifierMargin, size.height - radius - kMagnifierMargin),
   );
 
-  // Dibuja el fondo circular.
+  // Draw the circular background.
   canvas.save();
   canvas.clipPath(
     Path()..addOval(Rect.fromCircle(center: magnifierCenter, radius: radius)),
   );
 
-  // Fondo de la lupa.
+  // Flow of the magnifying glass.
   canvas.drawCircle(
     magnifierCenter,
     radius,
     Paint()..color = kPaperColorLight,
   );
 
-  // Renderiza el contenido del mundo en la lupa.
+  // It challenges the contents of the world in the magnifying glass.
   canvas.save();
   canvas.translate(magnifierCenter.dx, magnifierCenter.dy);
   canvas.scale(zoom);
   canvas.translate(-worldPos.dx, -worldPos.dy);
 
-  // Dibuja un parche del mundo usando world_painter.
+  // Draw a patch from the world using world_painter.
   final patchSize = Size(radius * 2 / zoom, radius * 2 / zoom);
   final patchRect = Rect.fromCenter(
     center: worldPos,
@@ -260,13 +262,13 @@ void drawMagnifier(
     imageCache: imageCache,
     viewScale: zoom,
   );
-  // El trazo en curso también se ve ampliado.
+  // The currently currently undergoing phase also appears to be enlarged.
   final active = controller.activeStroke;
   if (active != null) paintActiveStroke(canvas, active);
   canvas.restore();
   canvas.restore();
 
-  // Borde de la lupa.
+  // Looped with the magnifying glass.
   canvas.drawCircle(
     magnifierCenter,
     radius,
@@ -276,7 +278,7 @@ void drawMagnifier(
       ..strokeWidth = 3,
   );
 
-  // Cruz central (punto de referencia).
+  // Central cross (reference point).
   const crossSize = 8.0;
   canvas.drawLine(
     Offset(magnifierCenter.dx - crossSize, magnifierCenter.dy),
@@ -294,9 +296,9 @@ void drawMagnifier(
   );
 }
 
-/// Dibuja un borde de "marching ants" (línea punteada animada).
+/// Draw an "marching ants" border.
 ///
-/// Se usa para rodear la selección de trazos con el lazo.
+/// It's used to surround the selection of strokes with the loop.
 void drawMarchingAnts(Canvas canvas, Rect rect, double scale) {
   final paint = Paint()
     ..color = kAccentColor
@@ -317,7 +319,7 @@ void drawMarchingAnts(Canvas canvas, Rect rect, double scale) {
   canvas.drawPath(path, paint);
 }
 
-/// Añade una línea punteada a un [Path].
+/// Add a tipple line to a [Path].
 void addDashedLine(
   Path path,
   Offset start,

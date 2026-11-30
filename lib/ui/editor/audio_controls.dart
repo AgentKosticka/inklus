@@ -20,8 +20,8 @@ String _fmt(Duration d) {
   return '${h > 0 ? '$h:' : ''}$mm:${sec.toString().padLeft(2, '0')}';
 }
 
-/// Termina la grabación en curso (si es de esta nota) y la guarda en ella.
-/// Se llama al salir del editor.
+/// Finates the current recording (if this note) and keeps it in it. It's called after leaving the
+/// editor.
 Future<void> finishRecording(CanvasController c) async {
   final audio = AudioService.instance;
   if (!audio.isRecording) {
@@ -33,9 +33,8 @@ Future<void> finishRecording(CanvasController c) async {
   if (rec != null) c.addRecording(rec);
 }
 
-/// Botón de micrófono de la barra del editor.
-/// - Sin grabaciones: empieza a grabar. Grabando: para (muestra el tiempo).
-/// - Con grabaciones: abre la lista (grabar otra, reproducir, borrar).
+/// Reg from the editor's bar. - Without recordings: start to record. Reg: for (shows time). - Reg:
+/// open list (record another, play, delete).
 class AudioButton extends StatelessWidget {
   const AudioButton({super.key, required this.controller});
 
@@ -104,7 +103,7 @@ class _RecordingChipState extends State<_RecordingChip> {
   }
 }
 
-/// Lista de grabaciones de la nota.
+/// List of recordings from the note.
 Future<void> showRecordingsSheet(
   BuildContext context,
   CanvasController controller, {
@@ -178,9 +177,8 @@ Future<void> _delete(BuildContext context, CanvasController c, AudioRecording r)
   c.removeRecording(r.id);
 }
 
-/// Barra de reproducción: aparece mientras suena una grabación. La escritura
-/// posterior al instante actual se ve tenue y tocar un trazo (con el dedo)
-/// salta a cuando se escribió.
+/// Replay bar: appears while a recording sounds. The later writing at the current instant looks
+/// tenuous and touch a sign (with his finger) leapt to when it was written.
 class AudioReplayBar extends StatefulWidget {
   const AudioReplayBar({super.key, required this.controller});
   final CanvasController controller;

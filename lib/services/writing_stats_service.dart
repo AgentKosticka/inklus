@@ -6,20 +6,20 @@ import 'package:flutter/foundation.dart';
 import 'file_utils.dart';
 import 'app_paths.dart';
 
-/// Estadísticas de escritura de un día.
+/// A day's writing statistics.
 class DayStats {
   final DateTime date;
 
-  /// Número de trazos creados.
+  /// Number of strokes created.
   final int strokeCount;
 
-  /// Número de páginas creadas.
+  /// Number of pages created.
   final int pagesCreated;
 
-  /// Minutos de actividad de escritura (aproximado por sesiones activas).
+  /// Minute of writing activity (approximately per active sessions).
   final int minutesActive;
 
-  /// Número de documentos tocados.
+  /// Number of documents touched.
   final int documentsTouched;
 
   const DayStats({
@@ -46,7 +46,7 @@ class DayStats {
         'docs': documentsTouched,
       };
 
-  /// Crea una copia con valores incrementados.
+  /// It creates a copy with increased values.
   DayStats copyWith({
     int? addStrokes,
     int? addPages,
@@ -62,7 +62,7 @@ class DayStats {
       );
 }
 
-/// Estadísticas acumuladas (resumen total).
+/// Cumulated statistics (total summary).
 class TotalStats {
   final int totalStrokes;
   final int totalPagesCreated;
@@ -83,10 +83,10 @@ class TotalStats {
   });
 }
 
-/// Servicio de estadísticas de escritura.
+/// Writing statistics service.
 ///
-/// Persiste datos en `inklus/stats.json` como un mapa de fechas.
-/// Se actualiza en cada acción de escritura (trazo, página nueva).
+/// Data remains at `inklus/stats.json` as a date map. It's updated at every write action (figure,
+/// new page).
 class WritingStatsService {
   static const _fileName = 'stats.json';
 
@@ -96,7 +96,7 @@ class WritingStatsService {
     return AppPaths.file(_fileName);
   }
 
-  /// Carga las estadísticas desde disco.
+  /// Loads the statistics from disc.
   Future<void> load() async {
     try {
       final f = await _file();
@@ -113,7 +113,7 @@ class WritingStatsService {
     }
   }
 
-  /// Guarda las estadísticas a disco.
+  /// Keep the statistics to a disc.
   Future<void> _save() async {
     try {
       final f = await _file();
@@ -136,7 +136,7 @@ class WritingStatsService {
     return _days[key] ?? DayStats(date: DateTime.now());
   }
 
-  /// Registra trazos creados.
+  /// He's been searching his own prints.
   Future<void> recordStrokes(int count, {String? docId}) async {
     final docTouched = docId != null ? 1 : 0;
     _days[_key(DateTime.now())] = _today().copyWith(
@@ -146,7 +146,7 @@ class WritingStatsService {
     await _save();
   }
 
-  /// Registra una página creada.
+  /// He's been searching a built-up page.
   Future<void> recordPageCreated({String? docId}) async {
     _days[_key(DateTime.now())] = _today().copyWith(
       addPages: 1,
@@ -155,7 +155,7 @@ class WritingStatsService {
     await _save();
   }
 
-  /// Registra minutos de actividad (llamar periódicamente o al guardar).
+  /// Record minutes of activity (call regularly or at saving).
   Future<void> recordActivity({int minutes = 1}) async {
     _days[_key(DateTime.now())] = _today().copyWith(
       addMinutes: minutes,
@@ -163,10 +163,10 @@ class WritingStatsService {
     await _save();
   }
 
-  /// Estadísticas de un día específico.
+  /// Statistics of a specific day.
   DayStats? statsFor(DateTime date) => _days[_key(date)];
 
-  /// Estadísticas de los últimos N días (para gráficos).
+  /// Statistics of the last N-day (for charts).
   List<DayStats> lastNDays(int n) {
     final result = <DayStats>[];
     final now = DateTime.now();
@@ -177,7 +177,7 @@ class WritingStatsService {
     return result;
   }
 
-  /// Estadísticas acumuladas de toda la vida.
+  /// A lifetime's accumulated statistics.
   TotalStats totals() {
     var totalStrokes = 0;
     var totalPages = 0;

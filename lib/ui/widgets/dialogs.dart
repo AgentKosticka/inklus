@@ -5,13 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/l10n.dart';
 import '../theme/inklus_colors.dart';
 
-/// Diálogos reutilizables (antes había varias copias casi idénticas, y
-/// ninguna liberaba su TextEditingController).
+/// Reusable dialogues (before there were several copies about identical and none of them released
+/// their TextEditingController).
 
-/// Pide un texto al usuario. Devuelve null si se cancela.
+/// Ask the user for text. Returns null if cancelled.
 ///
-/// [secondaryLabel]/[secondaryValue]: botón izquierdo alternativo (p. ej.
-/// "Sin contraseña" → ''), en lugar de "Cancelar" → null.
+/// [secondaryLabel]/[secondaryValue]: Alternative left button (e.g. "No password" → '), instead of
+/// "Cancel" → null.
 Future<String?> showTextPrompt(
   BuildContext context, {
   required String title,
@@ -106,8 +106,8 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
   }
 }
 
-/// Pide confirmación. Con [destructive] el botón usa el color de peligro
-/// del tema (borrar, vaciar…). Devuelve true solo si se confirma.
+/// Request confirmation. [destructive] The button uses the hazard color of the topic (delete,
+/// empty). Returns true only if confirmed.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
@@ -142,8 +142,8 @@ Future<bool> showConfirmDialog(
   return ok ?? false;
 }
 
-/// Muestra un indicador de progreso modal mientras corre [task] y lo cierra
-/// al terminar (también si falla; el error se propaga al llamador).
+/// Sample a modal performance indicator while running [task] and close it after its end (also if it
+/// fails and the error spreads to the phone call).
 Future<T> runWithLoading<T>(BuildContext context, Future<T> Function() task) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   unawaited(showDialog<void>(
@@ -162,7 +162,7 @@ Future<T> runWithLoading<T>(BuildContext context, Future<T> Function() task) asy
   }
 }
 
-/// Aviso breve (snackbar) único de la app: reemplaza el anterior si lo hay.
+/// A short notice (snackbar) only from the app: replace the previous one if there is.
 void showSnack(
   BuildContext context,
   String message, {

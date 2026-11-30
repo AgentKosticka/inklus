@@ -7,13 +7,13 @@ import 'stroke.dart';
 import 'template.dart';
 import 'text_item.dart';
 
-/// Metadatos de una capa dentro de una página.
+/// Metadata for a layer on a notebook page.
 class Layer {
   String name;
   bool visible;
   bool locked;
 
-  /// Opacidad de la capa (0.0 = transparente, 1.0 = opaca).
+  /// Layer opacity, from transparent (0.0) to opaque (1.0).
   double opacity;
 
   Layer({
@@ -51,10 +51,10 @@ class Layer {
       };
 }
 
-/// Una página del cuaderno: conjunto de trazos e imágenes sobre una plantilla.
+/// A page of the notebook: set of strokes and images about a template.
 ///
-/// Soporta capas: cada trazo e imagen puede pertenecer a una capa diferente.
-/// Zona de la página que lleva a otra página del mismo cuaderno (planners).
+/// It holds layers: each figure and image can belong to a different layer. Section of the page
+/// leading to another page of the same notebook (planners).
 class PageLink {
   final Rect rect; // coordenadas de mundo
   final String toPageId;
@@ -70,8 +70,8 @@ class PageLink {
       {'x': rect.left, 'y': rect.top, 'w': rect.width, 'h': rect.height, 'to': toPageId};
 }
 
-/// La capa por defecto es la 0 (siempre existe). Si el JSON no tiene capas,
-/// se crea una capa "Capa 1" por defecto para compatibilidad.
+/// The default layer is 0 (always exists). If JSON does not have layers, a "Layer 1" by default for
+/// compatibility is created.
 class Page {
   final String id;
   String name;
@@ -81,13 +81,13 @@ class Page {
   List<Construction> geometry;
   PageTemplate template;
 
-  /// Lista de capas de esta página. Siempre hay al menos una.
+  /// List of layers of this page. There's always at least one.
   List<Layer> layers;
 
-  /// Página marcada (aparece destacada y filtrable en el panel de páginas).
+  /// Page marked (appears outstanding and leaked in the pages).
   bool bookmarked;
 
-  /// Enlaces a otras páginas (un toque con el dedo salta a la página).
+  /// Links to other pages (a touch with his finger leapt to his page).
   final List<PageLink> links;
 
   Page({
@@ -106,7 +106,7 @@ class Page {
         textItems = textItems ?? [],
         links = links ?? [];
 
-  /// true si [name] lo puso el usuario (no es «Página 3», «PDF 2»…).
+  /// True if [name] put it by the user (isn't Page 3), and PDF 2).
   bool get hasCustomName => !RegExp(r'^(Página|PDF) \d+( \(copia\))*$').hasMatch(name);
 
   factory Page.blank({String? id, String? name, PageTemplate? template}) =>
@@ -118,8 +118,8 @@ class Page {
         template: template ?? const PageTemplate(),
       );
 
-  /// Hoja fija con una imagen (página de PDF, foto…) de fondo, del ancho
-  /// estándar de hoja y la proporción de la imagen ([width]×[height] px).
+  /// Fixed sheet with an image (PDF page, photo) background, of the standard width of the sheet and
+  /// ratio of the image ([width]×[height] px).
   factory Page.background({
     required String name,
     required String path,

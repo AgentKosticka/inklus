@@ -14,8 +14,8 @@ import 'package:inklus/ui/canvas/drawing_canvas.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  group('tramos de formato', () {
-    test('aplicar formato a un rango parte, no solapa y fusiona', () {
+  group('format sections', () {
+    test('apply format to a range part, non-flap and fussione', () {
       var runs = applyRunStyle(const [], 2, 6, (r) => r.copyStyle(bold: true));
       expect(runs.length, 1);
       runs = applyRunStyle(runs, 4, 8, (r) => r.copyStyle(bold: true));
@@ -28,19 +28,19 @@ void main() {
       expect(runs[0].color, isNull);
     });
 
-    test('quitar el formato deja los tramos vacíos fuera', () {
+    test('remove format leave empty sections out', () {
       var runs = applyRunStyle(const [], 0, 4, (r) => r.copyStyle(highlight: 1));
       runs = applyRunStyle(runs, 0, 4, (r) => r.copyStyle(clearHighlight: true));
       expect(runs, isEmpty);
     });
 
-    test('teclear al final de un tramo hereda su formato', () {
+    test('typing at the end of a tranche inherits its format', () {
       final runs = [const TextRun(0, 3, bold: true)];
       final out = adjustRunsForEdit(runs, 'abc', 'abcd');
       expect(out.single.end, 4);
     });
 
-    test('teclear antes desplaza los tramos; borrar dentro los encoge', () {
+    test('first select and select the sections and remove them from the sections', () {
       final runs = [const TextRun(4, 8, underline: true)];
       expect(adjustRunsForEdit(runs, 'abcdefghij', 'XXabcdefghij').single.start, 6);
       final shrunk = adjustRunsForEdit(
@@ -48,12 +48,12 @@ void main() {
       expect([shrunk.single.start, shrunk.single.end], [2, 4]);
     });
 
-    test('borrar todo el tramo lo elimina', () {
+    test('clear the whole tranche removes', () {
       final runs = [const TextRun(2, 4, bold: true)];
       expect(adjustRunsForEdit(runs, 'abcdef', 'abef'), isEmpty);
     });
 
-    test('JSON de ida y vuelta conserva tramos, tachado e interlineado', () {
+    test('JSON\'s back and forth keeps sections, cross and interlined', () {
       final t = TextItem(
         id: 't', x: 0, y: 0, width: 100, text: 'Hola mundo',
         strike: true, lineHeight: 1.5, fontFamily: 'caveat',
@@ -66,14 +66,14 @@ void main() {
       expect(back.runs.single.font, 'lora');
     });
 
-    test('la altura medida crece con las líneas', () {
+    test('The height as measured grows with the lines', () {
       final one = TextItem(id: 'a', x: 0, y: 0, width: 200, text: 'Hola');
       final many = one.copyWith(text: 'Hola\nHola\nHola');
       expect(many.height, greaterThan(one.height * 2.5));
     });
   });
 
-  group('editor de texto en el lienzo', () {
+  group('text editor on canvas', () {
     late Directory tmp;
     late CanvasController c;
 
@@ -105,7 +105,7 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('tocar la barra de formato NO crea cajas ni mueve la vista',
+    testWidgets('Touch the format bar Do NOT create boxes or move your view',
         (tester) async {
       await pump(tester);
       c.setTool(ToolType.text);
@@ -118,7 +118,7 @@ void main() {
 
       final translate = c.translate;
       final boxes = c.page.textItems.length;
-      // Varias pulsaciones sobre la barra (incluida la zona de arrastre).
+      // Several pics onto the bar (including the trawl area).
       await tester.tap(find.byTooltip('Negrita'));
       await tester.pump();
       await tester.tap(find.byTooltip('Cursiva'));
@@ -133,7 +133,7 @@ void main() {
       await tester.runAsync(c.flush);
     });
 
-    testWidgets('subrayar y colorear solo una parte del texto', (tester) async {
+    testWidgets('highlight and coloring only a part of text', (tester) async {
       await pump(tester);
       c.setTool(ToolType.text);
       c.setFingerDrawing(true);
@@ -141,7 +141,7 @@ void main() {
       await tester.pump();
       await tester.enterText(find.byType(TextField), 'Hola mundo');
       await tester.pump();
-      // Selecciona "mundo".
+      // Select "world."
       final field = tester.widget<TextField>(find.byType(TextField));
       field.controller!.selection = const TextSelection(baseOffset: 5, extentOffset: 10);
       await tester.pump();
@@ -162,7 +162,7 @@ void main() {
       await tester.runAsync(c.flush);
     });
 
-    testWidgets('con la herramienta de texto, tocar una caja existente la edita',
+    testWidgets('with text tool, touch an existing box the edit',
         (tester) async {
       await pump(tester);
       c.page.textItems.add(TextItem(

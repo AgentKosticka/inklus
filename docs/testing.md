@@ -1,54 +1,49 @@
-# Pruebas en dispositivo (antes de cada release)
+# Pre-release device tests
 
-Los tests automáticos (`flutter test`, capturas e `integration_test`) cubren datos, lógica y los flujos principales. Lo que depende del **lápiz real, la pantalla y la red** hay que comprobarlo a mano en una tablet. Este guion tarda unos 15 minutos.
+Allow about 15 minutes. Use a Galaxy Tab with S Pen, a USI stylus tablet, and a phone without a stylus when available. Automated tests cover data, logic, and core workflows; use these checks for hardware behavior, rendering, and network access.
 
-**Dispositivos de referencia:** Galaxy Tab S (S-Pen), una tablet con lápiz USI y un teléfono (sin lápiz).
+## Installation
 
-## 0. Instalación
+- [ ] Install the signed APK over the previous release and open an existing note.
+- [ ] Check the version in Settings.
 
-- [ ] El APK de la release (firmado) se instala **encima** de la versión anterior sin perder notas.
-- [ ] Configuración muestra la versión correcta.
+## Handwriting
 
-## 1. Escritura y lápiz
+- [ ] Draw with the pencil and brush. Check pressure variation and visible latency.
+- [ ] Rest your palm on the screen while writing and check for stray marks.
+- [ ] After stylus detection, pan with one finger and zoom smoothly with two.
+- [ ] Hold the S Pen side button or use the stylus eraser to erase.
+- [ ] Hold the stylus still at the end of a line, rectangle, or circle to straighten it.
+- [ ] Move the ruler with one finger, rotate it with two, and draw along its edge.
 
-- [ ] Escribir con el lápiz: trazo sin retraso visible, con variación de presión (lápiz, pincel).
-- [ ] Apoyar la palma mientras se escribe: no deja marcas.
-- [ ] Al detectar el lápiz, un dedo desplaza la página y dos dedos hacen zoom sin saltos.
-- [ ] Botón lateral del S-Pen / goma del lápiz: borra mientras se mantiene.
-- [ ] Mantener el lápiz quieto al final de una figura la endereza (línea, rectángulo, círculo).
-- [ ] Regla: se arrastra con un dedo, gira con dos, el trazo se pega al borde.
+## Canvas performance
 
-## 2. Vista (rendimiento)
+Generate the stress notebook with `flutter test tool/stress/stress_note_test.dart` and import `build/inklus_stress.inklus`. Run the app with `flutter run --profile` and press `P` for the frame chart.
 
-Importa el cuaderno de estrés (`flutter test tool/stress/stress_note_test.dart` → `build/inklus_stress.inklus`) y ábrelo con `flutter run --profile` (tecla `P` para ver la gráfica de frames):
+- [ ] Pan and zoom the 1,700-stroke page. It should move smoothly and sharpen when released.
+- [ ] Check for seams between cached and live content while panning.
+- [ ] Open a page with five 12-megapixel photos and pan without a memory crash.
+- [ ] Drag a fixed sheet toward the edge and check that scrolling stops there.
 
-- [ ] Desplazar y hacer zoom en la página con 1.700 trazos: fluido; al soltar se ve nítido.
-- [ ] Al desplazar no aparecen líneas ni saltos entre la zona "congelada" y la que se dibuja en vivo.
-- [ ] Página con 5 fotos de 12 MP: abre y se mueve sin cierres por memoria.
-- [ ] Hoja fija: al arrastrar lejos, la hoja se detiene cerca del borde.
+## Selection and storage
 
-## 3. Selección
+- [ ] Lasso ink, an image, and text together. Move the selection, scale it with the lower-right handle, and rotate with the top handle. Undo each operation in one step.
+- [ ] Copy and paste. The copy should be offset and selected.
+- [ ] Force-close the app immediately after writing. Reopen and check the stroke.
+- [ ] Restore a deleted note from Trash to its notebook.
+- [ ] Export and reimport a full backup in Settings. Check the notebooks.
+- [ ] Export a page to PNG and PDF, then a notebook to high-quality PDF. Check the photos.
 
-- [ ] Lazo alrededor de trazos + imagen + texto: mover, escalar (asa inferior derecha) y rotar (asa superior); deshacer lo revierte en un paso.
-- [ ] Copiar y pegar la selección: aparece desplazada y seleccionada.
+## Google Drive
 
-## 4. Datos
+- [ ] Connect the test account. A registered signing fingerprint should allow sign-in without `DEVELOPER_ERROR`.
+- [ ] Write and leave the editor. Check the green cloud upload indicator.
+- [ ] Inspect local and Drive version history and restore a revision.
+- [ ] Restore the notes from Drive on a second device.
 
-- [ ] Cerrar la app a la fuerza justo después de escribir: al volver, el trazo está.
-- [ ] Borrar una nota y restaurarla desde la Papelera: vuelve a su cuaderno.
-- [ ] Exportar respaldo completo, importarlo (Configuración → Importar): cuadernos intactos.
-- [ ] Exportar página PNG/PDF y cuaderno PDF (calidad alta): se ven las fotos.
+## Theme and accessibility
 
-## 5. Google Drive (con la cuenta de pruebas)
+- [ ] Check readability in dark mode across the library, notes, settings, trash, statistics, and sheets.
+- [ ] Switch the device to Spanish and check the reminder date picker.
 
-- [ ] Conectar: sin error `DEVELOPER_ERROR` (la huella SHA-1 del APK está registrada).
-- [ ] Escribir, salir del editor: la nota se sube (☁️ verde).
-- [ ] Historial de versiones: aparecen copias locales y revisiones de Drive; restaurar una funciona.
-- [ ] En otro dispositivo: Configuración → Restaurar desde Drive trae las notas.
-
-## 6. Tema y accesibilidad
-
-- [ ] Modo oscuro: todas las pantallas legibles (biblioteca, notas, configuración, papelera, estadísticas, hojas).
-- [ ] Selector de fecha de recordatorios en español.
-
-Anota el dispositivo, la versión de Android y cualquier fallo en un *issue*; si la app se cerró, adjunta Configuración → Registro de errores → Compartir.
+When reporting a failure, include the device and Android version. For a crash, review and share the log from Settings.

@@ -55,10 +55,10 @@ import '../services/app_paths.dart';
 import '../l10n/l10n.dart';
 import '../services/app_errors.dart';
 
-/// Editor de un cuaderno (pantalla principal de escritura).
+/// A notebook's editor (main write screen).
 ///
-/// Recibe un [note] ya cargado desde la lista de notas ([NoteListScreen])
-/// y crea su [CanvasController] al montarse.
+/// Retirement [note] already loaded from the note list ([NoteListScreen]) and creates its
+/// [CanvasController] while riding.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -70,7 +70,7 @@ class HomeScreen extends StatefulWidget {
   final Note note;
   final String notebookId;
 
-  /// Página a mostrar al abrir (p. ej. desde un resultado de búsqueda).
+  /// Page to be shown at opening (e.g. from a search result).
   final int initialPage;
 
   @override
@@ -79,7 +79,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
-  /// Textos traducidos (atajo seguro tras `await`: el `context` del State vive mientras esté montado).
+  /// Translated texts (secure shortcut after `await`: `context` The state lives while it's been
+  /// assembled).
   AppLocalizations get _l10n => context.l10n;
   final StorageService _storage = StorageService.instance;
   final ImageService _imageService = ImageService();
@@ -90,12 +91,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final SearchService _search = SearchService.instance;
   final VersionHistoryService _versions = VersionHistoryService();
   late final CanvasController _controller;
-  /// Plumas favoritas (color y grosor propios por pluma, persistentes).
+  /// Favorite pens (own color and thickness per pen, persistent).
   final PenPresetsController _presets = PenPresetsController();
   bool _syncing = false;
   bool _layersSidebarOpen = false;
 
-  /// Panel lateral de páginas: cerrado por defecto (más lienzo); se recuerda.
+  /// Flow-end pate: closed by default (more canvas) and remembered.
   bool _pagesOpen = false;
   static const _prefPagesPanel = 'pages_panel_open';
 
@@ -114,13 +115,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         .catchError((_) => false);
   }
 
-  /// Lleva al preset activo los cambios de color/grosor/pluma del lienzo.
+  /// It leads to an activated preset with changes of color / thickness / pen of the canvas.
   void _syncPresets() => _presets.syncFrom(_controller);
   DateTime? _sessionStart;
-  /// `updatedAt` al abrir (el Note se muta en sitio: hay que copiarlo ya).
+  /// `updatedAt` When opening (note moves into place: copies have to be made).
   late final DateTime _openedAt;
 
-  /// Notas abiertas en pestañas (del mismo cuaderno). La activa es `_c.note`.
+  /// The information and information information about the information and information about the
+  /// information and information about information about information about information about
+  /// information about information about information about information about information and
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information and information about information about information about information about
+  /// information about information about information about information and information about
+  /// information about information about information about information about information about
+  /// information and information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information and information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about information about information about information about
+  /// information about information about `_c.note`.
   late final List<Note> _tabs = [widget.note];
   static const _maxTabs = 8;
 
@@ -141,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (mounted) setState(() => _tabs.removeAt(i));
   }
 
-  /// Elige otra nota del cuaderno y la abre en una pestaña.
+  /// Choose another note from the notebook and open it onto an tab.
   Future<void> _openInTab() async {
     await _c.flush();
     final nb = await _storage.loadNotebook(widget.notebookId);
@@ -173,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
     if (picked == null || !mounted) return;
-    // Si ya está abierta se reutiliza esa instancia (tiene lo último en memoria).
+    // If it's already open, that instance will be re-used (with the last in memory).
     final open = _tabs.where((t) => t.id == picked.id).firstOrNull;
     if (open != null) return _switchTab(open);
     if (_tabs.length >= _maxTabs) {
@@ -191,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _templateLibrary.init();
     _stats.load();
     _reminders.load();
-    // Índice de búsqueda: al abrir se indexa el texto actual de la nota.
+    // Search Index: The current text of the note is indexed at the opening.
     _search.indexNote(widget.notebookId, widget.note);
     _sessionStart = DateTime.now();
     _openedAt = widget.note.updatedAt;
@@ -200,9 +226,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       initial: widget.note,
       notebookId: widget.notebookId,
     );
-    // Replica automática a Drive en cada guardado local (solo si hay sesión
-    // y el scope ya está autorizado; nunca muestra UI).
-    // A8: ahora se sincroniza cada Note individualmente (no el Document).
+    // Automatic Drive response at each local saving (only if there's a session and the scope's
+    // already authorized and never shows IU). A8: Now each Note is synchronized individually (and
+    // not document).
     _controller.onNotice = (notice) {
       if (mounted) _snack(_noticeText(notice));
     };
@@ -217,30 +243,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             duration: const Duration(milliseconds: 1500));
       }
     };
-    // El guardado local ocurre cada ~600 ms; subir a Drive con esa
-    // frecuencia es tráfico inútil. Se agrupa: como mucho una subida cada
-    // [_remoteSyncDelay], y otra al salir del editor si quedó algo pendiente.
+    // The local guarding occurs every ~ 600 ms and up to Drive with that frequency is a bad
+    // traffic. It's grouped: at best an up every [_remoteSyncDelay]and another after we leave the
+    // editor if something's been put to his care.
     _controller.onSaveError = (_) => _snack(_l10n.saveFailed);
     _controller.onRemoteSync = (_) async {
       _remoteSyncPending = true;
       _remoteSyncTimer ??= Timer(_remoteSyncDelay, _runRemoteSync);
     };
-    // Notificación de sync completado.
+    // Reporting of complete sync.
     _syncService.onSyncComplete = _onSyncComplete;
     _topBarListenable = Listenable.merge([_controller, _syncService]);
     _loadSyncEnabled();
     _loadNightMode();
     _loadPagesPanelPref();
     if (widget.initialPage > 0) _controller.goToPage(widget.initialPage);
-    // Plumas favoritas: al cargar, aplicar la activa al lienzo y desde ahí
-    // mantenerlas sincronizadas con lo que el usuario cambie.
+    // Favorite pens: When loading, applying the activated to the canvas and from there keeping them
+    // synchronized with what the user changes.
     _presets.load().then((_) {
       if (!mounted) return;
       _presets.activate(_presets.activeSlot, _controller);
       _controller.bottomBarContextNotifier.addListener(_syncPresets);
     });
-    // Historial local: instantánea del estado al abrir (así siempre se puede
-    // volver a como estaba antes de esta sesión).
+    // Local History: Instantaneous status at opening (so you can always get back to how you were
+    // before this session).
     unawaited(_versions.snapshot(widget.note));
   }
 
@@ -262,8 +288,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ControllerNotice.pageDeleted => _l10n.noticePageDeleted,
       };
 
-  /// Sube la nota a Drive si hay sesión y el cuaderno tiene sync activa.
-  /// Silencioso: el guardado local ya protege los datos.
+  /// Reg up to Drive if there's a session and the notebook has an active sync. Silent: local saved
+  /// currently protects data.
   Future<void> _runRemoteSync() async {
     _remoteSyncTimer?.cancel();
     _remoteSyncTimer = null;
@@ -271,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _remoteSyncPending = false;
     if (!_syncService.isSignedIn) return;
     try {
-      // Sync selectiva: solo subir si el notebook lo tiene habilitado.
+      // Selective Sync: only up if the notebook has been enabled.
       final metas = await _storage.loadIndex();
       final meta = metas.where((m) => m.id == widget.notebookId).firstOrNull;
       if (meta != null && !meta.isSyncEnabled) return;
@@ -339,11 +365,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Exportación con opciones configurables
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Export
+  // with configurable options
+  // ---------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Abre el diálogo de opciones de exportación y luego exporta.
+  /// Open up the export options dialog and then export.
   Future<void> _exportWithOptions(
     Future<Uint8List> Function(ExportOptions) render,
     String defaultName, {
@@ -374,7 +401,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // DPI / resolución
+              // DPI / resolution
               DropdownButton<int>(
                 value: maxDimension,
                 isExpanded: true,
@@ -399,7 +426,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
               ),
-              // Solo trazos
+              // Just strokes
               if (showStrokesOnly)
                 SwitchListTile(
                   title: Text(context.l10n.expStrokesOnly),
@@ -434,8 +461,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Imágenes de [page] a la resolución de la exportación (ver
-  /// [ImageService.imagesForExport]).
+  /// Images of [page] to export resolution (see [ImageService.imagesForExport]).
   Future<Map<String, ui.Image>> _exportImages(
     model.Page page, [
     int maxDimension = kCanvasImageMaxSide,
@@ -479,13 +505,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         () async {
           final nb = await _storage.loadNotebook(widget.notebookId);
           if (nb != null) return InklusFormat.exportNotebookBytes(nb);
-          // Fallback: exportar solo el note actual.
+          // Fallback: export only the current note.
           return InklusFormat.exportNoteBytes(_c.note);
         },
         '${_safeName(_c.note.title)}.inklus',
       );
 
-  /// Exporta la página actual a SVG (solo trazos).
+  /// Exports the current page to SVG (only strokes).
   Future<void> _exportSvg() async {
     try {
       final svgString = ExportService.renderPageSvg(_c.page);
@@ -497,10 +523,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Reconoce el texto escrito a mano en la página actual (OCR).
+  /// It recognizes the text with a handwritten text at the current page (OCR).
   ///
-  /// Usa digital ink recognition (trazos vectoriales) como estrategia
-  /// principal, con fallback a bitmap si no hay trazos.
+  /// Use digital ink recognition (vector strokes) as a main strategy with a shortmap fallback if
+  /// there are no strokes.
   Future<void> _recognizeText() async {
     if (!OcrService.isSupported) {
       _snack(context.l10n.ocrUnsupported);
@@ -575,7 +601,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Nombre de archivo seguro a partir del título del cuaderno.
+  /// Secure file name from the title of the notebook.
   String _safeName(String title) {
     final clean = title
         .replaceAll(RegExp(r'[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ _-]'), '')
@@ -588,12 +614,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Future<Uint8List> Function() render,
     String fileName,
   ) async {
-    // Previsualización: renderizar primero y mostrar antes de guardar.
+    // Previewing: give up first and display before saving.
     try {
       final bytes = await runWithLoading(context, render);
       if (!mounted) return;
 
-      // Mostrar previsualización si es imagen (PNG).
+      // Show preview if you are an image (PNG).
       if (fileName.endsWith('.png')) {
         final shouldSave = await _showPreviewDialog(bytes, fileName);
         if (shouldSave != true) return;
@@ -605,7 +631,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Diálogo de previsualización para exportaciones de imagen.
+  /// Propritialisation dialog for image exports.
   Future<bool?> _showPreviewDialog(Uint8List bytes, String fileName) {
     return showDialog<bool>(
       context: context,
@@ -639,7 +665,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _snack(_l10n.expDone(saved.path));
       }
     } catch (_) {
-      // Fallback: carpeta de datos de la app.
+      // Fallback: data folder of the app.
       try {
         final folder = await AppPaths.exports();
         await folder.create(recursive: true);
@@ -705,7 +731,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Sync / Drive
   // -------------------------------------------------------------------------
 
-  /// Botón ☁️: inicia sesión o muestra el menú de Drive.
+  /// Button): login or display Drive menu.
   Future<void> _syncPressed() async {
     if (_syncing) return;
 
@@ -795,7 +821,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _loadSyncEnabled() async {
     final metas = await _storage.loadIndex();
-    // A8: syncEnabled está en el NotebookMeta, no en el Note.
+    // A8: syncEnabled He's at his NotebookMetaThat's what I'm talking about.
     final meta = metas.where((m) => m.id == widget.notebookId).firstOrNull;
     if (meta != null && mounted) {
       setState(() => _syncEnabledForCurrent = meta.isSyncEnabled);
@@ -804,7 +830,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _toggleSyncForCurrent() async {
     final currentEnabled = _syncEnabledForCurrent;
-    // A8: syncEnabled es a nivel de Notebook, no de Note.
+    // A8: syncEnabled It's at the level of Notebook, but not Note.
     await _storage.setSyncEnabled(widget.notebookId, !currentEnabled);
     await _loadSyncEnabled();
     if (mounted) {
@@ -836,7 +862,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _backupNow() async {
     setState(() => _syncing = true);
     try {
-      // A8: backup individual por Note (no el Document completo).
+      // A8: individual backup by Note (and not complete document).
       final metas = await _storage.loadIndex();
       final meta = metas.where((m) => m.id == widget.notebookId).firstOrNull;
       await _syncService.backupNote(
@@ -856,12 +882,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _restoreFromCloud() async {
     setState(() => _syncing = true);
     try {
-      // Pedir contraseña si el usuario quiere descifrar.
+      // Ask for password if the user wants to decipher.
       final password = await _promptPassword(
         titulo: context.l10n.driveRestore,
         hint: context.l10n.edPasswordHint,
       );
-      // A8: restore individual por Note (no el Document completo).
+      // A8: restore individual by Note (and do not complete document).
       final restored = await _syncService.restoreNote(
         noteId: _c.note.id,
         password: password?.isEmpty == true ? null : password,
@@ -871,7 +897,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _snack(context.l10n.edNoCloudCopy);
       } else {
         _c.replaceNote(restored, notebookId: widget.notebookId);
-        // Persistir la nota restaurada en disco local.
+        // To persist with the restored note on local disc.
         await _storage.saveNote(widget.notebookId, restored, touch: false);
         _snack(_l10n.edNoteRestored);
       }
@@ -882,7 +908,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Sube un archivo .inklus manual a Drive.
+  /// Loan .inklus manual file to Drive.
   Future<void> _uploadInklusFile() async {
     try {
       final file = await ImportService.pickPlatformFile();
@@ -892,7 +918,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _snack(_l10n.edIsFullBackup);
         return;
       }
-      // Android puede haberlo renombrado a .zip: en Drive siempre .inklus.
+      // Android may have renamed it to .zip: at Drive always .inklu.es
       final name = file.name.replaceFirst(RegExp(r'(\.inklus)?\.zip$'), '.inklus');
       setState(() => _syncing = true);
       await _syncService.uploadInklusFile(bytes, name, promptForConsent: true);
@@ -918,7 +944,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Pide una contraseña al usuario (para cifrado/descifrado).
+  /// Ask for a password to the user (for encryption / decipher).
   Future<String?> _promptPassword({
     required String titulo,
     required String hint,
@@ -1009,9 +1035,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  // --- Modo nocturno de escritura ---
-  // Solo afecta a cómo se VE el lienzo (filtro de color); los colores
-  // guardados y la exportación no cambian. Se recuerda entre sesiones.
+  // --- Night write mode --- It only affects how the canvas (color filter) looks and how the colors
+  // and export are saved do not change. It's remembered between sessions.
   static const _nightModePref = 'night_writing_mode';
   bool _nightMode = false;
 
@@ -1031,9 +1056,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  // --- Importar PDF para anotar ---
-  /// Cada página del PDF se convierte en una página de la nota (hoja fija
-  /// con el PDF de fondo), como en GoodNotes/Notability.
+  // --- Import PDF to score ---
+  /// Each PDF page becomes a note page (a set with the background PDF) as at GoodNotes/ Notability.
   Future<void> _importPdfAsBackground() async {
     if (!PdfImportService.isSupported) {
       _snack(context.l10n.pdfUnsupported);
@@ -1066,7 +1090,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  // --- Historial de versiones (local + revisiones de Google Drive) ---
+  // --- Version History (local + Google Drive revisions) ---
   Future<void> _showVersionHistory() async {
     await _controller.flush();
     final local = await _versions.list(_c.note.id);
@@ -1097,7 +1121,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return switch (chosen) {
           NoteVersion v => _versions.load(v),
           DriveRevision r => _downloadRevision(r),
-          _ => throw StateError('versión desconocida'),
+          _ => throw StateError('unknown version'),
         };
       });
       if (restored == null || !mounted) return;
@@ -1109,8 +1133,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Descarga una revisión de Drive; si está cifrada pide la contraseña
-  /// (null si el usuario cancela).
+  /// Download a Drive review and if cipher, order the password (null if user cancels).
   Future<Note?> _downloadRevision(DriveRevision r) async {
     try {
       return await _syncService.downloadRevision(r);
@@ -1166,8 +1189,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       date.year, date.month, date.day, time.hour, time.minute,
     );
     await _reminders.create(
-      // Mismo id que los recordatorios creados desde la pantalla de
-      // recordatorios: el del cuaderno.
+      // Just say the reminders created from the reminders screen: that of the notebook.
       documentId: widget.notebookId,
       documentTitle: _c.note.title,
       dateTime: dateTime,
@@ -1175,7 +1197,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _snack(_l10n.reminderCreated('${date.day}/${date.month}', '${time.hour}:${time.minute.toString().padLeft(2, '0')}'));
   }
 
-  // --- Estadísticas ---
+  // --- Statistics ---
   void _openStats() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const WritingStatsScreen()),
@@ -1188,7 +1210,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  // --- Búsqueda en contenido ---
+  // --- Search with content ---
   Future<void> _searchContent() async {
     await _search.indexNote(widget.notebookId, _c.note);
     if (!mounted) return;
@@ -1201,8 +1223,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Reconoce la escritura de todas las páginas y la guarda en el índice
-  /// de búsqueda (Android/iOS, ML Kit en el dispositivo).
+  /// Recognizes the writing of all pages and keeps them in the search index (Android /iOS, ML Kit
+  /// on device).
   Future<void> _indexHandwriting() async {
     if (!OcrService.isSupported) {
       _snack(context.l10n.inkUnsupported);
@@ -1233,7 +1255,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _exportFullBackup() async {
     try {
-      // Asegura que la nota abierta esté en disco antes de empaquetar.
+      // Ensure that the open note is on disc before packaging.
       await _controller.flush();
       if (!mounted) return;
       final bytes = await runWithLoading(context, _storage.exportFullBackup);
@@ -1244,8 +1266,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Importa un cuaderno `.inklus` o un respaldo completo (detectado por el
-  /// contenido, ver [ImportService]).
+  /// It matters a notebook `.inklus` or a complete backup (detected by the content, see
+  /// [ImportService]).
   Future<void> _importFullBackup() async {
     try {
       final bytes = await ImportService.pickFile();
@@ -1264,8 +1286,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // -------------------------------------------------------------------------
   // UI
-  /// Al pasar a segundo plano Android puede matar el proceso sin avisar:
-  /// guardar ya lo que quede del debounce.
+  /// By passing to the background Android can kill the process without warning: save what's left of
+  /// the debounce.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) unawaited(_controller.flush());
@@ -1274,21 +1296,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    // Guardar estadísticas de sesión.
+    // Save session statistics.
     if (_sessionStart != null) {
       final minutes = DateTime.now().difference(_sessionStart!).inMinutes;
       if (minutes > 0) _stats.recordActivity(minutes: minutes);
     }
-    // Subida pendiente a Drive (se completa en segundo plano).
+    // Filling up to Drive (complete in background).
     if (_remoteSyncPending) unawaited(_runRemoteSync());
     _remoteSyncTimer?.cancel();
-    // El servicio es un singleton: no dejarle una referencia a este State.
+    // The service's a singleton: do not leave a reference to this State.
     if (_syncService.onSyncComplete == _onSyncComplete) {
       _syncService.onSyncComplete = null;
     }
     _controller.bottomBarContextNotifier.removeListener(_syncPresets);
     _presets.dispose();
-    // dispose() del controlador guarda lo pendiente si _goBack no lo hizo.
+    // with () of the controller keeps the outstanding if _goBack He didn't.
     _controller.dispose();
     super.dispose();
   }
@@ -1298,8 +1320,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    // Solo se reconstruye la estructura cuando cambia lo que la afecta (no en
-    // cada punto del trazo). Cada barra escucha lo suyo por separado.
+    // The structure only rebuilds after changing what affects them (and at every point). Each bar
+    // hears his own separately.
     final screen = ControllerSelector<CanvasController, (bool, bool)>(
       listenable: controller,
       selector: (c) => (c.presentationMode, c.selectedImageId != null),
@@ -1327,8 +1349,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     trailing: [
                       AudioButton(controller: controller),
                       _buildCloudButton(),
-                      // El menú muestra estados (marcador, vibración): se
-                      // reconstruye solo cuando cambian.
+                      // The menu shows states (marker, vibration): it's rebuilt only as they
+                      // change.
                       ControllerSelector<CanvasController, (bool, bool)>(
                         listenable: controller,
                         selector: (c) => (c.page.bookmarked, c.hapticEnabled),
@@ -1457,8 +1479,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
       },
     );
-    // Botón/gesto "atrás" del sistema: guardar antes de salir para que la
-    // biblioteca muestre la miniatura y fecha actualizadas.
+    // Button / gesture "back" system: save before you leave to have the library display the
+    // miniature and date updated.
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -1468,7 +1490,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// "Ir a página N".
+  /// "Go to N page."
   Future<void> _goToPageDialog() async {
     final value = await showTextPrompt(
       context,
@@ -1486,7 +1508,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _c.goToPage(n - 1);
   }
 
-  /// Inserta un sticker de los paquetes instalados del marketplace.
+  /// Inserts a sticker from the built-in package of the market place.
   Future<void> _insertSticker() async {
     final stickers = await MarketplaceService.instance.installedStickers();
     if (!mounted) return;
@@ -1538,7 +1560,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     if (chosen == null) return;
     try {
-      // Copia a la carpeta de imágenes (el paquete puede desinstalarse).
+      // Copy to the photo folder (package can be uninstalled).
       final localPath = await _imageService.importToApp(chosen);
       final img = await _imageService.decode(localPath);
       _imageService.cache[localPath] = img;
@@ -1568,7 +1590,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         templateLibrary: _templateLibrary,
       );
 
-  /// ☁️ Estado de sincronización del cuaderno + acceso al menú de Drive.
+  /// ) Status of phone synchronization and access to Drive menu.
   Widget _buildCloudButton() {
     final controller = _c;
     return ControllerSelector<Listenable, Object>(
@@ -1606,7 +1628,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Menú ⋮ agrupado en submenús (antes: ~25 entradas en una sola lista).
+  /// Menu been grouped into submenus (before: ~ 25 entries in a single list).
   Widget _buildMenuButton() {
     MenuItemButton item(String action, IconData icon, String label, {bool enabled = true}) =>
         MenuItemButton(
@@ -1723,15 +1745,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   bool _leaving = false;
 
-  /// Guarda el último cambio pendiente y vuelve a la biblioteca.
+  /// Keep the last change outstanding and get back to the library.
   Future<void> _goBack() async {
     if (_leaving) return;
     _leaving = true;
     await finishRecording(_controller);
     await _controller.flush();
     unawaited(_search.indexNote(widget.notebookId, _controller.note));
-    // Instantánea al salir si hubo cambios en esta sesión (respeta el
-    // intervalo mínimo del historial). No bloquea la navegación.
+    // Instantly at the time of your leave if changes have been made to this session (with respect
+    // to the minimum range of your history). Do not block your browsing.
     if (_controller.note.updatedAt != _openedAt) {
       unawaited(_versions.snapshot(_controller.note));
     }
@@ -1762,8 +1784,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 }
 
-/// "‹ 2 / 5 ›": pasar de página sin abrir el panel. Tocar el número abre
-/// "Ir a página"; la marca indica si la página está marcada.
+/// "″ 2 / 5 ›": move from the page without opening the panel. Touch the number open "Go to page"
+/// and the mark indicates if the page is marked.
 class _PageNavPill extends StatelessWidget {
   const _PageNavPill({required this.controller, required this.onGoToPage});
 
@@ -1824,8 +1846,8 @@ class _PageNavPill extends StatelessWidget {
   }
 }
 
-/// Indicador de zoom: muestra el % y al tocarlo ajusta la página a la vista.
-/// (Los gestos con dos dedos siguen siendo la forma principal de hacer zoom.)
+/// Zoom indicator: shows the% and by touching it sets the page to light. (Two-fingered gestures are
+/// still the main way to zoom.)
 class _ZoomPill extends StatelessWidget {
   const _ZoomPill({required this.controller});
 
@@ -1881,7 +1903,7 @@ class _ZoomPill extends StatelessWidget {
       );
 }
 
-/// Tira de pestañas (solo con más de una nota abierta).
+/// Pull tipples (with only more than an open note).
 class _TabStrip extends StatelessWidget {
   const _TabStrip({
     required this.tabs,

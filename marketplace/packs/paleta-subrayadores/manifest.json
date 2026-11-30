@@ -1,7 +1,7 @@
 {
   "id": "paleta-subrayadores",
-  "name": "Paleta Subrayadores",
-  "description": "Seis tonos fluorescentes suaves pensados para el resaltador: no tapan la tinta.",
+  "name": "Highlighter palette",
+  "description": "Six soft fluorescent colors that keep the writing legible.",
   "type": "palette",
   "author": "Inklus",
   "license": "CC0-1.0",

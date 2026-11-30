@@ -46,14 +46,14 @@ void main() {
     c.endStroke();
   }
 
-  test('un guardado fallido avisa una sola vez, se registra y se reintenta', () async {
+  test('A failed stacker warns once, checks and retries', () async {
     var avisos = 0;
     c.onSaveError = (_) => avisos++;
     scribble();
     await c.saveNow();
     await c.saveNow(); // segundo fallo de la misma racha: sin aviso nuevo
     expect(avisos, 1);
-    // El registro se escribe en segundo plano.
+    // The registration is written at the background.
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(await ErrorLog.count(), 1);
 
@@ -63,11 +63,11 @@ void main() {
 
     storage.failing = true;
     scribble();
-    await c.saveNow(); // nueva racha tras un éxito: vuelve a avisar
+    await c.saveNow(); // Report a new failure after a successful save.
     expect(avisos, 2);
   });
 
-  test('Note guarda schemaVersion y abre notas sin ese campo', () {
+  test('Note Guan schemaVersion and open notes without that field', () {
     final note = Note.newBlank(id: 'n1');
     final json = note.toJson();
     expect(json['schemaVersion'], Note.currentSchema);

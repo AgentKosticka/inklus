@@ -4,9 +4,9 @@ import 'dart:ui';
 
 import '../models/stroke.dart';
 
-// Geometría pura del bote de pintura (extraída de CanvasController).
+// Pure geometry of the paint boat (extracted from CanvasController).
 
-/// Agrupa trazos en componentes conectados usando distancia umbral.
+/// Grape strokes into connected components using threshold distance.
 List<List<Stroke>> groupStrokesIntoComponents(
   List<Stroke> strokes,
   double maxDistance,
@@ -23,7 +23,7 @@ List<List<Stroke>> groupStrokesIntoComponents(
       if (visited[idx]) continue;
       visited[idx] = true;
       component.add(strokes[idx]);
-      // Buscar trazos cercanos no visitados.
+      // Find close and unvisited traces.
       for (var j = 0; j < strokes.length; j++) {
         if (visited[j]) continue;
         if (_strokesClose(strokes[idx], strokes[j], maxDistance)) {
@@ -36,10 +36,10 @@ List<List<Stroke>> groupStrokesIntoComponents(
   return components;
 }
 
-/// Determina si dos trazos están cerca (algún punto de uno está a
-/// distancia < [maxDistance] de algún punto del otro).
+/// Determining if two strokes are close (some point of one's at a distance < [maxDistance] from
+/// some point at another).
 bool _strokesClose(Stroke a, Stroke b, double maxDistance) {
-  // Muestreo rápido: comparar puntos cada N para no hacer O(n²).
+  // Fast sampling: compare points each N to do N (N).
   final stepA = max(1, a.points.length ~/ 10);
   final stepB = max(1, b.points.length ~/ 10);
   for (var i = 0; i < a.points.length; i += stepA) {
@@ -52,7 +52,7 @@ bool _strokesClose(Stroke a, Stroke b, double maxDistance) {
   return false;
 }
 
-/// Convex hull de Andrew (O(n log n)).
+/// Convex Hull by Andrew (O (N log N)).
 List<Offset> convexHull(List<Offset> points) {
   if (points.length < 3) return points;
   final sorted = List<Offset>.from(points)

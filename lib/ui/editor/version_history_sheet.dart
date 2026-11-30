@@ -9,12 +9,11 @@ import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import '../widgets/page_scaffold.dart';
 
-/// Historial de versiones de una nota en una sola hoja: copias **locales**
-/// (al abrir/cerrar la nota) y **revisiones de Google Drive** (cada subida).
+/// A note's single-sheet version story: copies ** local ** (with the note's opening / closing)
+/// and ** Google Drive's revisions ** (with each uploading).
 ///
-/// Devuelve la versión elegida: un [NoteVersion] o un [DriveRevision]; null
-/// si se cierra. La sección de Drive solo aparece con [driveRevisions]
-/// (sesión iniciada) y se carga sin bloquear la local.
+/// Returns the chosen version: a [NoteVersion] or [DriveRevision]The Drive Section only appears
+/// with [driveRevisions] (session initiated) and charged without blocking the place.
 Future<Object?> showVersionHistorySheet(
   BuildContext context, {
   required List<NoteVersion> local,
@@ -86,7 +85,7 @@ Future<Object?> showVersionHistorySheet(
   );
 }
 
-/// Fecha legible de una versión (dd/mm/aaaa hh:mm).
+/// Retirement date of a version (dd / mm / aaaa hh: mm).
 String formatVersionDate(DateTime t) {
   String two(int n) => n.toString().padLeft(2, '0');
   final l = t.toLocal();

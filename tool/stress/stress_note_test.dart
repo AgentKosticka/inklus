@@ -5,9 +5,9 @@
 //
 //   flutter test tool/stress/stress_note_test.dart
 //
-// Salida: build/inklus_stress.inklus (o $INKLUS_STRESS_OUT). Se importa en
-// la app desde la biblioteca → "Importar .inklus o respaldo". Fuera de test/
-// a propósito: no forma parte de la suite ni de la CI.
+// Output: build /inklus_stress.inklus (or $INKLUS_STRESS_OUT). It's imported into an app from the
+// library → "Import .inklus or backrest." Untested / by purpose: it's not part of the Suite or the
+// IC.
 import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
@@ -39,8 +39,8 @@ void main() {
         _fillWithHandwriting(page, rnd, p);
         pages.add(page);
       }
-      // Fotos grandes en la primera página (las que antes se decodificaban
-      // a resolución completa: ~48 MB cada una).
+      // Large photos on the first page (those that were previously decoded to complete resolution:
+      // ~ 48 MB each).
       for (var i = 0; i < _photos; i++) {
         final file = File('${tmp.path}/foto_$i.png')
           ..writeAsBytesSync(await _photo(4000, 3000, i));
@@ -79,7 +79,7 @@ void main() {
   });
 }
 
-/// Renglones de "letras" (bucles cortos con presión variable) sobre la hoja.
+/// "letter" lines (short loops with variable pressure) on the sheet.
 void _fillWithHandwriting(Page page, Random rnd, int pageIndex) {
   const left = -540.0, top = -780.0, lineH = 38.0, width = 1080.0;
   var x = left, y = top;
@@ -112,8 +112,7 @@ void _fillWithHandwriting(Page page, Random rnd, int pageIndex) {
   }
 }
 
-/// PNG "foto" de [w]×[h] con degradado y formas (se comprime poco, como una
-/// foto real).
+/// NPG "photo" from [w]×[h] with degradation and forms (low compress as a true photo).
 Future<List<int>> _photo(int w, int h, int seed) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);

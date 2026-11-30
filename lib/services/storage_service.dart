@@ -16,29 +16,29 @@ import '../models/id.dart';
 import 'file_utils.dart';
 import 'app_paths.dart';
 
-/// Metadatos de un cuaderno para el índice (sin páginas/trazos).
+/// Flow-free (with no pages / strokes)
 class NotebookMeta {
   final String id;
   final String title;
   final DateTime updatedAt;
 
-  /// Color de portada del cuaderno (ARGB). null = sin color.
+  /// Flow cover color (ARGB). null = without color.
   final int? colorValue;
 
-  /// Si está activo, el cuaderno se sincroniza con Google Drive.
-  /// null = true por defecto (para compatibilidad con índices antiguos).
+  /// If activated, the notebook will be synchronized with Google Drive. null = true by default (for
+  /// compatibility with old indexes).
   final bool? syncEnabled;
 
-  /// Etiquetas del cuaderno.
+  /// Loretta's labels.
   final List<String> tags;
 
-  /// Estilo de portada (simple, circle, waves, dots, lines, custom).
+  /// Fold style (simple, circle, waves, dotes, lines, custom).
   final String coverStyle;
 
-  /// Ruta de imagen personalizada para la portada (estilo 'custom').
+  /// Custom's custom photo path for cover (custom).
   final String? coverImagePath;
 
-  /// Marcado como favorito (aparece en la sección Favoritos).
+  /// Fold as a favorite (appears in Favorite Section).
   final bool favorite;
 
   const NotebookMeta({
@@ -53,7 +53,7 @@ class NotebookMeta {
     List<String>? tags,
   })  : tags = tags ?? const [];
 
-  /// Por defecto la sincronización está activa.
+  /// By default the synchronization is activated.
   bool get isSyncEnabled => syncEnabled ?? true;
 
   NotebookMeta copyWith({
@@ -108,16 +108,14 @@ class NotebookMeta {
       };
 }
 
-/// Persistencia local de cuadernos (JSON en la carpeta de datos de la app).
+/// Local notebooks persistency (JSON in the app data folder).
 ///
-/// Estructura bajo `<appSupport>/inklus/`:
-/// - `index.json` — lista de metadatos de todos los cuadernos (ordenados por
-///   `updatedAt` descendente). Es lo que muestra la biblioteca.
-/// - `documents/<id>.json` — el documento completo (trazos, páginas, etc.).
+/// Low structure `<appSupport>/inklus/`: - `index.json` been listed with all dateboards (sorted by
+///   `updatedAt` That's what the library shows.
+/// - `documents/<id>.json` The complete document (strokes, pages, etc.).
 ///
-/// Es el buffer principal de guardado: ante cierres inesperados o pérdida de
-/// conexión, los trazos nunca se pierden. Este mismo JSON es el que se
-/// replica a Google Drive cuando hay sesión iniciada.
+/// It's the main saving buffer: with unexpected closures or shortcuts, the strokes are never lost.
+/// That's the same JSON that's replicated to Google Drive when there's an initial session.
 class StorageService {
   static const _indexName = 'index.json';
   static const _documentsFolder = 'documents';
@@ -126,17 +124,17 @@ class StorageService {
   static const _legacyFileName = 'current_document.json';
   static const _formatVersion = 2;
 
-  /// Instancia singleton para producción. Todos los widgets comparten la
-  /// misma instancia para que el índice se mantenga sincronizado.
+  /// Singleton's production instance. All widgets share the same instance so that the index remains
+  /// synchronized.
   static final StorageService instance = StorageService._();
 
   StorageService._() : _baseDirOverride = null;
 
-  /// Directorio base opcional (para tests); si es null se usa el soporte de
-  /// datos de la app (`getApplicationSupportDirectory`).
+  /// Optional base directory (for tests) and if null, the information support of the app
+  /// (`getApplicationSupportDirectory`).
   final Directory? _baseDirOverride;
 
-  /// Constructor para tests: permite inyectar un directorio temporal.
+  /// Test Building: allows you to inject a temporary directory.
   StorageService({Directory? baseDir}) : _baseDirOverride = baseDir;
 
   Future<Directory> _baseDir() async {
@@ -144,7 +142,7 @@ class StorageService {
     return AppPaths.root();
   }
 
-  /// Carpeta raíz de datos (`<appSupport>/inklus`, o la de tests).
+  /// Retirement (`<appSupport>/inklus`or the Test).
   Future<Directory> baseDirectory() => _baseDir();
 
   Future<Directory> _docsDir(Directory base) async {
@@ -183,20 +181,19 @@ class StorageService {
     return File('${notes.path}/$id.json');
   }
 
-  /// Ruta del antiguo documento único (solo para migración).
+  /// The old single document (migration only).
   Future<File> _legacyFile(Directory base) async =>
       File('${base.path}/$_legacyFileName');
 
-  // -------------------------------------------------------------------------
-  // Índice
-  // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------------------------------
+  // --- Index
 
-  /// Serializa todas las lecturas-modificación-escritura del índice para que
-  /// guardados concurrentes (autoguardado, saveNow, biblioteca) no se pisen.
+  /// Serializes all the rectimates-modition-index writing to have them put up with (autosaved,
+  /// saveNow) do not step on them.
   final SerialQueue _indexQueue = SerialQueue();
 
-  /// Serializa las lecturas-modificación-escritura de `notebooks/<id>.json`
-  /// (ver [_editNotebook]).
+  /// Serializes the rectimates-modition-tipting `notebooks/<id>.json` (see [_editNotebook]).
   final SerialQueue _notebookQueue = SerialQueue();
 
   Future<List<NotebookMeta>> _readIndex(Directory base) async {
@@ -228,9 +225,9 @@ class StorageService {
     }
   }
 
-  /// El índice está vacío o corrupto: se aparta (`index.json.corrupt-<ts>`)
-  /// y se reconstruye a partir de `notebooks/*.json` para que la biblioteca
-  /// no aparezca vacía (y el siguiente guardado no pise el resto).
+  /// The index is empty or corrupt: it's moved (`index.json.corrupt-<ts>`) and re-constructed from
+  /// `notebooks/*.json` so that the library does not appear empty (and the next saved does not step
+  /// on the rest).
   Future<List<NotebookMeta>> _recoverIndex(Directory base, File file) async {
     final nbDir = Directory('${base.path}/$_notebooksFolder');
     if (!await nbDir.exists()) return [];
@@ -273,7 +270,7 @@ class StorageService {
     );
   }
 
-  /// Lee, modifica y reescribe el índice de forma serializada.
+  /// Read, modify and rewrite the index with a serialised form.
   Future<void> _updateIndex(
     Directory base,
     void Function(List<NotebookMeta> metas) mutate,
@@ -285,22 +282,22 @@ class StorageService {
     });
   }
 
-  /// Lista los cuadernos guardados, ordenados por `updatedAt` descendente.
+  /// List the notebooks put away, ordered by `updatedAt` That's how I get back.
   ///
-  /// En la primera ejecución migra el antiguo `current_document.json` al
-  /// nuevo formato si aún no existe el índice.
+  /// At first his performance his old `current_document.json` The new format if the index does not
+  /// exist.
   Future<List<NotebookMeta>> loadIndex() async {
     final base = await _baseDir();
     var metas = await _readIndex(base);
 
-    // Si el índice está vacío, intentar migrar el legacy (current_document.json)
+    // If the index's empty, try to migrate legacy (current_document.json)
     if (metas.isEmpty) {
       final migrated = await _migrateLegacy(base);
       if (migrated != null) metas = [migrated];
     }
 
-    // Detectar formato antiguo (sin formatVersion o con key 'documents')
-    // y migrar al nuevo formato (Notebook + Note, key 'notebooks')
+    // Detect old format (without formatVersion or with key 'documents') and migrate to the new
+    // format (Notebook + Note, key 'notebooks')
     if (metas.isNotEmpty) {
       final file = await _indexFile(base);
       if (await file.exists()) {
@@ -319,8 +316,8 @@ class StorageService {
     return metas;
   }
 
-  /// Convierte el antiguo `current_document.json` (documento único) en un
-  /// cuaderno indexado. Devuelve el meta migrado o null si no había nada.
+  /// Become old `current_document.json` (single document) in an indexed notebook. Returns the
+  /// migrated goal or null if there was nothing.
   Future<NotebookMeta?> _migrateLegacy(Directory base) async {
     final legacy = await _legacyFile(base);
     if (!await legacy.exists()) return null;
@@ -329,7 +326,7 @@ class StorageService {
       if (raw.trim().isEmpty) return null;
       final doc = Document.fromJson(jsonDecode(raw) as Map<String, dynamic>);
       final meta = await _migrateDocumentToNotebook(base, doc);
-      // Eliminamos el legacy para que la migración no se repita.
+      // We have been eliminating legacy so that migration does not recur.
       await legacy.delete();
       return meta;
     } catch (e) {
@@ -338,16 +335,14 @@ class StorageService {
     }
   }
 
-  /// Migra un Document plano al nuevo formato Notebook + Note.
+  /// It migrates a flat document to the new Notebook + Note format.
   ///
-  /// **Mapeo explícito** (documentado en A3 del ROADMAP):
-  /// - `Document.colorValue` → `Notebook.colorValue`
-  /// - `Document.tags` → `Notebook.tags`
-  /// - El resto del Document (pages, title, dates) pasa intacto a la Note.
+  /// ** explicit Mapping ** (documented at A3 Roadma): - `Document.colorValue` →
+  /// `Notebook.colorValue` - `Document.tags` → `Notebook.tags` - The rest of the document (pages,
+  /// title, datas) goes intact to the note.
   ///
-  /// Crea:
-  /// - `notebooks/<id>.json` — Notebook con metadatos + lista de noteIds
-  /// - `notes/<noteId>.json` — Note con el contenido del Document
+  /// Creates: - `notebooks/<id>.json` ) Notebook with metadata and list of noteIds -
+  /// `notes/<noteId>.json` Note with the contents of the document
   Future<NotebookMeta> _migrateDocumentToNotebook(
     Directory base,
     Document doc,
@@ -355,7 +350,7 @@ class StorageService {
     final notesDir = await _notesDir(base);
     final notebooksDir = await _notebooksDir(base);
 
-    // 1. Crear Note a partir del Document (contenido intacto)
+    // 1. To create Note from document (intact content)
     final noteId = 'note_${doc.id}';
     final note = Note(
       id: noteId,
@@ -367,7 +362,7 @@ class StorageService {
     final noteFile = File('${notesDir.path}/$noteId.json');
     await writeAtomic(noteFile, jsonEncode(note.toJson()));
 
-    // 2. Crear Notebook con colorValue y tags del Document
+    // 2. Create Notebook with colorValue and tags of the document
     final notebook = Notebook(
       id: doc.id,
       title: doc.title,
@@ -378,7 +373,7 @@ class StorageService {
     final nbFile = File('${notebooksDir.path}/${notebook.id}.json');
     await writeAtomic(nbFile, jsonEncode(notebook.toJson()));
 
-    // 3. Devolver meta para el índice
+    // 3. Rewrite target for index
     return NotebookMeta(
       id: notebook.id,
       title: notebook.title,
@@ -388,15 +383,14 @@ class StorageService {
     );
   }
 
-  /// Migra todos los Documents del formato antiguo (key 'documents')
-  /// al nuevo formato (Notebook + Note, key 'notebooks').
+  /// It migrates all the Documents from old (key 'documents') to new (notebook + note, key
+  /// 'notebooks') format.
   ///
-  /// Se ejecuta una sola vez cuando se detecta un index.json sin
-  /// formatVersion o con formatVersion < 2.
+  /// It runs once once once once a index.json without formatVersion or with formatVersion < 2.
   Future<List<NotebookMeta>> _migrateToNotebookFormat(
     Directory base,
   ) async {
-    // 1. Leer el índice antiguo (key 'documents')
+    // 1. Read old index (key 'documents')
     final file = await _indexFile(base);
     if (!await file.exists()) return [];
     final raw = await file.readAsString();
@@ -410,7 +404,7 @@ class StorageService {
       'al formato Notebook+Note...',
     );
 
-    // 2. Para cada Document, crear Notebook + Note
+    // 2. For each document, create Notebook + Note
     final newMetas = <NotebookMeta>[];
     final docsDir = await _docsDir(base);
 
@@ -432,7 +426,7 @@ class StorageService {
       }
     }
 
-    // 3. Reescribir el índice en formato nuevo
+    // 3. Rewrite Index in New Formatting
     await _writeIndex(base, newMetas);
 
     debugPrint(
@@ -443,11 +437,12 @@ class StorageService {
     return newMetas;
   }
 
-  // -------------------------------------------------------------------------
-  // CRUD de documentos
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- CRUD
+  // document
+  // ---------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Carga un documento completo por id, o null si no existe.
+  /// Loan a complete document per id, or null if it doesn't exist.
   Future<Document?> load(String id) async {
     final base = await _baseDir();
     final file = await _docFile(base, id);
@@ -457,14 +452,14 @@ class StorageService {
       if (raw.trim().isEmpty) return null;
       return Document.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (e) {
-      // Nunca dejamos que un JSON corrupto rompa la app.
+      // We never let a corrupt JSON break up his app.
       debugPrint('StorageService.load: $e');
       return null;
     }
   }
 
-  /// Guarda (o actualiza) un documento: escribe `documents/<id>.json` y
-  /// refresca el índice. Devuelve el meta del índice actualizado.
+  /// Save (or update) a document: write `documents/<id>.json` and refresh the index. Returns the
+  /// target of the updated index.
   Future<NotebookMeta> save(Document document) async {
     final base = await _baseDir();
     final file = await _docFile(base, document.id);
@@ -484,8 +479,8 @@ class StorageService {
     return meta;
   }
 
-  /// Crea un cuaderno nuevo en blanco y lo guarda.
-  /// Si se proporciona [template], la primera página usa esa plantilla.
+  /// Create a new blank notebook and put it back. If available [template]The first page uses that
+  /// template.
   Future<Document> create({String? title, PageTemplate? template}) async {
     final doc = Document.newBlank(title: title);
     if (template != null && doc.pages.isNotEmpty) {
@@ -495,7 +490,7 @@ class StorageService {
     return doc;
   }
 
-  /// Renombra un cuaderno (actualiza el documento y el índice).
+  /// Rewrite a notebook (updates document and index).
   Future<void> rename(String id, String title) async {
     final doc = await load(id);
     if (doc == null) return;
@@ -505,7 +500,7 @@ class StorageService {
     await save(doc);
   }
 
-  /// Asigna un color de portada a un cuaderno.
+  /// He puts a cover color up to a notebook.
   Future<void> setColor(String id, int? colorValue) async {
     final doc = await load(id);
     if (doc == null) return;
@@ -514,7 +509,7 @@ class StorageService {
     await save(doc);
   }
 
-  /// Establece las etiquetas de un cuaderno.
+  /// He lays out the labels of a notebook.
   Future<void> setTags(String id, List<String> tags) async {
     final doc = await load(id);
     if (doc == null) return;
@@ -523,7 +518,7 @@ class StorageService {
     await save(doc);
   }
 
-  /// Añade una etiqueta a un cuaderno (sin duplicar).
+  /// Add a label to a notebook (without duplication).
   Future<void> addTag(String id, String tag) async {
     final doc = await load(id);
     if (doc == null) return;
@@ -534,7 +529,7 @@ class StorageService {
     }
   }
 
-  /// Elimina una etiqueta de un cuaderno.
+  /// It removes a label from a notebook.
   Future<void> removeTag(String id, String tag) async {
     final doc = await load(id);
     if (doc == null) return;
@@ -544,7 +539,7 @@ class StorageService {
     }
   }
 
-  /// Devuelve todas las etiquetas únicas usadas en todos los cuadernos.
+  /// Returns all unique labels used in all notebooks.
   Future<List<String>> allTags() async {
     final metas = await loadIndex();
     final tags = <String>{};
@@ -554,7 +549,7 @@ class StorageService {
     return tags.toList()..sort();
   }
 
-  /// Activa o desactiva la sincronización de un cuaderno con Google Drive.
+  /// It activates or deactivates the synchronization of a notebook with Google Drive.
   Future<void> setSyncEnabled(String id, bool enabled) async {
     final base = await _baseDir();
     await _updateIndex(base, (metas) {
@@ -564,7 +559,7 @@ class StorageService {
     });
   }
 
-  /// Marca / desmarca un cuaderno como favorito (solo toca el índice).
+  /// Fold / uncover a notebook as a favorite (only play the index).
   Future<void> setFavorite(String id, bool favorite) async {
     final base = await _baseDir();
     await _updateIndex(base, (metas) {
@@ -573,11 +568,11 @@ class StorageService {
     });
   }
 
-  /// Duplica un cuaderno con un id nuevo y título "... (copia)".
+  /// Double a notebook with a new and title id... (copies).
   Future<Document> duplicate(String id) async {
     final doc = await load(id);
-    if (doc == null) throw StateError('Cuaderno no encontrado: $id');
-    // Roundtrip JSON = copia profunda (trazos, páginas, plantillas).
+    if (doc == null) throw StateError('Notebook not found: $id');
+    // RoundStrip JSON = profound copies (strokes, pages, templates).
     final copy = Document(
       id: newId('doc'),
       title: '${doc.title} (copia)',
@@ -590,16 +585,16 @@ class StorageService {
     return copy;
   }
 
-  /// Elimina un cuaderno moviéndolo a la papelera.
+  /// He removes a notebook by moving him to his bin.
   Future<void> delete(String id) async {
     final base = await _baseDir();
     final file = await _docFile(base, id);
     if (!await file.exists()) {
-      // Solo estaba en el índice; quitar.
+      // I was just at the index, get them out.
       await _updateIndex(base, (metas) => metas.removeWhere((m) => m.id == id));
       return;
     }
-    // Mover a carpeta trash/ para poder recuperar.
+    // To move to trish folder to get back.
     final trashDir = Directory('${base.path}/trash');
     if (!await trashDir.exists()) await trashDir.create(recursive: true);
     final trashFile = File('${trashDir.path}/$id.json');
@@ -608,11 +603,12 @@ class StorageService {
     await _updateIndex(base, (metas) => metas.removeWhere((m) => m.id == id));
   }
 
-  // -------------------------------------------------------------------------
-  // CRUD de Notebooks (nuevo formato v2)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- CRUD from
+  // Notebooks (new v2 format)
+  // -----------------------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Carga un Notebook completo por id, incluyendo sus Notes.
+  /// Loan a complete Notebook for id, including his Notes.
   Future<Notebook?> loadNotebook(String id) async {
     final base = await _baseDir();
     final file = await _notebookFile(base, id);
@@ -622,7 +618,7 @@ class StorageService {
       if (raw.trim().isEmpty) return null;
       final json = jsonDecode(raw) as Map<String, dynamic>;
 
-      // Cargar los Notes referenciados por noteIds
+      // Loading referred Notes by noteIds
       final noteIds = (json['noteIds'] as List? ?? [])
           .map((e) => e as String)
           .toList();
@@ -639,23 +635,23 @@ class StorageService {
     }
   }
 
-  /// Guarda un Notebook: escribe `notebooks/<id>.json` + cada Note individual.
+  /// Save a Notebook: writes `notebooks/<id>.json` + every individual note.
   Future<void> saveNotebook(Notebook notebook) async {
     final base = await _baseDir();
 
-    // Guardar cada Note
+    // Save Each Note
     for (final note in notebook.notes) {
       await _saveNoteRaw(base, note);
     }
 
-    // Guardar el Notebook (solo IDs, no contenido de notes); en la misma
-    // cola que [_editNotebook] para no pisar una edición en curso.
+    // Save the Notebook (only IDs, non-note content) and at the same tail as [_editNotebook] so as
+    // to avoid passing an issue currently under way.
     final file = await _notebookFile(base, notebook.id);
     await _notebookQueue.run(
       () => writeAtomic(file, jsonEncode(notebook.toJson())),
     );
 
-    // Actualizar índice (conserva syncEnabled del meta anterior).
+    // Updating Index (concurrently) syncEnabled and its previous target).
     await _updateIndex(base, (metas) {
       final prev = metas.where((m) => m.id == notebook.id).firstOrNull;
       metas.removeWhere((m) => m.id == notebook.id);
@@ -673,12 +669,12 @@ class StorageService {
     });
   }
 
-  /// Guarda solo un Note (sin tocar el Notebook ni el índice). Las notas
-  /// grandes se codifican en otro isolate (ver [writeJsonAtomic]).
+  /// Save only a note (without touching the notebook or index). The big notes are encoded into
+  /// another isolate (see [writeJsonAtomic]).
   Future<void> _saveNoteRaw(Directory base, Note note) async {
     final file = await _noteFile(base, note.id);
-    // toJson() aquí: instantánea coherente aunque el lienzo siga mutando la
-    // página mientras se escribe.
+    // toJson() here: consistent snapshot even if the canvas keeps changing the page while it's been
+    // written.
     await writeJsonAtomic(
       file,
       note.toJson(),
@@ -686,8 +682,7 @@ class StorageService {
     );
   }
 
-  /// Puntos de trazo de una nota (aproxima el tamaño de su JSON sin
-  /// codificarlo).
+  /// A note's pits (approaches the size of your JSON without encoding).
   static int _pointCount(Note note) {
     var n = 0;
     for (final page in note.pages) {
@@ -698,13 +693,13 @@ class StorageService {
     return n;
   }
 
-  /// Modifica solo `notebooks/<id>.json` (título, color, etiquetas o
-  /// `noteIds`) y su entrada del índice, **sin leer ni reescribir las
-  /// notas**: renombrar o añadir una nota no cuesta O(tamaño del cuaderno).
+  /// Modify only `notebooks/<id>.json` (title, color, labels or `noteIds`) and its entry from the
+  /// index, ** without reading or rewriting the notes **: rename or add an O note (notebook
+  /// size).
   ///
-  /// [mutate] recibe el JSON del cuaderno; si devuelve false no se escribe
-  /// nada. Con [touch] la fecha del cuaderno en el índice pasa a "ahora".
-  /// Devuelve false si el cuaderno no existe o [mutate] canceló.
+  /// [mutate] He gets JSON from his notebook and if his bad name's back, nothing's been written
+  /// with. [touch] The date of the notebook in the index goes to "now." It returns to his fault if
+  /// his notebook does not exist or [mutate] He's been cancelled.
   Future<bool> _editNotebook(
     String id,
     bool Function(Map<String, dynamic> json) mutate, {
@@ -746,7 +741,7 @@ class StorageService {
   static List<String> _noteIdsOf(Map<String, dynamic> json) =>
       (json['noteIds'] as List? ?? const []).map((e) => e as String).toList();
 
-  /// Crea un Notebook nuevo con un Note en blanco.
+  /// Create a new Notebook with a blank Note.
   Future<Notebook> createNotebook({
     String? title,
     int? colorValue,
@@ -777,7 +772,7 @@ class StorageService {
     return notebook;
   }
 
-  /// Renombra un Notebook.
+  /// Relaunch a Notebook.
   Future<void> renameNotebook(String id, String title) async {
     if (title.trim().isEmpty) return;
     await _editNotebook(id, (json) {
@@ -786,7 +781,7 @@ class StorageService {
     });
   }
 
-  /// Asigna un color de portada a un Notebook.
+  /// Assign a cover color to a Notebook.
   Future<void> setNotebookColor(String id, int? colorValue) async {
     await _editNotebook(id, (json) {
       if (colorValue == null) {
@@ -798,7 +793,7 @@ class StorageService {
     });
   }
 
-  /// Establece las etiquetas de un Notebook.
+  /// It lays out the labels of a Notebook.
   Future<void> setNotebookTags(String id, List<String> tags) async {
     await _editNotebook(id, (json) {
       if (tags.isEmpty) {
@@ -810,19 +805,18 @@ class StorageService {
     });
   }
 
-  /// Duplica un Notebook con id nuevo, título "... (copia)" y copia profunda
-  /// de todos sus Notes.
+  /// Double a notebook with new id, title... and a profound copy of all his Notes.
   Future<Notebook> duplicateNotebook(String id) async {
     final nb = await loadNotebook(id);
-    if (nb == null) throw StateError('Notebook no encontrado: $id');
+    if (nb == null) throw StateError('Notebook not found: $id');
 
-    // Copia profunda de cada Note vía roundtrip JSON
+    // A profound copy of each Note using JSON RoundStrip
     final newNotes = <Note>[];
     for (final note in nb.notes) {
       final copy = Note.fromJson(
         jsonDecode(jsonEncode(note.toJson())) as Map<String, dynamic>,
       );
-      // Asignar IDs nuevos para evitar colisiones
+      // Assign new IDs to avoid collisions
       final newNote = Note(
         id: newId('note'),
         title: copy.title,
@@ -844,12 +838,12 @@ class StorageService {
     return newNb;
   }
 
-  /// Elimina un Notebook y todos sus Notes (moviendo a la papelera).
+  /// Eliminates a Notebook and all its Notes (by moving to the bin).
   Future<void> deleteNotebook(String id) async {
     final base = await _baseDir();
     final nbFile = await _notebookFile(base, id);
 
-    // Recopilar noteIds antes de eliminar
+    // Collect noteIds before disposal
     List<String> noteIds = [];
     if (await nbFile.exists()) {
       try {
@@ -865,25 +859,26 @@ class StorageService {
       }
     }
 
-    // Mover cada Note y luego el notebook (con la fecha de borrado) a la
-    // papelera. Las notas no llevan marca: pertenecen al cuaderno.
+    // To move every note and then the notebook (with the date of deletion) to the bin. The notes
+    // have no mark: they belong to the notebook.
     for (final nid in noteIds) {
       await _moveToTrash(base, await _noteFile(base, nid), nid);
     }
     await _moveToTrash(base, nbFile, id, marker: const {});
 
-    // Quitar del índice
+    // Remove from Index
     await _updateIndex(base, (metas) => metas.removeWhere((m) => m.id == id));
 
-    // Limpiar imágenes huérfanas en background (no bloquea el retorno).
+    // Clean orphan images onto background (does not block the return).
     unawaited(collectOrphanedImages());
   }
 
-  // -------------------------------------------------------------------------
-  // CRUD de Notes (dentro de un Notebook)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Flow CRUD
+  // (inside a Notebook)
+  // -----------------------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Carga un Note individual por id, o null si no existe.
+  /// Loan an an individual note per id, or null if it doesn't exist.
   Future<Note?> loadNote(String id) async {
     final base = await _baseDir();
     final file = await _noteFile(base, id);
@@ -898,19 +893,18 @@ class StorageService {
     }
   }
 
-  /// Guarda un Note (actualiza su archivo + el updatedAt del Notebook padre).
+  /// Save a Note (update your file + updatedAt of the Notebook father).
   ///
-  /// Con [touch] (edición local) la nota pasa a fecha "ahora"; sin él se
-  /// conserva la suya (copias restauradas de Drive: si no, parecerían más
-  /// nuevas que el original y ganarían el last-write-wins).
+  /// with [touch] (local edition) the note goes to date "now" and without it his (restored copies
+  /// of Drive: otherwise they would appear more new than the original and gain the
+  /// last-write-wines).
   Future<void> saveNote(String notebookId, Note note, {bool touch = true}) async {
     final base = await _baseDir();
-    // touch() ANTES de escribir: el archivo debe llevar la fecha de este
-    // guardado (last-write-wins de Drive y "Recientes" la leen de disco).
+    // Touch () Before write: The file should have been saved (last-write-awins and "Recent").
     if (touch) note.touch();
     await _saveNoteRaw(base, note);
 
-    // Actualizar el updatedAt del Notebook en el índice
+    // Updating updatedAt from the Notebook in the Index
     await _updateIndex(base, (metas) {
       final idx = metas.indexWhere((m) => m.id == notebookId);
       if (idx >= 0) {
@@ -919,7 +913,7 @@ class StorageService {
     });
   }
 
-  /// Crea un Note nuevo dentro de un Notebook.
+  /// It creates a new Note within a Notebook.
   Future<Note> createNote(
     String notebookId, {
     String? title,
@@ -936,13 +930,13 @@ class StorageService {
     }, touch: true);
     if (!ok) {
       await _deleteNoteFile(note.id);
-      throw StateError('Notebook no encontrado: $notebookId');
+      throw StateError('Notebook not found: $notebookId');
     }
     return note;
   }
 
-  /// Guarda [note] tal cual (conserva su fecha) y la añade a [notebookId] si
-  /// aún no está. Para recuperar notas de Drive en su cuaderno.
+  /// Save [note] as (retains its date) and adds it to [notebookId] To get Drive's notes back in his
+  /// notebook.
   Future<void> attachNote(String notebookId, Note note) async {
     await _saveNoteRaw(await _baseDir(), note);
     await _editNotebook(notebookId, (json) {
@@ -953,7 +947,7 @@ class StorageService {
     }, touch: false);
   }
 
-  /// Renombra un Note.
+  /// Renews a note.
   Future<void> renameNote(
     String notebookId,
     String noteId,
@@ -966,10 +960,10 @@ class StorageService {
     await saveNote(notebookId, note);
   }
 
-  /// Elimina un Note de un Notebook (a la papelera).
+  /// removes a Note from a Notebook (to the bin).
   Future<void> deleteNote(String notebookId, String noteId) async {
     final base = await _baseDir();
-    // Quitar de la lista (nunca el último note).
+    // Remove from the list (never last note).
     String? notebookTitle;
     final removed = await _editNotebook(notebookId, (json) {
       final ids = _noteIdsOf(json);
@@ -980,25 +974,25 @@ class StorageService {
     }, touch: true);
     if (!removed) return;
 
-    // A la papelera recordando de qué cuaderno venía (para devolverla).
+    // To the bin and to remember what notebook she came from (to give her back).
     await _moveToTrash(base, await _noteFile(base, noteId), noteId, marker: {
       'notebookId': notebookId,
       'notebookTitle': ?notebookTitle,
     });
 
-    // Limpiar imágenes huérfanas en background.
+    // Clean orphan images up background.
     unawaited(collectOrphanedImages());
   }
 
-  /// Duplica un Note dentro del mismo Notebook.
+  /// Double a Note into the same Notebook.
   Future<Note> duplicateNote(
     String notebookId,
     String noteId,
   ) async {
     final original = await loadNote(noteId);
-    if (original == null) throw StateError('Note no encontrado: $noteId');
+    if (original == null) throw StateError('Note not found: $noteId');
 
-    // Copia profunda vía roundtrip JSON
+    // Deep copies with JSON Roundride
     final copy = Note.fromJson(
       jsonDecode(jsonEncode(original.toJson())) as Map<String, dynamic>,
     );
@@ -1011,7 +1005,7 @@ class StorageService {
     );
 
     await _saveNoteRaw(await _baseDir(), newNote);
-    // Insertar después del original
+    // Insert after original
     final ok = await _editNotebook(notebookId, (json) {
       final ids = _noteIdsOf(json);
       final idx = ids.indexOf(noteId);
@@ -1021,13 +1015,12 @@ class StorageService {
     }, touch: true);
     if (!ok) {
       await _deleteNoteFile(newNote.id);
-      throw StateError('Notebook no encontrado: $notebookId');
+      throw StateError('Notebook not found: $notebookId');
     }
     return newNote;
   }
 
-  /// Borra `notes/<id>.json` (deshace una nota recién creada si su cuaderno
-  /// no existe).
+  /// Borra `notes/<id>.json` (Undo a newly created note if his notebook doesn't exist).
   Future<void> _deleteNoteFile(String id) async {
     final file = await _noteFile(await _baseDir(), id);
     if (await file.exists()) await file.delete();
@@ -1037,17 +1030,17 @@ class StorageService {
   // Papelera
   // -------------------------------------------------------------------------
 
-  /// Clave con los metadatos de borrado dentro de un JSON de la papelera
-  /// (`deletedAt` y, en notas sueltas, `notebookId`/`notebookTitle`).
+  /// Key with the purging metadata inside a JSON bin (`deletedAt` and, in loose notes,
+  /// `notebookId`/`notebookTitle`).
   static const _trashKey = '_trash';
 
-  /// Días que un elemento pasa en la papelera antes de borrarse solo.
+  /// Days an item passes into the bin before it's erased itself.
   static const trashRetention = Duration(days: 30);
 
   Directory _trashDir(Directory base) => Directory('${base.path}/trash');
 
-  /// Mueve [src] a `trash/<id>.json`. Con [marker] se añaden los metadatos
-  /// de borrado (+ `deletedAt`) al JSON; sin él se mueve tal cual.
+  /// Move [src] a `trash/<id>.json`with. [marker] The tiptoat metadata (+) are added `deletedAt`)
+  /// to JSON, without him moves as well as.
   Future<void> _moveToTrash(
     Directory base,
     File src,
@@ -1070,8 +1063,7 @@ class StorageService {
     await src.delete();
   }
 
-  /// JSON de cada archivo de la papelera (id → contenido). Los ilegibles se
-  /// omiten.
+  /// JSON of each bin file (id → contents). Unlegible ones are omitted.
   Future<Map<String, (File, Map<String, dynamic>)>> _readTrash(Directory base) async {
     final dir = _trashDir(base);
     final result = <String, (File, Map<String, dynamic>)>{};
@@ -1090,10 +1082,9 @@ class StorageService {
     return result;
   }
 
-  /// Lista la papelera (lo borrado más reciente primero): cuadernos, notas
-  /// sueltas y documentos legacy. Las notas de un cuaderno borrado van
-  /// dentro de su entrada, no sueltas. Lo que lleva más de
-  /// [trashRetention] se borra definitivamente al listar.
+  /// List the bin (most recent purptitir first): notebooks, loose notes and legacy documents. The
+  /// notes from a purptised notebooks go inside their entrance, do not release. [trashRetention]
+  /// and will definitely be deleted as listed.
   Future<List<TrashEntry>> loadTrash() async {
     final base = await _baseDir();
     final files = await _readTrash(base);
@@ -1151,11 +1142,10 @@ class StorageService {
     return entries;
   }
 
-  /// Restaura un elemento de la papelera:
-  /// - **cuaderno**: vuelve con todas sus notas;
-  /// - **nota suelta**: vuelve a su cuaderno si aún existe; si no, a un
-  ///   cuaderno nuevo con el nombre del original;
-  /// - **documento legacy**: como antes (formato antiguo).
+  /// Returns an item from the bin: - ** notebook **: back with all his notes; - ** note release
+  /// **: back to his notebook if it still exists, if not, to a
+  ///   new notebook with the name of the original
+  /// - ** document legacy **: as before (old format).
   Future<void> restoreFromTrash(String id) async {
     final base = await _baseDir();
     final files = await _readTrash(base);
@@ -1219,8 +1209,7 @@ class StorageService {
     }
   }
 
-  /// Elimina definitivamente un elemento de la papelera (un cuaderno, con
-  /// sus notas).
+  /// It removes an item from the bin (a notebook with its notes).
   Future<void> purgeFromTrash(String id) async {
     final base = await _baseDir();
     await _purgeTrashFiles(base, await _readTrash(base), id);
@@ -1242,53 +1231,50 @@ class StorageService {
     if (await file.exists()) await file.delete();
   }
 
-  /// Vacía toda la papelera (elimina definitivamente todo).
+  /// Empty all the bin (definitely removes everything).
   Future<void> emptyTrash() async {
     final base = await _baseDir();
     final trashDir = _trashDir(base);
     if (await trashDir.exists()) await trashDir.delete(recursive: true);
-    // Limpiar imágenes huérfanas.
+    // Clean up orphan images.
     unawaited(collectOrphanedImages());
   }
 
-  // -------------------------------------------------------------------------
-  // Respaldo local completo (todos los cuadernos en un ZIP)
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Full
+  // local backup (all notebooks in an ZIP)
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
   static const _backupManifest = 'backup.json';
   static const _backupVersion = 2;
 
-  /// Carpetas incluidas en el respaldo completo.
+  /// Folds included in complete backup.
   static const _backupFolders = [
     'audio',
     _notebooksFolder,
     _notesFolder,
     _documentsFolder,
     'images',
-    'restored', // imágenes extraídas de .inklus / Drive
+    'restored', // Images restored from .inklus archives or Drive.
     'pdf_imports',
     'templates',
     'trash',
   ];
 
-  /// Archivos sueltos de datos del usuario incluidos en el respaldo
-  /// (el índice de búsqueda no: se regenera).
+  /// Loose user data files included in the backup (search index No: regains).
   static const _backupRootFiles = [
     'reminders.json',
     'stats.json',
     'calendar_links.json',
   ];
 
-  /// Exporta todos los cuadernos + imágenes en un único ZIP.
+  /// Exports all notebooks and images into a single ZIP.
   ///
-  /// Estructura del ZIP:
-  /// - `backup.json` — manifiesto (versión + ruta base original, para
-  ///   re-mapear rutas absolutas de imágenes al restaurar en otro equipo).
-  /// - `index.json` — índice de todos los cuadernos.
-  /// - `notebooks/<id>.json`, `notes/<id>.json` — contenido actual.
-  /// - `documents/<id>.json` — formato legacy (si queda alguno).
-  /// - `images/<path>` — imágenes compartidas.
-  /// - `trash/<id>.json` — papelera.
+  /// ZIP structure: - `backup.json` Retirement (version + original base path, for
+  ///   remaping absolute photo routes while restoring to another computer).
+  /// - `index.json` The index of all notebooks. `notebooks/<id>.json`, `notes/<id>.json` Reg.
+  /// `documents/<id>.json` ) legacy format (if any). `images/<path>` Reg. `trash/<id>.json` -
+  /// Paper.
   Future<Uint8List> exportFullBackup() async {
     final base = await _baseDir();
     final files = <String, Uint8List>{};
@@ -1320,7 +1306,7 @@ class StorageService {
       }
     }
 
-    // La compresión ZIP es CPU pura: fuera del hilo de UI.
+    // The ZIP compression is pure CPU: outside the UI thread.
     return Isolate.run(() {
       final archive = Archive();
       files.forEach((name, bytes) {
@@ -1330,13 +1316,12 @@ class StorageService {
     });
   }
 
-  /// Importa un backup completo (ZIP exportado por [exportFullBackup]).
+  /// Exports complete backup (ZIP exported by [exportFullBackup]).
   ///
-  /// **Fusiona** con lo existente: los cuadernos del backup se añaden o
-  /// reemplazan a los locales con el mismo id; los demás cuadernos locales se
-  /// conservan. Las entradas con rutas inseguras (`..`, absolutas) se ignoran.
+  /// ** Fusiona ** with what's available: backup notebooks are added or replaced with the same id
+  /// and other local notebooks are preserved. Inputs with unsafe routes (`..`That's true.
   ///
-  /// Devuelve el número de cuadernos restaurados.
+  /// Returns the number of restored notebooks.
   Future<int> importFullBackup(Uint8List zipBytes) async {
     final entries = await Isolate.run(() {
       final archive = ZipDecoder().decodeBytes(zipBytes);
@@ -1347,7 +1332,7 @@ class StorageService {
     });
     final base = await _baseDir();
 
-    // Ruta base del equipo de origen (para re-mapear rutas de imágenes).
+    // Base path of the original equipment (to re-map photo routes).
     String? oldBase;
     final manifestBytes = entries[_backupManifest];
     if (manifestBytes != null) {
@@ -1361,8 +1346,8 @@ class StorageService {
 
     Uint8List remap(Uint8List data) {
       if (oldBase == null || oldBase == base.path) return data;
-      // Las rutas se guardan como strings JSON: se reemplaza el prefijo
-      // tanto en su forma literal como escapada (`\/`).
+      // The routes are saved as JSON strings: the prefix is replaced both as literal and as escaped
+      // (`\/`).
       final text = utf8
           .decode(data)
           .replaceAll(oldBase, base.path)
@@ -1396,7 +1381,7 @@ class StorageService {
       }
     }
 
-    // Reconstruir los metas a partir del índice del backup.
+    // Rebuild targets from backup index.
     final restored = <NotebookMeta>[];
     final indexBytes = entries[_indexName];
     var isLegacyIndex = indexBytes == null;
@@ -1416,7 +1401,7 @@ class StorageService {
       }
     }
 
-    // Backup antiguo (solo documents/): migrar cada Document a Notebook+Note.
+    // Old Backup (only documents): To migrate every document to Notebook + Note.
     if (isLegacyIndex) {
       for (final id in legacyDocIds) {
         final doc = await load(id);
@@ -1434,16 +1419,17 @@ class StorageService {
     return restored.length;
   }
 
-  // -------------------------------------------------------------------------
-  // Limpieza de imágenes huérfanas
-  // -------------------------------------------------------------------------
+  // ------------------------------------------------------------------------------------- Orphan
+  // imaging clearance
+  // -------------------------------------------------------------------------------------------------------------------
+  // ---
 
-  /// Recopila todas las rutas de imágenes referenciadas por algún Note activo.
+  /// Collect all the image routes referred to by an active Note.
   Future<Set<String>> _collectReferencedImagePaths() async {
     final base = await _baseDir();
     final referenced = <String>{};
 
-    // 1. Recorrer todos los notebooks del índice y cargar sus notes.
+    // 1. To conduct all the notebooks of the index and load their notes.
     final metas = await _readIndex(base);
     for (final meta in metas) {
       final nbFile = await _notebookFile(base, meta.id);
@@ -1465,7 +1451,7 @@ class StorageService {
       }
     }
 
-    // 2. También considerar images en la papelera (no borrar si podrían restaurarse).
+    // 2. Also consider images in the bin (do not erase if they could be restored).
     final trashDir = Directory('${base.path}/trash');
     if (await trashDir.exists()) {
       await for (final entity in trashDir.list()) {
@@ -1473,7 +1459,7 @@ class StorageService {
         try {
           final raw = await entity.readAsString();
           if (raw.trim().isEmpty) continue;
-          // Intentar como Note
+          // Try as Note
           final noteJson = jsonDecode(raw);
           if (noteJson is Map<String, dynamic> && noteJson.containsKey('pages')) {
             final note = Note.fromJson(noteJson);
@@ -1505,7 +1491,7 @@ class StorageService {
     return referenced;
   }
 
-  /// Extrae todas las rutas de imágenes de un Note (images + templates custom).
+  /// Extract all photo routes from a Note (images + templates custom).
   void _extractImagePaths(Note note, Set<String> referenced) {
     for (final page in note.pages) {
       for (final img in page.images) {
@@ -1521,11 +1507,11 @@ class StorageService {
 
   bool _collectingOrphans = false;
 
-  /// Elimina imágenes de `inklus/images/` que no están referenciadas por
-  /// ningún Note (activo o en papelera). Ejecuta en background.
+  /// Eliminates images from `inklus/images/` That are not referred to by any Note (an asset or a
+  /// bin).
   ///
-  /// Las imágenes modificadas hace menos de [minAge] se respetan: pueden
-  /// pertenecer a una nota cuyo autoguardado aún no se ha escrito.
+  /// The modified images do less than [minAge] they are respected: they may belong to a note whose
+  /// autopreserve has been put up and put to them.
   Future<void> collectOrphanedImages({
     Duration minAge = const Duration(minutes: 10),
   }) async {
@@ -1537,7 +1523,7 @@ class StorageService {
       final now = DateTime.now();
       var deleted = 0;
 
-      // Imágenes y audios de notas (los audios se graban en `audio/<nota>/`).
+      // Images and note audios (the audios are recorded at `audio/<nota>/`).
       for (final name in ['images', 'audio']) {
         final dir = Directory('${base.path}/$name');
         if (!await dir.exists()) continue;
@@ -1565,19 +1551,19 @@ class StorageService {
   }
 }
 
-/// Tipo de elemento de la papelera.
+/// Type of bin item.
 enum TrashKind {
-  /// Cuaderno completo (con sus notas).
+  /// Full notebook (with his notes).
   notebook,
 
-  /// Nota borrada de un cuaderno que sigue existiendo.
+  /// Note deleted from a notebook that remains.
   note,
 
-  /// Documento del formato antiguo.
+  /// Old format document.
   legacyDocument,
 }
 
-/// Elemento de la papelera, listo para mostrarse.
+/// Reaper Element, ready to be shown.
 class TrashEntry {
   const TrashEntry({
     required this.id,
@@ -1596,14 +1582,14 @@ class TrashEntry {
   final DateTime deletedAt;
   final int? colorValue;
 
-  /// Notas del cuaderno ([TrashKind.notebook]).
+  /// Notes from the notebook ([TrashKind.notebook]).
   final int noteCount;
 
-  /// Cuaderno del que venía una nota ([TrashKind.note]).
+  /// A notebook from which a note came ([TrashKind.note]).
   final String? notebookId;
   final String? notebookTitle;
 
-  /// Días que le quedan antes del borrado automático.
+  /// That's his few few days before his automatic purge.
   int get daysLeft {
     final left = StorageService.trashRetention -
         DateTime.now().difference(deletedAt);

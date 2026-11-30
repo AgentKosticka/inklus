@@ -83,7 +83,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Fuentes para las cajas de texto (licencia OFL: third_party_licenses/).
+  # Fonts for text boxes (OFL license: third_party_licenses/).
   fonts:
     - family: Lato
       fonts: [{asset: assets/fonts/Lato-Regular.ttf}]

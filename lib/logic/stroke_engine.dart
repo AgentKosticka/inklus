@@ -2,31 +2,29 @@
 import 'dart:ui';
 
 import 'package:perfect_freehand/perfect_freehand.dart'
-    hide StrokePoint; // evita colisión con nuestro modelo StrokePoint
+    hide StrokePoint; // Avoid a collision with the local StrokePoint model.
 
 import '../models/stroke.dart';
 
-/// Motor de trazado: usa `perfect_freehand` para convertir los puntos crudos
-/// de un trazo en un polígono suavizado, con grosor variable según presión.
+/// Filling engine: uses `perfect_freehand` To convert the raw points of a step into a smooth
+/// polygon with a variable thickness as a result of pressure.
 ///
-/// Cada herramienta tiene su propia "personalidad":
-/// - lapicero: trazo uniforme (thinning 0), filo definido.
-/// - lápiz: grosor variable con la presión (thinning alto) y puntas afiladas.
-/// - resaltador: trazo ancho, sin variación de grosor, muy "streamlined".
+/// Each tool has its own "personality": - pen: uniform (thinking 0), defined edge. - pencil:
+/// variable thickness with pressure (thinking high) and sharp points. - highlight: broad, with no
+/// thickness variation, very "streamlined."
 class StrokeEngine {
   const StrokeEngine._();
 
-  // Caché de polígonos y Paths de trazos confirmados, **por instancia**.
-  // Un Stroke es inmutable (mover/transformar/borrar crea otra instancia),
-  // así que la caché nunca queda obsoleta y el GC la libera junto con el
-  // trazo: no hay que invalidar a mano ni puede crecer sin límite.
+  // A Stroke's an immutable (move / transform / erase creates another instance), so the cache's
+  // never obsolete and the GC's release with the strap: you have to have no hand and no power to
+  // get old and tipsy.
   static final Expando<List<Offset>> _outlineCache = Expando('outline');
   static final Expando<Path> _pathCache = Expando('path');
 
-  /// Opciones de `perfect_freehand` para una herramienta dada.
+  /// Options `perfect_freehand` for a given tool.
   ///
-  /// Si se proporcionan [thinning], [smoothing] o [streamline], se usan
-  /// como overrides de los valores por defecto de cada herramienta.
+  /// If provided [thinning], [smoothing] or [streamline], are used as an override of the default
+  /// values of each tool.
   static StrokeOptions optionsFor(
     ToolType tool,
     double size, {
@@ -50,7 +48,7 @@ class StrokeEngine {
           smoothing: smoothing ?? 0.5,
           streamline: streamline ?? 0.5,
           simulatePressure: false,
-          // Puntas afiladas, estilo lápiz de grafito.
+          // Fingered tips-- graphite pencil style.
           start: StrokeEndOptions.start(taperEnabled: true, customTaper: 0.35),
           end: StrokeEndOptions.end(taperEnabled: true, customTaper: 0.35),
         );
@@ -106,12 +104,12 @@ class StrokeEngine {
       case ToolType.lasso:
       case ToolType.bucket:
       case ToolType.text:
-        // Herramientas que no generan trazos con getStroke.
+        // Tools that do not generate strokes with getStroke.
         return StrokeOptions(size: size, thinning: 0, simulatePressure: false);
     }
   }
 
-  /// Opciones para un trazo confirmado (respeta sus ajustes guardados).
+  /// Options for a confirmed figure (respects your saved settings).
   static StrokeOptions optionsForStroke(Stroke stroke) => optionsFor(
         stroke.tool,
         stroke.size,
@@ -120,8 +118,7 @@ class StrokeEngine {
         streamline: stroke.streamline,
       );
 
-  /// Polígono (lista de puntos) que envuelve el trazo, listo para rellenar.
-  /// Cacheado por instancia de [Stroke].
+  /// Polygon (list of points) that wraps the figure, ready to fill. [Stroke].
   static List<Offset> outlineFor(Stroke stroke) {
     final cached = _outlineCache[stroke];
     if (cached != null) return cached;
@@ -135,8 +132,7 @@ class StrokeEngine {
     return outline;
   }
 
-  /// [Path] rellenable del trazo, cacheado por instancia (evita reconstruir
-  /// el Path en cada frame de pintado).
+  /// [Path] Filling of the strap, pitted by instance (prevents Rebuilding the Path at every frame).
   static Path pathFor(Stroke stroke) {
     final cached = _pathCache[stroke];
     if (cached != null) return cached;
@@ -145,7 +141,7 @@ class StrokeEngine {
     return path;
   }
 
-  /// Polígono del trazo en progreso (aún sin confirmar).
+  /// Polygon of the figure in progress (still unconfirmed).
   static List<Offset> outlineForPoints(
     List<StrokePoint> points,
     ToolType tool,
@@ -167,7 +163,7 @@ class StrokeEngine {
     );
   }
 
-  /// Cinta: rectángulo recto de grosor [size] del primer al último punto.
+  /// Tape: straight rectangle with thickness [size] from first to last point.
   static List<Offset> tapeOutline(List<StrokePoint> points, double size) {
     if (points.isEmpty) return const [];
     final a = points.first.offset, b = points.last.offset;
@@ -179,15 +175,15 @@ class StrokeEngine {
     return [a - cap + n, b + cap + n, b + cap - n, a - cap - n];
   }
 
-  /// Cinta destapada (se ve lo de debajo).
+  /// Unfilled tape (you can see the bottom).
   static bool isTapeOpen(Stroke s) => s.tool == ToolType.tape && s.shapeType == 'tapeOpen';
 
   static List<PointVector> _vectors(List<StrokePoint> points) => [
         for (final p in points) PointVector(p.x, p.y, p.pressure),
       ];
 
-  /// Color con el que se pinta cada herramienta. El resaltador se dibuja
-  /// translúcido para que el texto/líneas de la plantilla se vean debajo.
+  /// Color with which each tool is painted. The highlight is drawn translucent so that text / lines
+  /// of the template are seen under.
   static Color paintColor(Stroke stroke) {
     if (stroke.tool == ToolType.highlighter) {
       return stroke.color.withValues(alpha: 0.38);
@@ -204,16 +200,15 @@ class StrokeEngine {
     return stroke.color;
   }
 
-  // ------------------------------------------------------------------
-  // Hit-test de trazos (herramienta select)
-  // ------------------------------------------------------------------
+  // ------------------------------------------------------------------ Hit-Test of strokes (select
+  // tool)
+  // --------------------------------------------------------------------------------------------------
 
-  /// Distancia mínima desde [worldPoint] hasta el trazo [stroke].
+  /// Minimum distance from [worldPoint] up to his back [stroke].
   ///
-  /// Itera los segmentos entre puntos consecutivos y calcula la distancia
-  /// perpendicular al segmento (o la distancia a los extremos). El resultado
-  /// se usa como hit-test: si la distancia es menor que `stroke.size / 2`,
-  /// el punto está "sobre" el trazo.
+  /// It intersects the segments between consecutive points and calculates the distance
+  /// perpendicular to the segment (or the distance to the ends). The result is used as hyt-test: if
+  /// the distance is less than `stroke.size / 2`The point's about the figure.
   static double distanceToStroke(Offset worldPoint, Stroke stroke) {
     if (stroke.points.isEmpty) return double.infinity;
     var minDist = double.infinity;
@@ -223,7 +218,7 @@ class StrokeEngine {
       final dist = _pointToSegmentDistance(worldPoint, a, b);
       if (dist < minDist) minDist = dist;
     }
-    // También check el primer y último punto.
+    // Also check first and last points.
     final first = stroke.points.first.offset;
     final last = stroke.points.last.offset;
     final dFirst = (worldPoint - first).distance;
@@ -233,10 +228,10 @@ class StrokeEngine {
     return minDist;
   }
 
-  /// Encuentra el trazo más cercano a [worldPoint] en [strokes].
+  /// Find the most close to [worldPoint] in [strokes].
   ///
-  /// Devuelve el trazo cuyo borde está más cerca del punto, o null si
-  /// ningún trazo está dentro de [maxDistance].
+  /// Returns the figure with its border closer to the point, or null if no figure is inside
+  /// [maxDistance].
   static Stroke? findStrokeAt(
     Offset worldPoint,
     List<Stroke> strokes, {
@@ -245,7 +240,7 @@ class StrokeEngine {
     Stroke? closest;
     var closestDist = double.infinity;
     for (final stroke in strokes) {
-      // Descarte rápido por rectángulo antes del cálculo por segmentos.
+      // Fast tipple tipstick before segment calculation.
       if (!stroke.pointBounds.inflate(maxDistance).contains(worldPoint)) {
         continue;
       }
@@ -259,7 +254,7 @@ class StrokeEngine {
     return null;
   }
 
-  /// Distancia desde un punto [p] al segmento [a]-[b].
+  /// Distance from a point [p] to segment [a]-[b].
   static double _pointToSegmentDistance(Offset p, Offset a, Offset b) {
     final ab = b - a;
     final ap = p - a;

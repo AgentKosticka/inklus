@@ -4,12 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 
-/// Pantalla secundaria con el lenguaje visual de la biblioteca: barra
-/// superior mínima (atrás + acciones), **título grande** con subtítulo y
-/// contenido centrado con ancho máximo legible en tablet.
+/// Secondary display with library visual language: minimum upper bar (back + actions), ** big
+/// title ** with subtitle and focused content with maximum and legible width on tablet.
 ///
-/// El contenido se pasa como slivers para poder mezclar listas y rejillas
-/// largas sin anidar scrolls.
+/// The contents are passed as slivers to be able to mix lists and long grids without nests scrolls.
 class InklusPage extends StatelessWidget {
   const InklusPage({
     super.key,
@@ -26,18 +24,18 @@ class InklusPage extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// Icono de sección junto al título (en una insignia tonal).
+  /// Section icon with title (with a tonal insignia).
   final IconData? icon;
 
-  /// Acciones de la barra superior (iconos).
+  /// The upper bar (icons) actions.
   final List<Widget> actions;
 
-  /// Widget a la derecha del título (p. ej. un botón "Vaciar").
+  /// Widget to the right of the title (e.g. an "empty" button).
   final Widget? headerTrailing;
 
   final Widget? floatingActionButton;
 
-  /// Ancho máximo del contenido; `double.infinity` para rejillas.
+  /// Maximum width of the content `double.infinity` for grids.
   final double maxWidth;
 
   final List<Widget> slivers;
@@ -65,8 +63,8 @@ class InklusPage extends StatelessWidget {
                 ),
               ),
             ),
-            // Mismo margen lateral que el título: tarjetas y título alineados
-            // (y sin tocar el borde en teléfono).
+            // The same lateral margin as the title: cards and titre aligned (and without touching
+            // the border on phone).
             for (final s in slivers)
               _constrained(SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.xl),
@@ -92,7 +90,7 @@ class InklusPage extends StatelessWidget {
         );
 }
 
-/// Título grande + subtítulo (el mismo que "Mis cuadernos").
+/// A great title and subtitle (same as "My notebooks").
 class PageHeader extends StatelessWidget {
   const PageHeader({
     super.key,
@@ -139,7 +137,7 @@ class PageHeader extends StatelessWidget {
   }
 }
 
-/// Icono en un cuadrado redondeado tonal (encabezados, filas de ajustes).
+/// Icon in a tonal rounded square (headed, rows of settings).
 class IconBadge extends StatelessWidget {
   const IconBadge({
     super.key,
@@ -151,7 +149,7 @@ class IconBadge extends StatelessWidget {
   final IconData icon;
   final double size;
 
-  /// Color de acento; por defecto el primario de la marca.
+  /// Input color, by default the primary of the mark.
   final Color? color;
 
   @override
@@ -169,7 +167,7 @@ class IconBadge extends StatelessWidget {
   }
 }
 
-/// Título de un grupo de ajustes o de una sección de la pantalla.
+/// A title of a set of settings or a section of the screen.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.title, {super.key, this.trailing});
 
@@ -195,7 +193,7 @@ class SectionLabel extends StatelessWidget {
       );
 }
 
-/// Tarjeta que agrupa filas (ajustes, listas cortas) con separadores finos.
+/// A card that gathers rows (adjustments, short lists) with fine separators.
 class SectionCard extends StatelessWidget {
   const SectionCard({super.key, required this.children, this.padding});
 
@@ -219,7 +217,7 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-/// Fila de ajustes: insignia + título + descripción + control a la derecha.
+/// Fold of adjustments: Insignia + title + description + right control.
 class SettingsTile extends StatelessWidget {
   const SettingsTile({
     super.key,
@@ -239,7 +237,7 @@ class SettingsTile extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? accent;
 
-  /// Muestra "›" (por defecto: si hay [onTap] y no hay [trailing]).
+  /// Display "›" (by default: if there are [onTap] and there's no [trailing]).
   final bool? showChevron;
 
   @override
@@ -266,7 +264,7 @@ class SettingsTile extends StatelessWidget {
   }
 }
 
-/// Estado vacío común: ilustración tonal + título + texto + acciones.
+/// Common empty status: Tonal illustration + title + text + actions.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -328,8 +326,8 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Encabezado de hoja inferior: insignia + título + subtítulo + acción.
-/// (El asa de arrastre la pone el tema: `showDragHandle`.)
+/// Ground leaf head: Insignia + title + subtitle + action. (The drag handle puts the theme:
+/// `showDragHandle`.)
 class SheetHeader extends StatelessWidget {
   const SheetHeader({
     super.key,

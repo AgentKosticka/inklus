@@ -8,9 +8,8 @@ import 'package:inklus/models/template.dart';
 import 'package:inklus/ui/canvas/world_painter.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 
-/// Goldens del pintado compartido (lienzo y exportación). Sin texto: las
-/// fuentes cambian entre máquinas; solo trazos y plantilla.
-/// Regenerar tras un cambio visual intencionado:
+/// Gills of shared painting (canvas and export). Without text: the sources change between machines
+/// and only strokes and template. Regenerate after an intentional visual change:
 ///   flutter test test/canvas_golden_test.dart --update-goldens
 void main() {
   Stroke wave(String id, ToolType tool, double y, {int color = 0xFF1E3A8A, double size = 6, int? ts, String? shape}) =>
@@ -58,7 +57,7 @@ void main() {
 
   testWidgets('herramientas, resaltador y cinta', (tester) => golden(tester, samplePage(), 'tools'));
 
-  testWidgets('reproducción de audio: lo posterior se ve tenue', (tester) {
+  testWidgets('audio playback: later looks tenuous', (tester) {
     final page = Page.blank()
       ..strokes.addAll([
         wave('a', ToolType.pen, -40, ts: 1000),

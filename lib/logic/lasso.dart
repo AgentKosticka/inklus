@@ -5,9 +5,9 @@ import 'dart:ui';
 import '../models/stroke.dart';
 import '../utils/geometry_utils.dart';
 
-// Geometría pura de la selección con lazo (extraída de CanvasController).
+// Pure geometry of selection with strap (extracted from CanvasController).
 
-/// Calcula los límites del polígono del lazo.
+/// Calculates the boundaries of the loop's polygon.
 Rect polygonBounds(List<Offset> polygon) {
   if (polygon.isEmpty) return Rect.zero;
   var left = double.infinity, top = double.infinity;
@@ -21,7 +21,7 @@ Rect polygonBounds(List<Offset> polygon) {
   return Rect.fromLTRB(left, top, right, bottom);
 }
 
-/// Determina si un trazo está "dentro" del lazo usando 3 estrategias.
+/// Determines if a pull's "inside" of the loop using 3 strategies.
 bool isStrokeInLasso(
   Stroke stroke,
   List<Offset> lassoPolygon,
@@ -29,34 +29,33 @@ bool isStrokeInLasso(
 ) {
   if (stroke.points.isEmpty) return false;
 
-  // --- Estrategia 1: Bounding box rápido ---
-  // Si el bounding box del trazo no interseca el del lazo, no puede estar dentro.
+  // --- Strategy 1: Bounding box fast --- If the bounding box of the strap does not intersect that
+  // of the loop, it cannot be inside.
   final strokeBounds = stroke.pointBounds;
   if (!strokeBounds.overlaps(lassoBounds)) return false;
 
-  // --- Estrategia 2: Punto dentro del polígono ---
-  // El más preciso: algún punto del trazo está dentro del lazo.
+  // --- Strategy 2: The point inside the polygon --- The most precise: some point of the figure is
+  // inside the loop.
   for (final p in stroke.points) {
     if (pointInPolygon(p.offset, lassoPolygon)) return true;
   }
 
-  // --- Estrategia 3: Bounding box completamente dentro ---
-  // Para trazos grandes cuyos puntos están fuera pero el área del trazo
-  // (considerando su grosor) está dentro del lazo.
+  // --- Strategy 3: Bounding box completely inside --- For large strokes whose points are out but
+  // the area of the pull (considering its thickness) is inside the loop.
   final halfSize = stroke.size / 2;
   final inflatedStroke = strokeBounds.inflate(halfSize);
   if (_isRectInsidePolygon(inflatedStroke, lassoPolygon)) return true;
 
-  // --- Estrategia 4: Intersección de bordes ---
-  // Verificar si algún segmento del trazo cruza algún segmento del lazo.
+  // --- Strategy 4: Section of edges --- Check if some segment of the strap crosses some segment of
+  // the loop.
   if (_strokeIntersectsLasso(stroke, lassoPolygon)) return true;
 
   return false;
 }
 
-/// Verifica si un rectángulo está completamente dentro de un polígono.
+/// Check if a rectangle's completely inside a polygon.
 bool _isRectInsidePolygon(Rect rect, List<Offset> polygon) {
-  // Verificar las 4 esquinas + centro + puntos medios de los lados.
+  // Check the 4 corners and centre and midpoints of the sides.
   final testPoints = [
     rect.topLeft,
     rect.topRight,
@@ -74,12 +73,12 @@ bool _isRectInsidePolygon(Rect rect, List<Offset> polygon) {
   return true;
 }
 
-/// Verifica si algún segmento del trazo cruza algún segmento del lazo.
+/// Check if some segment of the strap crosses some segment of the loop.
 bool _strokeIntersectsLasso(
   Stroke stroke,
   List<Offset> lassoPolygon,
 ) {
-  // Muestrear el trazo para no hacer O(n*m) con todos los puntos.
+  // Sample the strap so as to avoid making O (N * m) with all points.
   final step = max(1, stroke.points.length ~/ 20);
   final strokeSegments = <(Offset, Offset)>[];
   for (var i = 0; i < stroke.points.length - 1; i += step) {
@@ -90,7 +89,7 @@ bool _strokeIntersectsLasso(
     ));
   }
 
-  // Verificar intersección entre cada segmento del trazo y cada segmento del lazo.
+  // Check interSection between each segment of the strap and each segment of the loop.
   for (final (a, b) in strokeSegments) {
     for (var i = 0; i < lassoPolygon.length; i++) {
       final j = (i + 1) % lassoPolygon.length;
@@ -105,7 +104,7 @@ bool _strokeIntersectsLasso(
   return false;
 }
 
-/// Verifica si dos segmentos de línea se cruzan (intersección proper).
+/// Check if two line segments cross (proper intersection).
 bool segmentsIntersect(Offset a1, Offset a2, Offset b1, Offset b2) {
   final d1 = _direction(b1, b2, a1);
   final d2 = _direction(b1, b2, a2);
@@ -126,12 +125,12 @@ bool segmentsIntersect(Offset a1, Offset a2, Offset b1, Offset b2) {
   return false;
 }
 
-/// Producto cruz para determinar orientación.
+/// Cross product to determine direction.
 double _direction(Offset a, Offset b, Offset c) {
   return (c.dx - a.dx) * (b.dy - a.dy) - (c.dy - a.dy) * (b.dx - a.dx);
 }
 
-/// Verifica si el punto [p] está en el segmento [a]-[b].
+/// Check if the point [p] He's in the segment. [a]-[b].
 bool _onSegment(Offset a, Offset b, Offset p) {
   return p.dx >= min(a.dx, b.dx) &&
       p.dx <= max(a.dx, b.dx) &&

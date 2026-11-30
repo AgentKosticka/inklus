@@ -15,7 +15,7 @@ import cairo
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'packs')
 
-# Estilo común de los stickers: contorno oscuro grueso, rellenos planos.
+# Common style of stickers: thick dark contour, flat filled.
 S = 512           # lado del sticker en px
 LW = 18           # grosor del contorno
 INK = (0.12, 0.16, 0.22)
@@ -138,7 +138,7 @@ def cloud(ctx, cx, cy, s, fill=WHITE):
     for x, y, r in ((-70, 10, 62), (0, -30, 85), (80, 5, 68)):
         circle(ctx, cx + x * s, cy + y * s, r * s)
     rrect(ctx, cx - 132 * s, cy + 0 * s, 280 * s, 72 * s, 36 * s)
-    # contorno de la unión: rellenar con contorno y luego relleno encima
+    # contour of the union: complete with contour and then filled with top
     ctx.set_source_rgb(*INK)
     ctx.set_line_width(LW * 2)
     ctx.stroke_preserve()
@@ -425,7 +425,7 @@ def st_bookmark(ctx):
     fs(ctx, C['yellow'], 10)
 
 
-# ---------------------------------------------------------------- clima y ánimo
+# -------------------------------------------------------------------- climate and mood
 
 def st_sun(ctx):
     for i in range(8):
@@ -492,7 +492,7 @@ def st_moon(ctx):
     fs(ctx, C['yellow'])
     ctx.restore()
     ctx.set_fill_rule(cairo.FILL_RULE_WINDING)
-    # contorno del borde interior
+    # contour of the inner border
     ctx.save()
     circle(ctx, *clip_a)
     ctx.clip()
@@ -738,27 +738,27 @@ def p_integral(ctx):
 
 
 STICKER_PACKS = {
-    'stickers-estudio': ('Estudio', 'Libro, lápiz, bombilla, birrete, mochila, calculadora y más para tus apuntes.',
+    'stickers-estudio': ('Study stickers', 'Books, pencils, light bulbs, graduation caps, backpacks, and calculators.',
                          ['estudio', 'escuela'], {
         'libro': st_book, 'lapiz': st_pencil, 'bombilla': st_bulb, 'birrete': st_cap,
         'mochila': st_backpack, 'calculadora': st_calculator, 'portapapeles': st_clipboard,
         'gafas': st_glasses, 'despertador': st_alarm, 'cuaderno': st_notebook,
     }),
-    'stickers-agenda': ('Agenda', 'Marcas, flechas, estrellas y avisos para organizar tu planner.',
+    'stickers-agenda': ('Planner stickers', 'Check marks, arrows, stars, and reminders for your planner.',
                         ['organización', 'agenda'], {
         'hecho': st_check, 'pendiente': st_cross, 'estrella': st_star, 'corazon': st_heart,
         'flecha': st_arrow, 'flecha-curva': st_arrow_curve, 'aviso': st_exclaim,
         'chincheta': st_pin, 'bandera': st_flag, 'calendario': st_calendar,
         'reloj': st_clock, 'marcador': st_bookmark,
     }),
-    'stickers-clima-animo': ('Clima y ánimo', 'Tiempo del día y caritas para tu diario o registro de ánimo.',
+    'stickers-clima-animo': ('Weather and mood', 'Weather icons and faces for journals and mood trackers.',
                              ['diario', 'emociones'], {
         'sol': st_sun, 'nube': st_cloud, 'sol-y-nubes': st_partly, 'lluvia': st_rain,
         'nieve': st_snow, 'tormenta': st_storm, 'luna': st_moon, 'arcoiris': st_rainbow,
         'feliz': st_happy, 'triste': st_sad, 'neutral': st_neutral, 'sorpresa': st_surprised,
         'sueno': st_sleepy, 'enamorado': st_love,
     }),
-    'stickers-ciencia': ('Ciencia y mates', 'Átomo, matraz, ADN, imán, tubo de ensayo y símbolos matemáticos para tus apuntes.',
+    'stickers-ciencia': ('Science and math', 'Atoms, flasks, DNA, magnets, test tubes, and math symbols for notes.',
                          ['ciencia', 'matemáticas', 'estudio'], {
         'atomo': st_atom, 'matraz': st_flask, 'adn': st_dna, 'iman': st_magnet,
         'tubo-ensayo': st_tube,
@@ -808,7 +808,7 @@ def title(ctx, s, y=170):
 
 def tpl_weekly():
     surf, ctx = page()
-    title(ctx, 'Semana')
+    title(ctx, 'Week')
     text(ctx, 'del ______ al ______', TW - 120, 170, 40, HEAD, False, 'right')
     m, top, gap = 120, 260, 30
     w = (TW - 2 * m - gap) / 2
@@ -854,7 +854,7 @@ def tpl_daily():
     vl(ctx, m + 120, y0, y0 + rows * rh)
     # columna derecha
     x, w = split + 20, TW - m - split - 20
-    sections = [('Prioridades', 3, 'num'), ('Tareas', 9, 'check'), ('Notas', 0, '')]
+    sections = [('Prioridades', 3, 'num'), ('Tasks', 9, 'check'), ('Notas', 0, '')]
     y = top
     heights = [460, 900, TH - 140 - top - 460 - 900 - 60]
     for (name, n, kind), h in zip(sections, heights):
@@ -896,7 +896,7 @@ def tpl_habits():
 
 def tpl_meeting():
     surf, ctx = page()
-    title(ctx, 'Reunión')
+    title(ctx, 'Meeting')
     m = 120
     fields = ['Fecha', 'Asistentes', 'Tema']
     y = 300
@@ -1010,14 +1010,14 @@ def tpl_polar():
 
 
 TEMPLATE_PACKS = {
-    'agenda-imprimible': ('Agenda imprimible', 'Semana, día con horario, hábitos de 31 días y acta de reunión.',
+    'agenda-imprimible': ('Printable planner', 'Weekly and hourly schedules, a 31-day habit tracker, and meeting notes.',
                           ['organización', 'agenda'], [
-        ('Semana', 'semana', tpl_weekly), ('Día con horario', 'dia', tpl_daily),
-        ('Hábitos (31 días)', 'habitos', tpl_habits), ('Reunión', 'reunion', tpl_meeting),
+        ('Week', 'semana', tpl_weekly), ('Hourly schedule', 'dia', tpl_daily),
+        ('Habits (31 days)', 'habitos', tpl_habits), ('Meeting', 'reunion', tpl_meeting),
     ]),
-    'papel-ingenieria': ('Papel de ingeniería', 'Cuadrícula de ingeniería, puntos isométricos, hexágonos y papel polar.',
+    'papel-ingenieria': ('Engineering paper', 'Engineering grids, isometric dots, hexagons, and polar graph paper.',
                          ['ingeniería', 'ciencia'], [
-        ('Ingeniería', 'ingenieria', tpl_engineering), ('Isométrico', 'isometrico', tpl_isometric),
+        ('Engineering', 'ingenieria', tpl_engineering), ('Isometric', 'isometrico', tpl_isometric),
         ('Hexagonal', 'hexagonal', tpl_hex), ('Polar', 'polar', tpl_polar),
     ]),
 }

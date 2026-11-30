@@ -13,12 +13,11 @@ import '../theme/tokens.dart';
 import '../widgets/dialogs.dart';
 import '../../l10n/l10n.dart';
 
-/// Panel lateral con las páginas de la nota (vertical, como GoodNotes).
+/// Side Panel with note pages (vertical, as GoodNotes).
 ///
-/// - Tocar una miniatura abre la página; arrastrar la reordena.
-/// - Menú por página: duplicar / eliminar (eliminar se puede deshacer).
-/// - La miniatura de la página actual se regenera con un pequeño retraso
-///   tras editar (no en cada trazo).
+/// - Touch a miniature and open the page and drag the reorder. - Menus per page: double / remove
+/// (remove can be lost). - The miniature of the current page will be regained with a small delay
+///   after editing (and not at every stage).
 class PagesPanel extends StatefulWidget {
   const PagesPanel({
     super.key,
@@ -36,15 +35,15 @@ class PagesPanel extends StatefulWidget {
 }
 
 class _PagesPanelState extends State<PagesPanel> {
-  /// Miniatura por página, con la versión de contenido con la que se hizo.
+  /// Miniature per page with the content version with which it was made.
   final Map<String, ({int version, Future<Uint8List> png})> _thumbs = {};
   Timer? _refresh;
   int _seenVersion = -1;
 
-  /// Mostrar solo las páginas marcadas.
+  /// Show only the marked pages.
   bool _onlyBookmarked = false;
 
-  /// Vista de índice: lista compacta de páginas con título o marcador.
+  /// Index view: Compact list of pages with title or marker.
   bool _index = false;
 
   CanvasController get _c => widget.canvas;
@@ -64,7 +63,7 @@ class _PagesPanelState extends State<PagesPanel> {
 
   void _onCanvasChanged() {
     if (_c.contentVersion == _seenVersion) {
-      // Cambio de página/selección: solo repintar la lista.
+      // Page change / selection: just repaint the list.
       if (mounted) setState(() {});
       return;
     }
@@ -72,7 +71,7 @@ class _PagesPanelState extends State<PagesPanel> {
     _refresh?.cancel();
     _refresh = Timer(const Duration(milliseconds: 900), () {
       if (!mounted) return;
-      // Solo la página actual cambia al escribir.
+      // Only the current page changes while writing.
       _thumbs.remove(_c.page.id);
       setState(() {});
     });
@@ -216,7 +215,7 @@ class _PagesPanelState extends State<PagesPanel> {
               padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
               buildDefaultDragHandles: false,
               itemCount: pages.length,
-              // onReorderItem ya ajusta el índice destino tras quitar el origen.
+              // onReorderItem and titrates the target index after removal of the source.
               onReorderItem: _c.reorderPage,
               itemBuilder: (context, i) {
                 final page = pages[i];

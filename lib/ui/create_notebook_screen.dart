@@ -15,7 +15,7 @@ import 'widgets/notebook_covers.dart';
 import '../l10n/l10n.dart';
 import 'theme/tokens.dart';
 
-/// Resultado de la pantalla de creación de cuaderno.
+/// The result of the notebook creation screen.
 class CreateNotebookResult {
   final String name;
   final PageTemplate template;
@@ -23,7 +23,7 @@ class CreateNotebookResult {
   final int? coverColorValue;
   final String? coverImagePath;
 
-  /// Páginas de fondo (PDF o imágenes) para crear el cuaderno ya con ellas.
+  /// Background pages (PDF or images) to create the notebook with them as well.
   final List<({String path, int width, int height})> backgrounds;
 
   const CreateNotebookResult({
@@ -36,11 +36,10 @@ class CreateNotebookResult {
   });
 }
 
-/// Pantalla completa para crear un cuaderno nuevo.
+/// Full screen to create a new notebook.
 ///
-/// Wizard de 2 pasos:
-/// - **Paso 1**: Nombre + portada (estilo + color con preview en vivo)
-/// - **Paso 2**: Plantilla (4 favoritas visibles + "Ver más" para expandir)
+/// Two step Wizard: - ** step 1 **: Name + cover (style + color with live preview) - ** step 2 *
+/// *: Plantile (4 best words visible and "See more" to expand)
 class CreateNotebookScreen extends StatefulWidget {
   final int notebookCount;
 
@@ -63,11 +62,10 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
   String? _backgroundsName;
   final double _spacing = 52;
 
-  // Colores de portada disponibles
-  // (la misma paleta que el resto de la app, sin "Sin color")
+  // Fold colors available (same pallet as the rest of the app, with no "No color")
   static final _coverColors = kCoverColors.skip(1).toList();
 
-  /// Plantillas favoritas (las más usadas, se muestran primero).
+  /// Favorite (most widely used) templates are first shown.
   static const _favoriteTemplates = <(TemplateType, IconData, String)>[
     (TemplateType.blank, Icons.crop_free, ''),
     (TemplateType.ruled, Icons.subject, ''),
@@ -75,7 +73,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
     (TemplateType.sheet, Icons.description, ''),
   ];
 
-  /// Todas las plantillas disponibles.
+  /// All available templates.
   static const _allTemplates = <(TemplateType, IconData, String)>[
     (TemplateType.blank, Icons.crop_free, ''),
     (TemplateType.ruled, Icons.subject, ''),
@@ -141,7 +139,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
   List<(TemplateType, IconData, String)> get _visibleTemplates =>
       _showAllTemplates ? _allTemplates : _favoriteTemplates;
 
-  /// Elige una imagen del dispositivo como portada.
+  /// Choose an image from the device as a cover.
   Future<void> _pickCoverImage() async {
     final files = await FilePicker.pickFiles(type: FileType.image);
     if (files.isNotEmpty && files.first.path != null && mounted) {
@@ -207,7 +205,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
     });
   }
 
-  /// Cuaderno a partir de un PDF: una página por hoja del PDF.
+  /// Fan from a PDF: a page by sheet from the PDF.
   Future<void> _pickPdf() async {
     if (!PdfImportService.isSupported) {
       showSnack(context, context.l10n.pdfUnsupported);
@@ -235,7 +233,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
     _setBackgrounds(pages, file!.name);
   }
 
-  /// Cuaderno a partir de imágenes: una página por imagen.
+  /// A notebook from images: one page per image.
   Future<void> _pickImages() async {
     final files = await FilePicker.pickFiles(
       type: FileType.image,
@@ -272,7 +270,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
         ),
-        // Indicador de progreso
+        // Indicator of achievement
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: _StepIndicator(currentStep: _currentStep),
@@ -354,7 +352,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
           ),
           const SizedBox(height: Spacing.sm),
 
-          // Preview de la portada
+          // Cover preview
           Center(
             child: Container(
               width: 180,
@@ -391,7 +389,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
           ),
           const SizedBox(height: Spacing.md),
 
-          // Diseños de portada (con su nombre) + "Tu imagen" bien visible.
+          // Fold designs (with his name) + "Your image" well visible.
           Text(
             context.l10n.createDesign,
             style: context.text.labelMedium?.copyWith(
@@ -446,7 +444,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
           ),
           const SizedBox(height: Spacing.sm),
 
-          // Selector de color de portada
+          // Cover Color Selector
           SizedBox(
             height: Sizes.minTouch,
             child: ListView.separated(
@@ -463,7 +461,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => setState(() => _coverColorValue = colorValue),
-                    // Área táctil de 48 dp alrededor de la muestra de 36.
+                    // Touch area of 48 dp about sample of 36.
                     child: Tooltip(
                       message: coverColorName(context.l10n, colorValue),
                       child: Padding(
@@ -510,7 +508,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
           ),
           const SizedBox(height: 40),
 
-          // Botón siguiente
+          // Next button
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -556,7 +554,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Resumen del paso 1
+          // Summary of step 1
           Container(
             padding: const EdgeInsets.all(Spacing.md),
             decoration: BoxDecoration(
@@ -622,7 +620,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
           ),
           const SizedBox(height: Spacing.xl),
 
-          // ---- Empezar desde un archivo (PDF / imágenes) ----
+          // --To start from a file (PDF / images) ----
           if (_backgrounds.isNotEmpty)
             Card(
               margin: EdgeInsets.zero,
@@ -650,7 +648,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
             ),
             const SizedBox(height: Spacing.md),
 
-            // Grid de plantillas
+            // Grid templates
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -660,7 +658,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
               ],
             ),
 
-            // Botón ver más / ver menos
+            // Button see more / see less
             if (!_showAllTemplates)
               Padding(
                 padding: const EdgeInsets.only(top: Spacing.md),
@@ -680,7 +678,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
                 ),
               ),
 
-            // Toggle infinito/finito para tipos que lo soportan
+            // Infinite / finite tog for dudes that support them
             if (_showInfiniteToggle) ...[
               const SizedBox(height: Spacing.lg),
               SwitchListTile(
@@ -741,7 +739,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
 
           const SizedBox(height: Spacing.xxl),
 
-          // Botón crear
+          // Button create
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -809,7 +807,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
   }
 }
 
-/// Indicador de progreso del wizard (pasos 1 y 2).
+/// Wizard's indicator of progress (steps 1 and 2).
 class _StepIndicator extends StatelessWidget {
   final int currentStep;
   const _StepIndicator({required this.currentStep});
@@ -833,9 +831,8 @@ class _StepIndicator extends StatelessWidget {
   }
 }
 
-/// Miniatura de un diseño de portada con su nombre. Con [dashed] (la de
-/// "Tu imagen" sin imagen aún) el borde es discontinuo para que se lea como
-/// un botón de añadir.
+/// Miniature of a cover design with his name. [dashed] (That of "Your Image" without an image) The
+/// border is disabled so that it's read as an add-on button.
 class _CoverTile extends StatelessWidget {
   const _CoverTile({
     required this.label,

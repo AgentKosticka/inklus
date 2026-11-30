@@ -1,7 +1,7 @@
 {
   "id": "hojas-estructuradas",
-  "name": "Hojas con estructura",
-  "description": "Cornell, semana, mes, lista de tareas, storyboard y papel milimetrado.",
+  "name": "Structured pages",
+  "description": "Cornell notes, weekly and monthly planners, task lists, storyboards, and graph paper.",
   "type": "template",
   "author": "Inklus",
   "license": "CC0-1.0",
@@ -18,19 +18,19 @@
       }
     },
     {
-      "name": "Semana",
+      "name": "Week",
       "params": {
         "type": "weekly"
       }
     },
     {
-      "name": "Mes",
+      "name": "Month",
       "params": {
         "type": "monthly"
       }
     },
     {
-      "name": "Tareas",
+      "name": "Tasks",
       "params": {
         "type": "todo"
       }
@@ -42,7 +42,7 @@
       }
     },
     {
-      "name": "Milimetrado",
+      "name": "Graph paper",
       "params": {
         "type": "millimeter"
       }

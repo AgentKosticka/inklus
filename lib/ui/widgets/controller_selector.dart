@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:flutter/widgets.dart';
 
-/// Reconstruye [builder] solo cuando cambia el valor que devuelve
-/// [selector] (comparado con `==`), no en cada notificación de [listenable].
+/// Restrue [builder] only when you change the value that returns [selector] (compared with `==`),
+/// and with each notification of [listenable].
 ///
-/// El [CanvasController] notifica en cada punto del trazo; los widgets que
-/// solo muestran, p. ej., el título o el zoom no deben reconstruirse tanto.
-/// Usar records para seleccionar varios valores: `(c.canUndo, c.canRedo)`.
+/// The [CanvasController] notify at each point of the figure and widgets that only show, for
+/// example, the title or zoom should be so bad. Using records to select several values:
+/// `(c.canUndo, c.canRedo)`.
 class ControllerSelector<L extends Listenable, T> extends StatefulWidget {
   const ControllerSelector({
     super.key,

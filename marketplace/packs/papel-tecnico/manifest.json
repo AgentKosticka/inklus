@@ -1,7 +1,7 @@
 {
   "id": "papel-tecnico",
-  "name": "Papel técnico",
-  "description": "Cuadrícula fina tipo milimetrado y agenda por columnas, en tonos suaves.",
+  "name": "Technical paper",
+  "description": "Fine graph paper and a column planner in muted colors.",
   "type": "template",
   "author": "Inklus",
   "license": "CC0-1.0",
@@ -11,7 +11,7 @@
   ],
   "templates": [
     {
-      "name": "Milimetrado",
+      "name": "Graph paper",
       "params": {
         "type": "grid",
         "spacing": 12,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "name": "Agenda por columnas",
+      "name": "Column planner",
       "params": {
         "type": "planner",
         "spacing": 44

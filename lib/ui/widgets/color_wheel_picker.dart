@@ -4,34 +4,41 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-// ============================================================================
-// Selector de color tipo rueda (Hue Ring + Saturation/Brightness Square)
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = =
 //
-// Widget visual que permite elegir un color tocando directamente:
-// - Anillo exterior: Matiz (Hue) — arrastrar alrededor del círculo
-// - Cuadrado interior: Saturación (eje X) × Brillo (eje Y)
+// Visual widget that allows you to choose a color by playing directly: - Row: Matiz (Hue))) drag
+// around the circle - Inner square: Saturation (X axis) × Glow (Y axis)
 //
-// Más intuitivo que sliders para la mayoría de usuarios.
-// ============================================================================
+// More intuitive than sleading to most users. = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = =
 
-/// Widget selector de color con rueda de matiz y cuadrado saturación/brillo.
+/// Color widget selector with nuance wheel and saturation / shine square.
 ///
-/// Devuelve el color seleccionado en tiempo real via [onColorChanged].
-/// Se puede usar como widget embebido o dentro de un diálogo.
+/// Returns select color in real time via [onColorChanged]. Can be used as embedded widget or within
+/// a dialog.
 class ColorWheelPicker extends StatefulWidget {
   /// Color inicial seleccionado.
   final HSVColor initialColor;
 
-  /// Callback invocado en cada cambio de color (durante el arrastre).
+  /// Callback referred to in each color change (during trawling).
   final ValueChanged<Color> onColorChanged;
 
-  /// Callback invocado al soltar (fin del gesto).
+  /// Callback called after his release (end of gesture).
   final ValueChanged<Color>? onColorChangeEnd;
 
-  /// Tamaño del widget (ancho y alto iguales).
+  /// Widget size (width and height).
   final double size;
 
-  /// Radio del anillo de matiz como fracción del tamaño (0.0–0.5).
+  /// Mace ring radius as a fraction of the size (0.0 been 0.5).
   final double ringWidthRatio;
 
   const ColorWheelPicker({
@@ -70,7 +77,7 @@ class _ColorWheelPickerState extends State<ColorWheelPicker> {
   double get _ringWidth => widget.size * widget.ringWidthRatio;
   double get _outerRadius => widget.size / 2;
   double get _innerRadius => _outerRadius - _ringWidth;
-  double get _sbSize => _innerRadius * 1.3; // un poco más grande que el radio interno
+  double get _sbSize => _innerRadius * 1.3; // Slightly larger than the inner radius.
   double get _sbRadius => _sbSize / 2;
 
   Offset get _center => Offset(widget.size / 2, widget.size / 2);
@@ -80,7 +87,7 @@ class _ColorWheelPickerState extends State<ColorWheelPicker> {
     final angle = atan2(d.dy, d.dx);
     final dist = d.distance;
 
-    // ¿Está dentro del anillo?
+    // Is she inside the ring?
     if (dist >= _innerRadius - 4 && dist <= _outerRadius + 4) {
       _draggingRing = true;
       final hue = ((angle * 180 / pi) % 360 + 360) % 360;
@@ -90,7 +97,7 @@ class _ColorWheelPickerState extends State<ColorWheelPicker> {
   }
 
   void _updateFromSB(Offset local) {
-    // Posición relativa al centro del cuadrado SB
+    // Position relative to the centre of the square SB
     final sbCenter = _center;
     final dx = (local.dx - sbCenter.dx + _sbRadius) / _sbSize;
     final dy = (local.dy - sbCenter.dy + _sbRadius) / _sbSize;
@@ -153,9 +160,9 @@ class _ColorWheelPickerState extends State<ColorWheelPicker> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Painter: dibuja el anillo de hue + el cuadrado saturación/brillo
-// ---------------------------------------------------------------------------
+// ----------------------------------------------------------------------------------- Painter: draw
+// the hue ring and the saturation / gloss square
+// -------------------------------------------------------------------------------------------------------------------
 
 class _ColorWheelPainter extends CustomPainter {
   final double hue;
@@ -166,7 +173,7 @@ class _ColorWheelPainter extends CustomPainter {
   final double innerRadius;
   final double sbSize;
 
-  /// Bitmap cacheado del cuadrado SB. Se regenera solo cuando cambia el hue.
+  /// Bitmap caked from SB square. It regains only after changing the hue.
   static ui.Image? _cachedSBImage;
   static double _cachedHue = -1;
 
@@ -184,20 +191,21 @@ class _ColorWheelPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
 
-    // ---- 1. Anillo de matiz (Hue Ring) ----
+    // 1. Finger ring (Hue Ring)
     _drawHueRing(canvas, center);
 
-    // ---- 2. Cuadrado de saturación/brillo ----
+    // ................................................................................................................................................................................................................................................................@@
     _drawSBRect(canvas, center);
 
-    // ---- 3. Marcador del matiz en el anillo ----
+    // 3. Mace marker on the ring
     _drawHueIndicator(canvas, center);
 
-    // ---- 4. Marcador de saturación/brillo en el cuadrado ----
+    // .4. Score / shine marker at square
+    // ......................................................................................................................................................................................................................................................@@
     _drawSBIndicator(canvas, center);
   }
 
-  /// Dibuja el anillo de arcoíris (Hue 0–360°).
+  /// Draw the rainbow ring (Hue 0 ″ 360 °).
   void _drawHueRing(Canvas canvas, Offset center) {
     const steps = 360;
     final paint = Paint()..style = PaintingStyle.stroke..strokeWidth = ringWidth + 1;
@@ -218,11 +226,10 @@ class _ColorWheelPainter extends CustomPainter {
     }
   }
 
-  /// Dibuja el cuadrado de Saturación × Brillo dentro del anillo.
+  /// Draw the Saturation square × Glow into the ring.
   ///
-  /// Implementación: usa un [Image] de un bitmap pequeño (256×256) que
-  /// se genera una vez y se cachea para evitar reconstruir pixel a pixel
-  /// en cada frame.
+  /// Implementation: using a [Image] from a small (256 × 256) bitmap that's generated once and
+  /// cached to avoid rebuilding pixel to pixel at every frame.
   void _drawSBRect(Canvas canvas, Offset center) {
     final rect = Rect.fromCenter(
       center: center,
@@ -230,7 +237,7 @@ class _ColorWheelPainter extends CustomPainter {
       height: sbSize,
     );
 
-    // Generar el bitmap del cuadrado SB
+    // Generate the bitmap of the SB square
     final image = _createSBImage();
     if (image != null) {
       canvas.drawImageRect(
@@ -241,7 +248,7 @@ class _ColorWheelPainter extends CustomPainter {
       );
     }
 
-    // Borde sutil
+    // Subtle border
     canvas.drawRect(
       rect,
       Paint()
@@ -251,10 +258,10 @@ class _ColorWheelPainter extends CustomPainter {
     );
   }
 
-  /// Crea (o reutiliza) un bitmap 256×256 del cuadrado Saturación × Brillo.
-  /// Se cachea estáticamente y solo se regenera cuando cambia el hue.
+  /// Create (or re-use) a 256 × 256 bitmap of the square Saturation × Glow. It cashes statically
+  /// and only regains after changing the hue.
   ui.Image? _createSBImage() {
-    // Reutilizar cache si el hue no cambió significativamente.
+    // Reuse cache if the hue did not change significantly.
     if (_cachedSBImage != null && (_cachedHue - hue).abs() < 0.5) {
       return _cachedSBImage;
     }
@@ -283,7 +290,7 @@ class _ColorWheelPainter extends CustomPainter {
     return _cachedSBImage;
   }
 
-  /// Dibuja el indicador circular del matiz en el anillo.
+  /// Draw the circular tightness indicator onto the ring.
   void _drawHueIndicator(Canvas canvas, Offset center) {
     final angle = hue * pi / 180 - pi / 2; // -90° para que 0° esté arriba
     final indicatorRadius = (outerRadius + innerRadius) / 2;
@@ -291,7 +298,7 @@ class _ColorWheelPainter extends CustomPainter {
 
     // Sombra
     canvas.drawCircle(pos, 10, Paint()..color = Colors.black26);
-    // Círculo blanco con borde del color seleccionado
+    // White circle with select color edge
     canvas.drawCircle(
       pos,
       8,
@@ -307,7 +314,7 @@ class _ColorWheelPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5,
     );
-    // Centro del color
+    // Color Center
     canvas.drawCircle(
       pos,
       5,
@@ -315,7 +322,7 @@ class _ColorWheelPainter extends CustomPainter {
     );
   }
 
-  /// Dibuja el indicador de saturación/brillo en el cuadrado SB.
+  /// Draw the saturation / glow indicator at SB square.
   void _drawSBIndicator(Canvas canvas, Offset center) {
     final sbLeft = center.dx - sbSize / 2;
     final sbTop = center.dy - sbSize / 2;
@@ -325,7 +332,7 @@ class _ColorWheelPainter extends CustomPainter {
 
     // Sombra
     canvas.drawCircle(pos, 10, Paint()..color = Colors.black26);
-    // Borde blanco
+    // White border
     canvas.drawCircle(
       pos,
       8,
@@ -334,7 +341,7 @@ class _ColorWheelPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
-    // Centro del color actual
+    // Center of today's color
     canvas.drawCircle(
       pos,
       6,

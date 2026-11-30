@@ -2,17 +2,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// «Modo ahorro» para tablets y móviles modestos: imágenes más pequeñas en
-/// memoria y caché reducida. Se recuerda entre sesiones; surte efecto al
-/// abrir la siguiente nota.
+/// Àsaving mode) for tablets and modest mobile: smaller images in memory and reduced cache. It's
+/// remembered between sessions and takes effect at opening the following note.
 abstract final class LowPowerMode {
   static const _pref = 'low_power_mode';
   static final ValueNotifier<bool> enabled = ValueNotifier(false);
 
-  /// Lado mayor (px) con que se decodifican las imágenes del lienzo.
+  /// The main side (px) with which the images of the canvas are decoded.
   static int get canvasImageMaxSide => enabled.value ? 1280 : 2560;
 
-  /// Presupuesto de la caché de imágenes decodificadas.
+  /// The budget for the cache of decoded images.
   static int get imageCacheBytes => (enabled.value ? 64 : 192) * 1024 * 1024;
 
   static Future<void> load() async {

@@ -3,20 +3,27 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
-// ============================================================================
-// Generador de archivos PowerPoint (.pptx)
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = PowerPoint (.pptx)
 //
-// Genera un archivo PPTX válido a partir de imágenes de diapositivas PNG.
-// El resultado se puede abrir en PowerPoint, Google Slides o Keynote.
+// Generates a valid PPTX file from PNG slide images. The result can be opened at PowerPoint, Google
+// Sliides or Keynote.
 //
-// Extraído de export_service.dart para separar la generación de XML de la
-// lógica de renderizado de páginas.
-// ============================================================================
+// Extract from export_service.dart to separate XML generation from the endurance logic of pages. =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+// = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 
-/// Genera un archivo .pptx a partir de imágenes de diapositivas.
+/// Generates an .pptx file from slide images.
 ///
-/// Cada imagen se inserta como una diapositiva. El archivo resultante
-/// es un ZIP con la estructura XML estándar de PowerPoint.
+/// Each image is inserted as a slide. The result file is a ZIP with the standard XML structure of
+/// PowerPoint.
 Uint8List buildPptx(List<Uint8List> slideImages, String title) {
   final archive = Archive();
 
@@ -59,7 +66,7 @@ Uint8List buildPptx(List<Uint8List> slideImages, String title) {
       slideXml.codeUnits,
     ));
 
-    // Slide rels (referencia a la imagen)
+    // Slide rels (reference to image)
     final slideRels = _slideRels(num);
     archive.addFile(ArchiveFile(
       'ppt/slides/_rels/slide$num.xml.rels',
@@ -67,7 +74,7 @@ Uint8List buildPptx(List<Uint8List> slideImages, String title) {
       slideRels.codeUnits,
     ));
 
-    // Imagen PNG
+    // PNG photo
     archive.addFile(ArchiveFile(
       'ppt/media/slide$num.png',
       slideImages[i].length,
@@ -75,7 +82,7 @@ Uint8List buildPptx(List<Uint8List> slideImages, String title) {
     ));
   }
 
-  // ppt/slideLayouts + slideMasters (necesarios para que PPTX sea válido)
+  // ppt /slideLayouts + slideMasters (necessary to have PPTX valid)
   final slideLayout = _slideLayout();
   archive.addFile(ArchiveFile(
     'ppt/slideLayouts/slideLayout1.xml',
@@ -89,7 +96,7 @@ Uint8List buildPptx(List<Uint8List> slideImages, String title) {
     slideMaster.codeUnits,
   ));
 
-  // Rels de slideLayout y slideMaster
+  // Reg slideLayout and slideMaster
   final layoutRels = _layoutRels();
   archive.addFile(ArchiveFile(
     'ppt/slideLayouts/_rels/slideLayout1.xml.rels',

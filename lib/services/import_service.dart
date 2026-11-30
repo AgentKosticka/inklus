@@ -15,26 +15,26 @@ import 'storage_service.dart';
 import 'app_errors.dart';
 import '../l10n/l10n.dart';
 
-/// Qué contiene un archivo que el usuario quiere importar.
+/// What contains a file that the user wants to import.
 enum ImportKind {
-  /// `.inklus` v2: un cuaderno completo (format.json + notebook.json).
+  /// `.inklus` v2: a complete notebook (format.json + notebook.json).
   notebook,
 
-  /// `.inklus` v1 (document.json): se convierte en un cuaderno con una nota.
+  /// `.inklus` v1 (document.json): becomes a notebook with a note.
   legacyDocument,
 
-  /// Respaldo completo de la biblioteca (backup.json / index.json).
+  /// Full library backup (backup.json / index.json).
   fullBackup,
 }
 
-/// Resultado de una importación, listo para mostrarse al usuario.
+/// The result of an importation, ready to be shown to the user.
 class ImportResult {
   const ImportResult(this.kind, {this.title = '', this.count = 0, this.notebookId});
 
   final ImportKind kind;
 
-  /// Título del cuaderno importado y su número de notas (o de cuadernos en un
-  /// respaldo completo): con ellos la UI arma el mensaje traducido.
+  /// Tittle of imported notebook and its number of notes (or notebooks in complete backup): with
+  /// them the IU arms the translated message.
   final String title;
   final int count;
 
@@ -44,22 +44,20 @@ class ImportResult {
         ImportKind.legacyDocument => l10n.importNotebookSimple(title),
       };
 
-  /// Cuaderno creado (null en un respaldo completo).
+  /// A notebook (null in a complete backup).
   final String? notebookId;
 }
 
-/// Punto único de importación: **detecta el tipo por el contenido**, no por
-/// la extensión. Así se aceptan `.inklus`, respaldos `.zip` y también los
-/// `.inklus` que Android/Drive renombraron a `.zip` o `.inklus.zip` (el
-/// contenedor es un ZIP y algunos gestores añaden la extensión).
+/// Unique point of importation: ** detects the type by the content **, and not by extension.
+/// That's how they are accepted `.inklus`, backups `.zip` and `.inklus` that Android / Drive
+/// renamed `.zip` or `.inklus.zip` (The container is an ZIP and some managers add the extension).
 abstract final class ImportService {
-  /// Abre el selector de archivos. En Android/iOS no se filtra por
-  /// extensión: `.inklus` no tiene tipo MIME registrado y el filtro
-  /// ocultaba los archivos (o solo dejaba ver `.zip`).
+  /// Open file selector. Android /iOS does not leg by extension: `.inklus` have no MIME type
+  /// registered and the filter would hide the files (or just let them see `.zip`).
   static Future<Uint8List?> pickFile() async =>
       (await pickPlatformFile())?.xFile.readAsBytes();
 
-  /// Como [pickFile], pero conserva el nombre del archivo elegido.
+  /// How [pickFile]but keeps the name of the chosen file.
   static Future<PlatformFile?> pickPlatformFile() async {
     final mobile = defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
@@ -72,7 +70,7 @@ abstract final class ImportService {
     return files.isEmpty ? null : files.first;
   }
 
-  /// Detecta el tipo de archivo. Lanza [FormatException] si no es de Inklus.
+  /// Detects file type. [FormatException] If it's not Inklus's.
   static Future<ImportKind> detect(Uint8List bytes) async {
     final names = await Isolate.run(() {
       try {
@@ -84,20 +82,20 @@ abstract final class ImportService {
     return kindFor(names);
   }
 
-  /// Regla de detección a partir de los nombres de las entradas del ZIP.
+  /// Regulation of detection from name of ZIP entries.
   @visibleForTesting
   static ImportKind kindFor(Set<String> names) {
     if (names.contains('backup.json') || names.contains('index.json')) {
       return ImportKind.fullBackup;
     }
-    // Una nota suelta (copia de Drive, "copia .inklus") es v1 aunque lleve
-    // format.json: manda la entrada de contenido.
+    // A loose note (Drive copies, ".inklus copies") is v1 even if with format.json: commands the
+    // content entry.
     if (names.contains('notebook.json')) return ImportKind.notebook;
     if (names.contains('document.json')) return ImportKind.legacyDocument;
     throw const AppError(AppErrorCode.notInklus);
   }
 
-  /// Importa [bytes] en la biblioteca y describe lo que se hizo.
+  /// It matters [bytes] at the library and describes what was done.
   static Future<ImportResult> importBytes(
     Uint8List bytes, {
     StorageService? storage,
@@ -115,8 +113,8 @@ abstract final class ImportService {
         try {
           result = await InklusFormat.importAuto(bytes, extractTo: extractTo);
         } on Error {
-          // JSON con tipos/estructura inesperados (TypeError, RangeError…):
-          // el archivo está dañado o no es nuestro; error legible, no texto crudo.
+          // JSON with unexpected types / structure (TypeError, RangeError): The file is damaged or
+          // isn't our own; legible error, but not raw text.
           throw const AppError(AppErrorCode.notInklus);
         }
         if (result is Notebook) {
@@ -129,8 +127,8 @@ abstract final class ImportService {
           );
         }
         final doc = result as Document;
-        // Id nuevo: la nota original puede seguir en la biblioteca y dos
-        // cuadernos no deben compartir `notes/<id>.json`.
+        // New Id: The original note can be followed at the library and two notebooks should not
+        // share `notes/<id>.json`.
         final note = Note(
           id: newId('note'),
           title: doc.title,

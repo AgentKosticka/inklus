@@ -16,7 +16,7 @@ import 'package:inklus/models/stroke.dart';
 import 'package:inklus/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tests de regresión del controlador del lienzo (bugs de la auditoría).
+/// Retirement tests of the canvas controller (audit bugs).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -35,7 +35,7 @@ void main() {
     tmp.deleteSync(recursive: true);
   });
 
-  /// Dibuja un trazo recto horizontal de (x0,y) a (x1,y).
+  /// Draw a straight horizontal (x0, and) to (x1, and) figure.
   Stroke draw(double x0, double x1, double y, {ToolType tool = ToolType.pen}) {
     c.beginStroke(Offset(x0, y), 0.5, tool: tool);
     for (var x = x0 + 5; x <= x1; x += 5) {
@@ -54,27 +54,27 @@ void main() {
       c.endStroke();
     }
 
-    test('vuelve a la herramienta anterior tras borrar', () {
+    test('back to previous tool after deletion', () {
       c.setTool(ToolType.highlighter);
       c.setTool(ToolType.eraser);
       erase();
       expect(c.tool, ToolType.highlighter);
     });
 
-    test('se queda si el ajuste está apagado', () {
+    test('remains if the tuning\'s off', () {
       c.setEraserAutoRevert(false);
       c.setTool(ToolType.eraser);
       erase();
       expect(c.tool, ToolType.eraser);
     });
 
-    test('la goma física no cambia la herramienta', () {
+    test('The physical gum doesn\'t change the tool', () {
       erase();
       expect(c.tool, ToolType.pen);
     });
   });
 
-  test('deshacer con dos dedos está apagado por defecto', () {
+  test('Undo with two fingers is default turned off', () {
     expect(c.twoFingerUndo, isFalse);
   });
 
@@ -83,14 +83,14 @@ void main() {
       c.addLayer(); // capa 1 activa
     });
 
-    test('la detección de figuras conserva la capa', () {
+    test('figure detection keeps cape', () {
       c.setShapeDetection(true);
       final s = draw(0, 300, 50);
       expect(s.shapeType, isNotNull, reason: 'una recta debería detectarse');
       expect(s.layerIndex, 1);
     });
 
-    test('pegar conserva atributos y usa la capa activa', () {
+    test('pounding preserves attributes and uses the active cape', () {
       final s = draw(0, 100, 50);
       c.beginLasso(const Offset(-20, 20));
       for (final p in const [Offset(150, 20), Offset(150, 80), Offset(-20, 80)]) {
@@ -106,7 +106,7 @@ void main() {
       expect(pasted.colorValue, s.colorValue);
     });
 
-    test('transformar conserva capa y figura', () {
+    test('transform preserves cape and figure', () {
       c.setShapeDetection(true);
       draw(0, 300, 50);
       c.beginLasso(const Offset(-20, 0));
@@ -126,13 +126,13 @@ void main() {
   });
 
   group('Orden (z-order)', () {
-    test('el borrador conserva el orden y deshacer lo restaura', () {
+    test('The draft keeps the order and challenges them and challenges them', () {
       final a = draw(0, 100, 0);
-      final b = draw(0, 100, 100); // se partirá
+      final b = draw(0, 100, 100); // This stroke will split.
       final d = draw(0, 100, 200);
       final original = ids();
 
-      // Borra el centro del trazo b.
+      // Expand the centre of the b-step.
       c.beginStroke(const Offset(50, 100), 0.5, tool: ToolType.eraser);
       c.endStroke();
 
@@ -148,7 +148,7 @@ void main() {
       expect(c.page.strokes.first.id, a.id);
     });
 
-    test('el borrador no toca capas bloqueadas ni cambia su orden', () {
+    test('The draft does not touch blocked layers and does not change its order', () {
       final a = draw(0, 100, 0); // capa 0
       c.addLayer();
       draw(0, 100, 0); // capa 1
@@ -159,7 +159,7 @@ void main() {
           reason: 'el trazo bloqueado sigue siendo el primero');
     });
 
-    test('deshacer un movimiento devuelve el trazo a su posición', () {
+    test('Undo a move back the pull to its position', () {
       final a = draw(0, 100, 0);
       draw(0, 100, 100);
       final before = [a];
@@ -171,7 +171,7 @@ void main() {
       expect(c.page.strokes.first, same(a));
     });
 
-    test('deshacer eliminar selección reinserta en su sitio', () {
+    test('Undo remove selection re-inserts into your site', () {
       draw(0, 100, 0);
       final b = draw(0, 100, 100);
       draw(0, 100, 200);
@@ -185,8 +185,8 @@ void main() {
     });
   });
 
-  group('Ajustes de trazo', () {
-    test('thinning/smoothing personalizados se guardan en el trazo', () {
+  group('Retirement', () {
+    test('thinking / smooting custom are put into the face', () {
       c.setThinning(0.9);
       final s = draw(0, 100, 0);
       expect(s.thinning, 0.9);
@@ -195,28 +195,28 @@ void main() {
       expect(json.thinning, 0.9);
     });
 
-    test('el trazo confirmado es inmutable', () {
+    test('The confirmed figure\'s immutable.', () {
       final s = draw(0, 100, 0);
       expect(() => s.points.add(const StrokePoint(0, 0, 0.5)),
           throwsUnsupportedError);
     });
   });
 
-  group('Páginas', () {
-    test('clearPage también borra los textos', () {
+  group('Page', () {
+    test('clearPage and also removes text', () {
       c.addTextItem(const Offset(10, 10));
       c.clearPage();
       expect(c.page.textItems, isEmpty);
     });
 
-    test('cambiar de página reinicia la capa activa', () {
+    test('Retiring the activated layer', () {
       c.addLayer();
       expect(c.activeLayerIndex, 1);
       c.addPage();
       expect(c.activeLayerIndex, 0);
     });
 
-    test('duplicar página copia textos y clona capas', () {
+    test('double page copies text and clone layers', () {
       c.addTextItem(const Offset(10, 10));
       c.duplicatePage();
       final dup = c.page;
@@ -228,7 +228,7 @@ void main() {
   });
 
   group('applyOrderedSwap', () {
-    test('reemplaza en sitio por id', () {
+    test('Replace at place with an id', () {
       final list = ['a1', 'b1', 'c1'];
       applyOrderedSwap<String>(
         list,
@@ -239,7 +239,7 @@ void main() {
       expect(list, ['a1', 'b2', 'c1']);
     });
 
-    test('reinserta por índice', () {
+    test('Reinserts by index', () {
       final list = ['a', 'c'];
       applyOrderedSwap<String>(
         list,
@@ -252,12 +252,12 @@ void main() {
     });
   });
 
-  test('Page sin capas crea una por defecto', () {
+  test('Page without layers creates a default', () {
     expect(Page.blank().layers.length, 1);
   });
 
   group('PDF y plantillas', () {
-    test('insertPdfPages: una hoja fija por página, reutiliza la vacía', () {
+    test('insertPdfPages: a fixed sheet per page, reuses an empty', () {
       c.insertPdfPages([
         (path: '/tmp/p1.png', width: 1240, height: 1754),
         (path: '/tmp/p2.png', width: 1754, height: 1240),
@@ -270,7 +270,7 @@ void main() {
           reason: 'página apaisada conserva su proporción');
     });
 
-    test('los presets de tamaño afectan a la hoja', () {
+    test('The size presets affect the sheet', () {
       c.setTemplate(const PageTemplate(
           type: TemplateType.sheet, customWidth: 1275, customHeight: 1650));
       expect(c.sheetSize, const Size(1275, 1650));
@@ -278,7 +278,7 @@ void main() {
   });
 
   group('Acciones destructivas', () {
-    test('limpiar página se puede deshacer', () {
+    test('Clean page can be undone', () {
       draw(0, 100, 0);
       draw(0, 100, 50);
       final ids0 = ids();
@@ -288,7 +288,7 @@ void main() {
       expect(ids(), ids0);
     });
 
-    test('borrar página ofrece deshacer y la restaura en su sitio', () {
+    test('To delete page offers to undo and restore them to their place', () {
       c.addPage();
       draw(0, 100, 0);
       final second = c.page;
@@ -301,7 +301,7 @@ void main() {
       expect(c.pages[1], same(second));
     });
 
-    test('duplicar selección no pisa el portapapeles', () {
+    test('double selection does not step on clipboard', () {
       draw(0, 100, 0);
       c.selectStrokeAt(const Offset(50, 0));
       c.duplicateSelectedStrokes();
@@ -311,7 +311,7 @@ void main() {
   });
 
   group('Borrador: modos', () {
-    test('trazo completo borra el trazo entero', () {
+    test('complete pull removes whole pull', () {
       draw(0, 200, 0);
       c.setEraserMode(EraserMode.stroke);
       c.beginStroke(const Offset(100, 0), 0.5, tool: ToolType.eraser);
@@ -319,7 +319,7 @@ void main() {
       expect(c.page.strokes, isEmpty);
     });
 
-    test('solo resaltador no toca la tinta', () {
+    test('only highlight doesn\'t touch ink', () {
       draw(0, 200, 0); // tinta
       draw(0, 200, 0, tool: ToolType.highlighter);
       c.setEraserMode(EraserMode.highlighterOnly);
@@ -331,14 +331,14 @@ void main() {
     });
   });
 
-  group('Acciones de selección', () {
+  group('Selection actions', () {
     Stroke selectLine() {
       final s = draw(0, 100, 0);
       c.selectStrokeAt(const Offset(50, 0));
       return s;
     }
 
-    test('recolorear en sitio y deshacer', () {
+    test('Recolor and Undo', () {
       final s = selectLine();
       draw(0, 100, 100);
       c.recolorSelection(const Color(0xFFFF0000));
@@ -348,13 +348,13 @@ void main() {
       expect(c.page.strokes.first, same(s));
     });
 
-    test('grosor escala la selección', () {
+    test('thickness scale selection', () {
       final s = selectLine();
       c.scaleSelectionThickness(2);
       expect(c.page.strokes.single.size, s.size * 2);
     });
 
-    test('convertir a texto sustituye los trazos por una caja de texto', () {
+    test('text and text with text box', () {
       selectLine();
       c.convertSelectionToText('Hola');
       expect(c.page.strokes, isEmpty);
@@ -365,7 +365,7 @@ void main() {
     });
   });
 
-  group('Navegación de páginas', () {
+  group('Page navigation', () {
     test('siguiente/anterior y marcadores persistentes', () {
       c.addPage();
       c.addPage();
@@ -382,7 +382,7 @@ void main() {
     });
   });
 
-  group('Lazo con imágenes y textos', () {
+  group('Lace with images and text', () {
     void lassoAround(Rect r) {
       c.beginLasso(r.topLeft);
       for (final p in [r.topRight, r.bottomRight, r.bottomLeft]) {
@@ -400,13 +400,13 @@ void main() {
       lassoAround(const Rect.fromLTRB(-20, -20, 200, 160));
     });
 
-    test('el lazo selecciona trazos, imágenes y textos', () {
+    test('The strap select strokes, images and text', () {
       expect(c.selectionCount, 3);
       expect(c.selectedImages.single.id, 'img');
       expect(c.selectedTexts.single.id, 'txt');
     });
 
-    test('mover y deshacer devuelve imagen y texto a su sitio', () {
+    test('move and Undo returns image and text to your site', () {
       final strokes = List.of(c.selectedStrokes);
       c.moveSelectedStrokes(const Offset(100, 0), before: strokes);
       c.commitMoveStrokes(strokes);
@@ -417,7 +417,7 @@ void main() {
       expect(c.page.textItems.single.x, 50);
     });
 
-    test('eliminar la selección y deshacer lo restaura todo', () {
+    test('remove selection and Undo everything restore', () {
       c.deleteSelectedStrokes();
       expect(c.page.strokes, isEmpty);
       expect(c.page.images, isEmpty);
@@ -428,7 +428,7 @@ void main() {
       expect(c.page.textItems.single.id, 'txt');
     });
 
-    test('escalar ×2 agranda imagen y texto y deshacer lo revierte en un paso', () {
+    test('scale × 2 bigger image and text and undo that challenges in a step', () {
       final before = List.of(c.selectedStrokes);
       const pivot = Offset(50, 60); // centro de la imagen
       c.transformSelectedStrokes(scaleFactor: 2, rotationAngle: 0, pivotPoint: pivot);
@@ -447,19 +447,19 @@ void main() {
       expect(c.page.textItems.single.y, 120);
     });
 
-    test('rotar 90° gira la imagen y mueve el texto sin inclinarlo', () {
+    test('Rotate 90 ° turn the image and move text without tipping', () {
       final before = List.of(c.selectedStrokes);
       c.transformSelectedStrokes(
           scaleFactor: 1, rotationAngle: pi / 2, pivotPoint: const Offset(50, 60));
       c.commitTransformSelection(before);
       expect(c.page.images.single.rotation, closeTo(pi / 2, 1e-9));
       final txt = c.page.textItems.single;
-      // (50,120) gira 90° alrededor de (50,60) → (-10, 60).
+      // (50.120) turns 90 ° about (50.60) → (-10, 60).
       expect(txt.x, closeTo(-10, 1e-9));
       expect(txt.y, closeTo(60, 1e-9));
     });
 
-    test('copiar y pegar incluye imágenes y textos (ids nuevos, seleccionados)', () {
+    test('copies and paddles includes images and texts (new, selected ids)', () {
       c.copySelectedStrokes();
       c.pasteStrokes();
       expect(c.page.strokes.length, 2);
@@ -473,7 +473,7 @@ void main() {
       expect(c.page.textItems.single.id, 'txt');
     });
 
-    test('duplicar no pisa el portapapeles', () {
+    test('Double does not step on the clipboard', () {
       c.clearLassoSelection();
       expect(c.hasClipboard, isFalse);
       lassoAround(const Rect.fromLTRB(-20, -20, 200, 160));
@@ -483,21 +483,21 @@ void main() {
     });
   });
 
-  group('Pan acotado en hoja fija', () {
+  group('Fitted bread with a fixed leaf', () {
     const viewport = Size(800, 1000);
     const sheet = Size(600, 800);
 
-    test('una hoja más grande que la pantalla no deja ver más que el margen', () {
-      // Escala 2: la hoja ocupa 1200×1600 px.
+    test('A bigger sheet than the screen doesn\'t let them see more than the margin', () {
+      // Scale 2: The sheet occupies 1200 × 1600 px.
       final t = CanvasController.clampSheetTranslate(
           const Offset(5000, -5000), 2, sheet, viewport);
-      // Borde izquierdo a 48 px como mucho; borde inferior a 48 px del final.
+      // Left border at 48 px at best and end border less than 48 px.
       expect(t.dx - 600, 48);
       expect(t.dy + 800, 1000 - 48);
     });
 
-    test('una hoja más pequeña se mueve pero no sale de la pantalla', () {
-      // Escala 0.5: la hoja ocupa 300×400 px.
+    test('a smaller leaf moves but does not come out of the screen', () {
+      // Scale 0.5: The sheet occupies 300 × 400 px.
       final inside = CanvasController.clampSheetTranslate(
           const Offset(400, 500), 0.5, sheet, viewport);
       expect(inside, const Offset(400, 500));
@@ -507,7 +507,7 @@ void main() {
       expect(out.dy + 200, 1000 - 48);
     });
 
-    test('el controlador acota el pan solo en hojas finitas', () {
+    test('The controller clears the bread onto finite sheets only', () {
       c.viewportSize = viewport;
       c.setTemplate(const PageTemplate(type: TemplateType.sheet));
       c.fitView(viewport);
@@ -523,10 +523,10 @@ void main() {
     });
   });
 
-  group('Desplazamiento continuo entre hojas', () {
+  group('Continuous movement between sheets', () {
     const viewport = Size(800, 1000);
 
-    /// Dos hojas A4 apiladas; vista encuadrada en la primera.
+    /// Two A4 sheets stacked and saw framed at first.
     void twoSheets() {
       c.viewportSize = viewport;
       c.setTemplate(const PageTemplate(type: TemplateType.sheet));
@@ -535,26 +535,26 @@ void main() {
       c.fitView(viewport);
     }
 
-    /// Punto del mundo (de la página actual) que está en el centro.
+    /// The place of the world (from today's page) that's at the centre.
     Offset centerWorld() => c.viewportToWorld(
         Offset(viewport.width / 2, viewport.height / 2), viewport);
 
-    test('al bajar se pasa a la hoja siguiente sin saltos', () {
+    test('as you come down you get to the next sheet without leaping', () {
       twoSheets();
       final sheetH = c.sheetSize.height;
       final dy = sheetH + CanvasController.pageGap; // centro a centro
       final before = centerWorld();
-      // Desplaza la vista hasta el centro de la hoja 2.
+      // Reapes the view to the centre of sheet 2.
       c.panBy(Offset(0, -dy * c.scale));
       expect(c.pageIndex, 1);
-      // Lo que hay en el centro es el mismo punto: y - dy en la hoja nueva.
+      // What's at the centre is the same point: and - dy on the new sheet.
       expect(centerWorld().dy, closeTo(before.dy + dy - dy, 1e-6));
-      // Y se puede volver.
+      // And you can come back.
       c.panBy(Offset(0, dy * c.scale));
       expect(c.pageIndex, 0);
     });
 
-    test('la vista no pasa más allá de la última hoja', () {
+    test('The view doesn\'t pass beyond the last sheet', () {
       twoSheets();
       c.panBy(const Offset(0, -1e6));
       expect(c.pageIndex, 1);
@@ -562,10 +562,10 @@ void main() {
       expect(bottomOfLast.dy, greaterThanOrEqualTo(viewport.height - 48 - 1e-6));
     });
 
-    test('empezar a escribir en la hoja de abajo la hace la actual', () {
+    test('start writing on the sheet below makes it the current', () {
       twoSheets();
       final sheetH = c.sheetSize.height;
-      // Punto dentro de la hoja 2, en coordenadas de la hoja 1.
+      // The point inside sheet 2, at coordinates of sheet 1.
       c.beginStroke(Offset(0, sheetH + CanvasController.pageGap), 0.5,
           tool: ToolType.pen);
       c.addStrokePoint(Offset(40, sheetH + CanvasController.pageGap), 0.5);
@@ -576,7 +576,7 @@ void main() {
       expect(c.pages[0].strokes, isEmpty);
     });
 
-    test('cambiar de página conserva el deshacer de cada una', () {
+    test('changing page keeps the disposal of each', () {
       twoSheets();
       draw(-100, 100, 0);
       c.goToPage(1);
@@ -587,7 +587,7 @@ void main() {
       expect(c.page.strokes, isEmpty);
     });
 
-    test('desactivado: la hoja se comporta como antes (sin vecinas)', () {
+    test('disabled: the leaf behaves as before (with no neighbours)', () {
       twoSheets();
       c.setContinuousScroll(false);
       expect(c.stackedNeighbors, isEmpty);
@@ -596,7 +596,7 @@ void main() {
     });
   });
 
-  test('ajustes de trazo (thinning/smoothing/streamline) persisten (issue #10)', () async {
+  test('tipple (thinking / snivering / streamline) still remains (issue # 10)', () async {
     SharedPreferences.setMockInitialValues({});
     c.setTool(ToolType.pen);
     c.setThinning(0.3);
@@ -610,7 +610,7 @@ void main() {
     c2.dispose();
   });
 
-  test('resetStrokeSettings restaura los valores por defecto de la herramienta', () {
+  test('resetStrokeSettings resets default tool values', () {
     c.setTool(ToolType.pen);
     c.setThinning(0.9);
     c.setSmoothing(0.1);

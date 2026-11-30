@@ -58,7 +58,7 @@ static void my_application_activate(GApplication* application) {
   min_size.min_height = 360;
   gtk_window_set_geometry_hints(window, nullptr, &min_size, GDK_HINT_MIN_SIZE);
 
-  // Icono de la ventana: data/inklus.png junto al ejecutable.
+  // Window Icon: data / inklus.png next to the executable.
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
   if (exe != nullptr) {
     g_autofree gchar* dir = g_path_get_dirname(exe);

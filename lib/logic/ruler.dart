@@ -4,20 +4,18 @@ import 'dart:ui';
 
 import '../constants.dart';
 
-/// A qué parte de la regla se engancha un trazo.
+/// What part of the rule a figure gets attached to.
 enum RulerSnap { edgeTop, edgeBottom, arc, baseline }
 
-/// Unidades de mundo por centímetro: la hoja A4 mide 1191 unidades de ancho
-/// = 21 cm, así que la regla mide en centímetros "de la hoja" (lo que se lee
-/// en la regla coincide con la página, a cualquier zoom).
+/// World units per cm: A4 leaf measures 1191 units of width = 21 cm, so the rule measures in cm
+/// "from the leaf" (what's read in the rule matches the page, to any zoom).
 const double kWorldUnitsPerCm = 1191 / 21;
 
-/// Geometría pura de la regla/transportador (sin widgets, testeable).
+/// Pure rule geometry / transporter (without widgets, testable).
 ///
-/// La regla tiene **tamaño constante en pantalla** (como en Samsung Notes y
-/// GoodNotes): su largo/ancho en unidades de mundo dependen del zoom. Su
-/// posición ([center]) y [angle] viven en coordenadas de mundo para que se
-/// quede "pegada" a la hoja al desplazar la vista.
+/// The rule has ** constant size on screen ** (as in Samsung Notes and GoodNotes): its length /
+/// width in world units depend on the zoom.[center]) and [angle] they live at world coordinates so
+/// that they will be "glued" to the leaf as they move their views.
 class RulerGeometry {
   const RulerGeometry({
     required this.type,
@@ -26,12 +24,12 @@ class RulerGeometry {
     required this.scale,
   });
 
-  /// Tamaños en píxeles de pantalla.
+  /// Screenplay sizes.
   static const double lengthPx = 720;
   static const double widthPx = 76;
   static const double protractorRadiusPx = 230;
 
-  /// Distancia (px de pantalla) a la que un trazo se engancha a un borde.
+  /// A distance (px of screen) to which a strap is attached to an edge.
   static const double snapPx = 26;
 
   final RulerType type;
@@ -47,7 +45,7 @@ class RulerGeometry {
   double get radius => protractorRadiusPx / scale;
   double get _snap => snapPx / scale;
 
-  /// Coordenadas locales (a lo largo, a través) de un punto de mundo.
+  /// Local coordinates (throughout, through) from a place of the world.
   Offset toLocal(Offset p) {
     final d = p - center;
     return Offset(d.dx * dir.dx + d.dy * dir.dy, d.dx * normal.dx + d.dy * normal.dy);
@@ -55,7 +53,7 @@ class RulerGeometry {
 
   Offset fromLocal(Offset l) => center + dir * l.dx + normal * l.dy;
 
-  /// true si [p] (mundo) cae sobre el cuerpo de la regla.
+  /// True if [p] (world) lt's falling onto the body of the rule.
   bool hitTest(Offset p, {double slopPx = 10}) {
     final l = toLocal(p);
     final slop = slopPx / scale;
@@ -63,13 +61,13 @@ class RulerGeometry {
       case RulerType.straight:
         return l.dx.abs() <= halfLength + slop && l.dy.abs() <= halfWidth + slop;
       case RulerType.protractor:
-        // Semicírculo "encima" de la base (lado negativo de la normal).
+        // Semicircle "above" from the base (negative side of the normal).
         return l.distance <= radius + slop && l.dy <= slop;
     }
   }
 
-  /// Borde/arco al que debe engancharse un trazo que empieza en [p], o null
-  /// si empieza lejos (entonces se dibuja libremente).
+  /// The border / arch to which a step starts with [p]or null if you start far (then you draw
+  /// freely).
   RulerSnap? snapFor(Offset p) {
     final l = toLocal(p);
     switch (type) {
@@ -89,7 +87,7 @@ class RulerGeometry {
     }
   }
 
-  /// Proyecta [p] sobre el borde/arco [snap].
+  /// Projected [p] onto the edge / arch [snap].
   Offset project(RulerSnap snap, Offset p) {
     final l = toLocal(p);
     switch (snap) {
@@ -106,7 +104,7 @@ class RulerGeometry {
     }
   }
 
-  /// Ángulo en grados, normalizado a (-180, 180].
+  /// A degree angle, with a (-180, 180).
   static double degrees(double radians) {
     var d = radians * 180 / pi;
     d = d % 360;
@@ -114,8 +112,8 @@ class RulerGeometry {
     return d;
   }
 
-  /// Imán de ángulo: si está a menos de [toleranceDeg] de un múltiplo de
-  /// 45°, lo ajusta (horizontal, vertical, diagonales).
+  /// Angle magnet: if you are less than [toleranceDeg] 45 ° multiples, and lays them (horizontal,
+  /// vertical and diagonal).
   static double snapAngle(double radians, {double toleranceDeg = 2}) {
     const step = pi / 4;
     final nearest = (radians / step).round() * step;

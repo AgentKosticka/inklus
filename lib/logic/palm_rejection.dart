@@ -1,29 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:flutter/gestures.dart';
 
-/// Política de entrada del lienzo: decide qué punteros pueden dibujar.
+/// The entry policy of the canvas: decides what points can be drawn.
 ///
-/// Reglas (en orden):
-/// 1. Stylus / goma del stylus / mouse siempre dibujan.
-/// 2. Un toque se descarta si hay un lápiz **apoyado**, **flotando cerca**
-///    (hover, S-Pen/Apple Pencil lo reportan a ~1 cm) o levantado hace muy
-///    poco: la palma suele tocar justo antes/después del trazo.
-/// 3. Un toque con área de contacto grande es una palma (si el dispositivo
-///    reporta `radiusMajor`; muchos reportan 0 y entonces no se usa).
+/// 1. Stylus / Stylus / Mouse's gum always draw. 2. A touch is ruled out if there's a ** supported
+/// *, ** floating close **
+///    (lover, S-Pen / Apple Pencil report at ~ 1 cm) or up very recently: the palm usually plays
+///    just before / after the pounding.
+/// 3. A touch with a large contact area is a palm (if device
+///    report `radiusMajor`Many report 0 and are currently currently missing).
 ///
-/// Es una clase pura (sin widgets) para poder probarla con tests.
+/// It's a pure class (without widgets) so we can have a test.
 class PalmRejection {
   PalmRejection({DateTime Function()? clock}) : _now = clock ?? DateTime.now;
 
   final DateTime Function() _now;
 
-  /// Tras levantar el lápiz, los toques se ignoran durante este tiempo.
+  /// After lifting his pencil, his touches are ignored during this time.
   static const stylusGrace = Duration(milliseconds: 400);
 
-  /// Un hover mantiene "lápiz cerca" durante este tiempo desde el último evento.
+  /// A holer keeps "pencil close" during this time from the last event.
   static const hoverGrace = Duration(milliseconds: 350);
 
-  /// Radio (px lógicos) a partir del cual un contacto se considera palma.
+  /// Radio (px logical) from which a contact is considered palm.
   static const palmRadius = 28.0;
 
   final Set<int> _stylusPointers = {};
@@ -32,17 +31,17 @@ class PalmRejection {
   static bool isStylusKind(PointerDeviceKind kind) =>
       kind == PointerDeviceKind.stylus || kind == PointerDeviceKind.invertedStylus;
 
-  /// Hay un lápiz apoyado ahora mismo.
+  /// There's a pencil up right now.
   bool get stylusDown => _stylusPointers.isNotEmpty;
 
-  /// Hay un lápiz apoyado, flotando cerca o recién levantado.
+  /// A pencil's been put up, floating close or just up.
   bool get stylusNearby {
     if (stylusDown) return true;
     final last = _lastStylusActivity;
     return last != null && _now().difference(last) < stylusGrace;
   }
 
-  /// Lápiz apoyado o levantado hace menos de [stylusGrace] (sin contar hover).
+  /// Plastic supported or lifted less than [stylusGrace] (without a hover).
   bool get _stylusRecentlyDown {
     if (stylusDown) return true;
     final up = _lastStylusUp;
@@ -61,25 +60,24 @@ class PalmRejection {
     _lastStylusActivity = _lastStylusUp = _now();
   }
 
-  /// Hover del lápiz (sin tocar). Extiende la ventana de "lápiz cerca".
+  /// Hover from the pencil (without touching). Expand the "pencil window close."
   void stylusHoverEvent() {
-    // Se guarda como actividad "futura" para que la ventana dure hoverGrace.
+    // It's saved as a "future" activity for the window to last hoverGrace.
     _lastStylusActivity = _now().subtract(stylusGrace - hoverGrace);
   }
 
-  /// true si un toque de dedo debe ignorarse por completo.
+  /// true if a finger touch should be completely ignored.
   ///
-  /// [hoverBlocks] = false: el lápiz flotando no bloquea el dedo (solo lápiz
-  /// apoyado o recién levantado). Se usa cuando el dedo solo navega: algunos
-  /// lápices (p. ej. TCL T-Pen) reportan hover desde lejos y sin pausa, y
-  /// bloqueaban el desplazamiento y el zoom (#11).
+  /// [hoverBlocks] = false: The floating pencil does not block the finger (only supported or newly
+  /// lifted). It is used when the finger only scatters: some pencils (e.g. TCL T-Pen) report lover
+  /// from far and without pause and blocked displacement and zoom (# 11).
   bool rejectTouch({double radiusMajor = 0, bool hoverBlocks = true}) {
     if (hoverBlocks ? stylusNearby : _stylusRecentlyDown) return true;
     if (radiusMajor > palmRadius) return true;
     return false;
   }
 
-  /// Limpia el estado (p. ej. al perder el foco la ventana).
+  /// Clean the status (e.g. by losing the light light light).
   void reset() {
     _stylusPointers.clear();
     _lastStylusActivity = _lastStylusUp = null;
