@@ -746,5 +746,18 @@
   "updateCheckNow": "Procurar atualizações agora",
   "tabOpen": "Abrir em aba",
   "tabClose": "Fechar aba",
-  "tabLimit": "No máximo {n} abas: feche uma primeiro"
+  "tabLimit": "No máximo {n} abas: feche uma primeiro",
+  "createTplHex": "Hexágonos",
+  "pagePattern": "Padrão",
+  "pageExtent": "Tamanho da página",
+  "pageLayouts": "Folhas prontas",
+  "extentSheet": "Folha única",
+  "extentSheetHint": "Uma folha A4. Adicione mais páginas quando precisar.",
+  "extentTall": "Página comprida",
+  "extentTallHint": "Tão larga como um A4. Cresce para baixo ao escrever.",
+  "extentWide": "Página larga",
+  "extentWideHint": "Tão alta como um A4. Cresce para a direita ao escrever.",
+  "extentInfinite": "Infinita",
+  "extentInfiniteHint": "Sem margens em nenhuma direção.",
+  "extentFixedHint": "Esta folha tem o seu próprio layout, por isso é sempre uma folha única."
 }

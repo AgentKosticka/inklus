@@ -14,6 +14,7 @@ import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'dialogs.dart';
 import 'page_scaffold.dart';
+import 'page_style_picker.dart';
 
 /// Stamp select from the current page.
 ///
@@ -61,8 +62,6 @@ class _TemplateSheetState extends State<_TemplateSheet> {
   late Color _lineColor;
   late double _sheetWidth;
   late double _sheetHeight;
-  late bool _infiniteFill;
-  late bool _scroll;
 
   @override
   void initState() {
@@ -72,22 +71,20 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     _lineColor = t.lineColor;
     _sheetWidth = t.customWidth ?? PageTemplate.sheetWidth;
     _sheetHeight = t.customHeight ?? PageTemplate.sheetHeight;
-    // The current page mode is preserved by default: if it was infinite (e.g. blank), the chosen
-    // template will be so as well.
-    _infiniteFill = !t.isFinite && !t.scroll;
-    _scroll = t.scroll;
   }
 
   @override
   Widget build(BuildContext context) {
     final current = widget.controller.page.template;
-    final hasLines =
-        current.type == TemplateType.ruled || current.type == TemplateType.grid;
+    // Patterns with lines to colour, and those whose lines can be set closer or wider.
+    final hasLines = current.type != TemplateType.blank && current.type != TemplateType.custom;
+    final hasSpacing = const {
+      TemplateType.ruled,
+      TemplateType.grid,
+      TemplateType.dots,
+      TemplateType.hex,
+    }.contains(current.type);
     final isFiniteSheet = current.isFinite;
-    // B6: types that support toggle between infinity and finite. All types but blank, sheet support
-    // toggle infinity / finite.
-    final supportsInfiniteToggle =
-        PageTemplate.supportsInfiniteToggle(current.type);
 
     return Padding(
       padding: EdgeInsets.only(
@@ -103,109 +100,11 @@ class _TemplateSheetState extends State<_TemplateSheet> {
             SheetHeader(
               icon: Icons.dashboard_customize_outlined,
               title: context.l10n.tplTemplates,
-              subtitle: context.l10n.tplInfiniteHint,
             ),
-
-            // Section: Infinite Template
-            _SectionLabel(label: context.l10n.createInfinite),
-            const SizedBox(height: Spacing.sm),
-
-            // --- Infinite templates tiles ---
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                _TemplateTile(
-                  icon: Icons.crop_free,
-                  label: context.l10n.createTplBlank,
-                  selected: current.type == TemplateType.blank,
-                  onTap: () => _apply(const PageTemplate(type: TemplateType.blank)),
-                ),
-                _TemplateTile(
-                  icon: Icons.subject,
-                  label: context.l10n.createTplRuled,
-                  selected: current.type == TemplateType.ruled,
-                  onTap: () => _selectTemplate(TemplateType.ruled),
-                ),
-                _TemplateTile(
-                  icon: Icons.grid_on,
-                  label: context.l10n.createTplGrid,
-                  selected: current.type == TemplateType.grid,
-                  onTap: () => _selectTemplate(TemplateType.grid),
-                ),
-                _TemplateTile(
-                  icon: Icons.brush_outlined,
-                  label: context.l10n.createTplDots,
-                  selected: current.type == TemplateType.dots,
-                  onTap: () => _selectTemplate(TemplateType.dots),
-                ),
-                _TemplateTile(
-                  icon: Icons.music_note,
-                  label: context.l10n.createTplMusic,
-                  selected: current.type == TemplateType.music,
-                  onTap: () => _selectTemplate(TemplateType.music),
-                ),
-                _TemplateTile(
-                  icon: Icons.view_week,
-                  label: context.l10n.createTplPlanner,
-                  selected: current.type == TemplateType.planner,
-                  onTap: () => _selectTemplate(TemplateType.planner),
-                ),
-                _TemplateTile(
-                  icon: Icons.check_box_outlined,
-                  label: context.l10n.createTplHabit,
-                  selected: current.type == TemplateType.habit,
-                  onTap: () => _selectTemplate(TemplateType.habit),
-                ),
-                _TemplateTile(
-                  icon: Icons.straighten,
-                  label: context.l10n.createTplMillimeter,
-                  selected: current.type == TemplateType.millimeter,
-                  onTap: () => _selectTemplate(TemplateType.millimeter),
-                ),
-              ],
-            ),
-
-            // Section: Fixed sheet
-            const SizedBox(height: Spacing.lg),
-            _SectionLabel(label: context.l10n.noteTplSheet),
-            const SizedBox(height: Spacing.sm),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                _TemplateTile(
-                  icon: Icons.description_outlined,
-                  label: context.l10n.tplNormalSheet,
-                  selected: current.type == TemplateType.sheet,
-                  onTap: () => _apply(PageTemplate(
-                    type: TemplateType.sheet,
-                    lineColorValue: _lineColor.toARGB32(),
-                  )),
-                ),
-                for (final (type, icon, label) in [
-                  (TemplateType.cornell, Icons.vertical_split, context.l10n.createTplCornell),
-                  (TemplateType.weekly, Icons.calendar_view_week, context.l10n.createTplWeekly),
-                  (TemplateType.monthly, Icons.calendar_month, context.l10n.createTplMonthly),
-                  (TemplateType.todo, Icons.checklist_rtl, context.l10n.createTplTodo),
-                  (TemplateType.storyboard, Icons.movie_creation_outlined, context.l10n.createTplStoryboard),
-                ])
-                  _TemplateTile(
-                    icon: icon,
-                    label: label,
-                    selected: current.type == type,
-                    onTap: () => _apply(PageTemplate(
-                      type: type,
-                      lineColorValue: _lineColor.toARGB32(),
-                    )),
-                  ),
-                _TemplateTile(
-                  icon: Icons.add_photo_alternate_outlined,
-                  label: context.l10n.tplOwn,
-                  selected: current.type == TemplateType.custom,
-                  onTap: _pickCustomTemplate,
-                ),
-              ],
+            PageStylePicker(
+              value: current,
+              onChanged: _choose,
+              onPickImage: _pickCustomTemplate,
             ),
 
             // --- Mis plantillas guardadas ---
@@ -264,8 +163,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
             ],
 
             // Line color (for stripes, grid and regular sheet)
-            if (hasLines || current.type == TemplateType.sheet ||
-                kStructuredTemplates.contains(current.type)) ...[
+            if (hasLines) ...[
               const SizedBox(height: Spacing.md),
               Row(
                 children: [
@@ -291,7 +189,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
             ],
 
             // Separation (stripes / grid)
-            if (hasLines) ...[
+            if (hasSpacing) ...[
               const SizedBox(height: Spacing.sm),
               Row(
                 children: [
@@ -321,49 +219,6 @@ class _TemplateSheetState extends State<_TemplateSheet> {
                     ),
                   ),
                 ],
-              ),
-            ],
-
-            // B6: Toggle Infinite Pienzo (for templates that support them)
-            if (supportsInfiniteToggle) ...[
-              const SizedBox(height: Spacing.sm),
-              SwitchListTile(
-                title: Text(
-                  context.l10n.createInfinite,
-                  style: context.text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  _infiniteFill
-                      ? context.l10n.createInfiniteOn
-                      : context.l10n.tplFixedSheet,
-                  style: context.text.labelSmall?.copyWith(),
-                ),
-                value: _infiniteFill,
-                onChanged: (v) {
-                  setState(() => _infiniteFill = v);
-                  _applyCurrent();
-                },
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
-            ],
-
-            // A long page: A4 wide, growing downwards.
-            if (PageTemplate.supportsScroll(current.type)) ...[
-              SwitchListTile(
-                title: Text(
-                  context.l10n.tplLongPage,
-                  style: context.text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(context.l10n.tplLongPageHint, style: context.text.labelSmall),
-                value: _scroll,
-                onChanged: (v) {
-                  setState(() => _scroll = v);
-                  final t = widget.controller.page.template;
-                  _apply(t.copyWith(scroll: v));
-                },
-                dense: true,
-                contentPadding: EdgeInsets.zero,
               ),
             ],
 
@@ -428,22 +283,17 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     });
   }
 
-  /// Select a template type and apply the current value of _infiniteFill.
-  void _selectTemplate(TemplateType type) {
-    _apply(PageTemplate(
-      type: type,
-      spacing: _spacing,
-      lineColorValue: _lineColor.toARGB32(),
-      // Unbroken dusts: blank / music / haven always infinite.
-      infiniteFill: PageTemplate.supportsInfiniteToggle(type)
-          ? _infiniteFill
-          : type != TemplateType.sheet,
-      customWidth: type == TemplateType.sheet || !_infiniteFill ? _sheetWidth : null,
-      customHeight: type == TemplateType.sheet || !_infiniteFill ? _sheetHeight : null,
-      // The page stays a long page when its pattern changes, and keeps its length.
-      scroll: _scroll && PageTemplate.supportsScroll(type),
-      scrollLength: widget.controller.page.template.scrollLength,
-    ));
+  /// A pattern or a page size was chosen: the page takes it at once, and the sheet stays open
+  /// for the other choice.
+  void _choose(PageTemplate template) {
+    final before = widget.controller.page.template;
+    widget.controller.setTemplate(template);
+    setState(() {});
+    if (before.extent != template.extent || before.sheetSize != template.sheetSize) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.controller.fitView(widget.controller.viewportSize);
+      });
+    }
   }
 
   /// Apply the current template with unclosed customization values.
@@ -452,8 +302,8 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     widget.controller.setTemplate(t.copyWith(
       spacing: _spacing,
       lineColorValue: _lineColor.toARGB32(),
-      infiniteFill: _infiniteFill,
     ));
+    setState(() {});
   }
 
   void _applySheetSize(double w, double h) {
@@ -622,7 +472,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
       await widget.templateLibrary.save(
         name: name.trim(),
         sourceImagePath: t.imagePath!,
-        infiniteFill: t.infiniteFill,
+        infiniteFill: !t.isFinite,
         customWidth: t.customWidth,
         customHeight: t.customHeight,
       );
@@ -659,77 +509,6 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     if (confirm != true) return;
     await widget.templateLibrary.delete(id);
     if (mounted) setState(() {});
-  }
-}
-
-/// Stretch type tiling (professional style with visual preview).
-class _TemplateTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _TemplateTile({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: Radii.mdAll,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 108,
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: selected ? context.colors.secondaryContainer : context.colors.surfaceContainerLow,
-          borderRadius: Radii.mdAll,
-          border: Border.all(
-            color: selected ? context.colors.primary : context.colors.outlineVariant,
-            width: selected ? 2 : 1,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: context.colors.primary.withAlpha(30),
-                    blurRadius: 8,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: selected
-                    ? context.colors.primary.withAlpha(20)
-                    : context.colors.surfaceContainerHighest,
-                borderRadius: Radii.mdAll,
-              ),
-              child: Icon(
-                icon,
-                size: 26,
-                color: selected ? context.colors.primary : context.colors.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: Spacing.sm),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: context.text.labelSmall?.copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w500, color: selected ? context.colors.primary : context.colors.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -881,16 +660,3 @@ class _SavedTemplateTile extends StatelessWidget {
   }
 }
 
-/// Section label at the templates picker.
-class _SectionLabel extends StatelessWidget {
-  final String label;
-  const _SectionLabel({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: context.text.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: context.colors.onSurfaceVariant),
-    );
-  }
-}

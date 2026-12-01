@@ -2562,4 +2562,47 @@ class AppLocalizationsDe extends AppLocalizations {
   String tabLimit(int n) {
     return 'Höchstens $n Tabs: schließe zuerst einen';
   }
+
+  @override
+  String get createTplHex => 'Sechsecke';
+
+  @override
+  String get pagePattern => 'Muster';
+
+  @override
+  String get pageExtent => 'Seitengröße';
+
+  @override
+  String get pageLayouts => 'Fertige Blätter';
+
+  @override
+  String get extentSheet => 'Einzelblatt';
+
+  @override
+  String get extentSheetHint =>
+      'Ein A4-Blatt. Weitere Seiten kommen nach Bedarf dazu.';
+
+  @override
+  String get extentTall => 'Lange Seite';
+
+  @override
+  String get extentTallHint =>
+      'So breit wie A4. Wächst beim Schreiben nach unten.';
+
+  @override
+  String get extentWide => 'Breite Seite';
+
+  @override
+  String get extentWideHint =>
+      'So hoch wie A4. Wächst beim Schreiben nach rechts.';
+
+  @override
+  String get extentInfinite => 'Unendlich';
+
+  @override
+  String get extentInfiniteHint => 'Ohne Ränder in jede Richtung.';
+
+  @override
+  String get extentFixedHint =>
+      'Dieses Blatt hat ein eigenes Layout und ist daher immer ein Einzelblatt.';
 }

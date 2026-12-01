@@ -746,5 +746,18 @@
   "updateCheckNow": "Jetzt nach Updates suchen",
   "tabOpen": "In Tab öffnen",
   "tabClose": "Tab schließen",
-  "tabLimit": "Höchstens {n} Tabs: schließe zuerst einen"
+  "tabLimit": "Höchstens {n} Tabs: schließe zuerst einen",
+  "createTplHex": "Sechsecke",
+  "pagePattern": "Muster",
+  "pageExtent": "Seitengröße",
+  "pageLayouts": "Fertige Blätter",
+  "extentSheet": "Einzelblatt",
+  "extentSheetHint": "Ein A4-Blatt. Weitere Seiten kommen nach Bedarf dazu.",
+  "extentTall": "Lange Seite",
+  "extentTallHint": "So breit wie A4. Wächst beim Schreiben nach unten.",
+  "extentWide": "Breite Seite",
+  "extentWideHint": "So hoch wie A4. Wächst beim Schreiben nach rechts.",
+  "extentInfinite": "Unendlich",
+  "extentInfiniteHint": "Ohne Ränder in jede Richtung.",
+  "extentFixedHint": "Dieses Blatt hat ein eigenes Layout und ist daher immer ein Einzelblatt."
 }

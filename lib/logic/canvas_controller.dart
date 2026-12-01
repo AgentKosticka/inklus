@@ -87,8 +87,9 @@ abstract class _CanvasCore extends ChangeNotifier {
   /// Puts the view back where the note was left.
   void _restoreView();
 
-  /// The paper of a long page, grown if the view has reached its end.
-  Rect _grown(Rect strip, double viewBottom);
+  /// The paper of a page that grows, grown if the view has reached its end: [viewEnd] is the
+  /// bottom of the view on a long page, its right edge on a wide one.
+  Rect _grown(Rect strip, double viewEnd);
 }
 
 /// The information from the canvas that IU translates and displays.
@@ -523,15 +524,17 @@ class CanvasController extends _CanvasCore
   /// [geoTool]: the two bars take each other's place.
   GraphTool? _graphTool;
   GraphTool? get graphTool => _graphTool;
-  /// The paper of a long page, a sheet longer when the view has come within half a sheet of
-  /// its end. It grows only while there is something written near enough to that end: an
-  /// empty page does not run away from whoever scrolls down it.
+  /// The paper of a page that grows, a sheet longer when the view has come within half a sheet
+  /// of its end. It grows only while there is something written near enough to that end: an
+  /// empty page does not run away from whoever scrolls along it.
   @override
-  Rect _grown(Rect strip, double viewBottom) {
-    const sheet = PageTemplate.sheetHeight;
-    if (viewBottom < strip.bottom - sheet * 0.5) return strip;
-    final written = _lowestContent(strip.top);
-    final most = max(sheet, written - strip.top + sheet * 2);
+  Rect _grown(Rect strip, double viewEnd) {
+    final wide = page.template.extent == PageExtent.wide;
+    final sheet = wide ? PageTemplate.sheetWidth : PageTemplate.sheetHeight;
+    final start = wide ? strip.left : strip.top;
+    if (viewEnd < (wide ? strip.right : strip.bottom) - sheet * 0.5) return strip;
+    final written = _farthestContent(start, wide);
+    final most = max(sheet, written - start + sheet * 2);
     final length = min(page.template.scrollLength + sheet, most);
     if (length <= page.template.scrollLength) return strip;
     page.template = page.template.copyWith(scrollLength: length);
@@ -539,31 +542,40 @@ class CanvasController extends _CanvasCore
     return page.template.strip!;
   }
 
-  int _lowestVersion = -1;
-  double _lowest = 0;
+  int _farthestVersion = -1;
+  bool _farthestWide = false;
+  double _farthest = 0;
 
-  /// How far down the page anything has been put; [fallback] on an empty page.
-  double _lowestContent(double fallback) {
-    if (_lowestVersion == _contentVersion) return _lowest;
-    var low = fallback;
+  /// How far along the page anything has been put, down it or (with [wide]) across it;
+  /// [fallback] on an empty page.
+  double _farthestContent(double fallback, bool wide) {
+    if (_farthestVersion == _contentVersion && _farthestWide == wide) return _farthest;
+    var far = fallback;
     for (final s in page.strokes) {
       for (final p in s.points) {
-        if (p.y > low) low = p.y;
+        final v = wide ? p.x : p.y;
+        if (v > far) far = v;
       }
     }
     for (final i in page.images) {
-      low = max(low, i.bounds.bottom);
+      far = max(far, wide ? i.bounds.right : i.bounds.bottom);
     }
     for (final t in page.textItems) {
-      low = max(low, t.rect.bottom);
+      far = max(far, wide ? t.rect.right : t.rect.bottom);
     }
     final figures = resolveGeometry(page.geometry);
     for (final f in figures) {
       if (f == null) continue;
-      low = max(low, f.kind == GeoKind.graph ? f.box.bottom : f.p.dy);
+      far = max(
+        far,
+        f.kind == GeoKind.graph
+            ? (wide ? f.box.right : f.box.bottom)
+            : (wide ? f.p.dx : f.p.dy),
+      );
     }
-    _lowestVersion = _contentVersion;
-    return _lowest = low;
+    _farthestVersion = _contentVersion;
+    _farthestWide = wide;
+    return _farthest = far;
   }
 
   // ---- Where each note was left ----
@@ -2181,6 +2193,16 @@ class CanvasController extends _CanvasCore
   // ------------------------------------------------------------------
 
   void setTemplate(PageTemplate template) {
+    // A page that grows starts long enough for what is already on it.
+    if (template.strip case final strip?) {
+      final wide = template.extent == PageExtent.wide;
+      final sheet = wide ? PageTemplate.sheetWidth : PageTemplate.sheetHeight;
+      final start = wide ? strip.left : strip.top;
+      final sheets = ((_farthestContent(start, wide) - start) / sheet + 0.5).ceil().clamp(1, 400);
+      if (sheets * sheet > template.scrollLength) {
+        template = template.copyWith(scrollLength: sheets * sheet);
+      }
+    }
     page.template = template;
     _touch();
   }

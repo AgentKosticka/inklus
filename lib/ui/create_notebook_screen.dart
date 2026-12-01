@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'theme/inklus_colors.dart';
 
 import '../constants.dart';
+import 'widgets/page_style_picker.dart';
 import '../models/template.dart';
 import '../services/image_service.dart';
 import '../services/pdf_import_service.dart';
@@ -55,41 +56,11 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
   CoverStyle _coverStyle = CoverStyle.simple;
   int? _coverColorValue;
   String? _coverImagePath;
-  TemplateType _templateType = TemplateType.blank;
-  bool _infinite = true;
-  bool _showAllTemplates = false;
+  PageTemplate _template = const PageTemplate();
   List<({String path, int width, int height})> _backgrounds = [];
   String? _backgroundsName;
-  final double _spacing = 52;
-
   // Fold colors available (same pallet as the rest of the app, with no "No color")
   static final _coverColors = kCoverColors.skip(1).toList();
-
-  /// Favorite (most widely used) templates are first shown.
-  static const _favoriteTemplates = <(TemplateType, IconData, String)>[
-    (TemplateType.blank, Icons.crop_free, ''),
-    (TemplateType.ruled, Icons.subject, ''),
-    (TemplateType.grid, Icons.grid_on, ''),
-    (TemplateType.sheet, Icons.description, ''),
-  ];
-
-  /// All available templates.
-  static const _allTemplates = <(TemplateType, IconData, String)>[
-    (TemplateType.blank, Icons.crop_free, ''),
-    (TemplateType.ruled, Icons.subject, ''),
-    (TemplateType.grid, Icons.grid_on, ''),
-    (TemplateType.dots, Icons.grain, ''),
-    (TemplateType.music, Icons.music_note, ''),
-    (TemplateType.planner, Icons.view_week, ''),
-    (TemplateType.habit, Icons.check_box_outlined, ''),
-    (TemplateType.millimeter, Icons.straighten, ''),
-    (TemplateType.sheet, Icons.description, ''),
-    (TemplateType.cornell, Icons.vertical_split, ''),
-    (TemplateType.weekly, Icons.calendar_view_week, ''),
-    (TemplateType.monthly, Icons.calendar_month, ''),
-    (TemplateType.todo, Icons.checklist, ''),
-    (TemplateType.storyboard, Icons.movie_creation_outlined, ''),
-  ];
 
   @override
   void initState() {
@@ -122,23 +93,6 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
       ? Color(_coverColorValue!)
       : context.colors.primary;
 
-  PageTemplate get _selectedTemplate => PageTemplate(
-    type: _templateType,
-    spacing: _spacing,
-    lineColorValue: _lineColor.toARGB32(),
-    infiniteFill: _infinite,
-  );
-
-  Color get _lineColor => const Color(0xFF9DB6D9);
-
-  bool get _showInfiniteToggle =>
-      _templateType != TemplateType.blank &&
-      _templateType != TemplateType.sheet &&
-      !kStructuredTemplates.contains(_templateType);
-
-  List<(TemplateType, IconData, String)> get _visibleTemplates =>
-      _showAllTemplates ? _allTemplates : _favoriteTemplates;
-
   /// Choose an image from the device as a cover.
   Future<void> _pickCoverImage() async {
     final files = await FilePicker.pickFiles(type: FileType.image);
@@ -149,23 +103,6 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
       });
     }
   }
-
-  static String _tplLabel(BuildContext context, TemplateType t) => switch (t) {
-    TemplateType.blank => context.l10n.createTplBlank,
-    TemplateType.ruled => context.l10n.createTplRuled,
-    TemplateType.grid => context.l10n.createTplGrid,
-    TemplateType.dots => context.l10n.createTplDots,
-    TemplateType.music => context.l10n.createTplMusic,
-    TemplateType.cornell => context.l10n.createTplCornell,
-    TemplateType.weekly => context.l10n.createTplWeekly,
-    TemplateType.monthly => context.l10n.createTplMonthly,
-    TemplateType.todo => context.l10n.createTplTodo,
-    TemplateType.storyboard => context.l10n.createTplStoryboard,
-    TemplateType.millimeter => context.l10n.createTplMillimeter,
-    TemplateType.planner => context.l10n.createTplPlanner,
-    TemplateType.habit => context.l10n.createTplHabit,
-    _ => context.l10n.createTplSheet,
-  };
 
   void _nextStep() {
     if (_nameController.text.trim().isEmpty) return;
@@ -183,7 +120,7 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
       context,
       CreateNotebookResult(
         name: name,
-        template: _selectedTemplate,
+        template: _template,
         coverStyle: _coverStyle,
         coverColorValue: _coverColorValue,
         coverImagePath: _coverStyle == CoverStyle.custom
@@ -637,70 +574,10 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
               ),
             )
           else ...[
-            // ---- Plantilla ----
-            Text(
-              context.l10n.createTemplate,
-              style: context.text.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: context.colors.onSurfaceVariant,
-              ),
+            PageStylePicker(
+              value: _template,
+              onChanged: (t) => setState(() => _template = t),
             ),
-            const SizedBox(height: Spacing.md),
-
-            // Grid templates
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (type, icon, label) in _visibleTemplates)
-                  _templateTile(type, icon, label),
-              ],
-            ),
-
-            // Button see more / see less
-            if (!_showAllTemplates)
-              Padding(
-                padding: const EdgeInsets.only(top: Spacing.md),
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _showAllTemplates = true),
-                  icon: const Icon(Icons.expand_more, size: 18),
-                  label: Text(context.l10n.createMoreTemplates),
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.only(top: Spacing.md),
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _showAllTemplates = false),
-                  icon: const Icon(Icons.expand_less, size: 18),
-                  label: Text(context.l10n.createFewer),
-                ),
-              ),
-
-            // Infinite / finite tog for dudes that support them
-            if (_showInfiniteToggle) ...[
-              const SizedBox(height: Spacing.lg),
-              SwitchListTile(
-                title: Text(
-                  context.l10n.createInfinite,
-                  style: context.text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: Text(
-                  _infinite
-                      ? context.l10n.createInfiniteOn
-                      : context.l10n.createInfiniteOff,
-                  style: context.text.labelSmall?.copyWith(
-                    color: context.colors.onSurfaceVariant,
-                  ),
-                ),
-                value: _infinite,
-                onChanged: (v) => setState(() => _infinite = v),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-              ),
-            ],
 
             const SizedBox(height: Spacing.xl),
             Text(
@@ -756,50 +633,6 @@ class _CreateNotebookScreenState extends State<CreateNotebookScreen> {
           ),
           const SizedBox(height: Spacing.lg),
         ],
-      ),
-    );
-  }
-
-  Widget _templateTile(TemplateType type, IconData icon, String _) {
-    final label = _tplLabel(context, type);
-    final isSelected = _templateType == type;
-    return GestureDetector(
-      onTap: () => setState(() => _templateType = type),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? context.colors.primary.withAlpha(20)
-              : Colors.transparent,
-          borderRadius: Radii.mdAll,
-          border: Border.all(
-            color: isSelected ? context.colors.primary : context.colors.outline,
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: isSelected
-                  ? context.colors.primary
-                  : context.colors.onSurfaceVariant,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: context.text.labelMedium?.copyWith(
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected
-                    ? context.colors.primary
-                    : context.colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

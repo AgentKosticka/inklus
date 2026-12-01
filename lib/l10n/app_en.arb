@@ -1267,5 +1267,18 @@
   "@settingsSubtitle": {"placeholders": {"version": {"type": "String"}}},
   "@settingsErrorLogCount": {"placeholders": {"count": {"type": "int"}}},
   "@settingsErrorLogSubject": {"placeholders": {"version": {"type": "String"}}},
-  "@settingsOpenFailed": {"placeholders": {"url": {"type": "String"}}}
+  "@settingsOpenFailed": {"placeholders": {"url": {"type": "String"}}},
+  "createTplHex": "Hexagons",
+  "pagePattern": "Pattern",
+  "pageExtent": "Page size",
+  "pageLayouts": "Ready-made sheets",
+  "extentSheet": "Single sheet",
+  "extentSheetHint": "One sheet of A4. Add more pages as you go.",
+  "extentTall": "Long page",
+  "extentTallHint": "As wide as A4. Grows downwards as you write.",
+  "extentWide": "Wide page",
+  "extentWideHint": "As high as A4. Grows to the right as you write.",
+  "extentInfinite": "Infinite",
+  "extentInfiniteHint": "No edges in any direction.",
+  "extentFixedHint": "This sheet has its own layout, so it is always a single sheet."
 }

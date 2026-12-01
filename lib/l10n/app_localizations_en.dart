@@ -2549,4 +2549,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String tabLimit(int n) {
     return 'At most $n tabs: close one first';
   }
+
+  @override
+  String get createTplHex => 'Hexagons';
+
+  @override
+  String get pagePattern => 'Pattern';
+
+  @override
+  String get pageExtent => 'Page size';
+
+  @override
+  String get pageLayouts => 'Ready-made sheets';
+
+  @override
+  String get extentSheet => 'Single sheet';
+
+  @override
+  String get extentSheetHint => 'One sheet of A4. Add more pages as you go.';
+
+  @override
+  String get extentTall => 'Long page';
+
+  @override
+  String get extentTallHint => 'As wide as A4. Grows downwards as you write.';
+
+  @override
+  String get extentWide => 'Wide page';
+
+  @override
+  String get extentWideHint =>
+      'As high as A4. Grows to the right as you write.';
+
+  @override
+  String get extentInfinite => 'Infinite';
+
+  @override
+  String get extentInfiniteHint => 'No edges in any direction.';
+
+  @override
+  String get extentFixedHint =>
+      'This sheet has its own layout, so it is always a single sheet.';
 }

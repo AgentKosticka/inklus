@@ -746,5 +746,18 @@
   "updateCheckNow": "Rechercher des mises à jour",
   "tabOpen": "Ouvrir dans un onglet",
   "tabClose": "Fermer l’onglet",
-  "tabLimit": "{n} onglets au maximum : fermez-en un d’abord"
+  "tabLimit": "{n} onglets au maximum : fermez-en un d’abord",
+  "createTplHex": "Hexagones",
+  "pagePattern": "Motif",
+  "pageExtent": "Taille de la page",
+  "pageLayouts": "Feuilles prêtes à l’emploi",
+  "extentSheet": "Feuille simple",
+  "extentSheetHint": "Une feuille A4. Ajoutez des pages au besoin.",
+  "extentTall": "Page longue",
+  "extentTallHint": "Aussi large qu’un A4. S’allonge vers le bas quand vous écrivez.",
+  "extentWide": "Page large",
+  "extentWideHint": "Aussi haute qu’un A4. S’étend vers la droite quand vous écrivez.",
+  "extentInfinite": "Infinie",
+  "extentInfiniteHint": "Sans bords, dans toutes les directions.",
+  "extentFixedHint": "Cette feuille a sa propre mise en page : c’est toujours une feuille simple."
 }

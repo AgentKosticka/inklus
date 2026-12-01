@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart' hide Page;
@@ -78,7 +79,7 @@ void paintWorld(
     _drawSheet(canvas, sheetSize, page, isDark: isDark);
   }
   // For finite custom without an image, also draw the sheet before clip.
-  if (!omitTemplate && template.type == TemplateType.custom && !template.infiniteFill) {
+  if (!omitTemplate && template.type == TemplateType.custom && template.isFinite) {
     final img = template.imagePath == null ? null : imageCache[template.imagePath];
     _drawSheet(canvas, sheetSize, page, image: img, isDark: isDark);
   }
@@ -131,7 +132,7 @@ void paintWorld(
         break;
       case TemplateType.custom:
         // That's been drawn before the clip if it's finite.
-        if (template.infiniteFill) {
+        if (!template.isFinite) {
           final img = template.imagePath == null ? null : imageCache[template.imagePath];
           if (img == null) {
             _drawGrid(canvas, visibleWorldRect, template, viewScale: viewScale);
@@ -170,6 +171,12 @@ void paintWorld(
           canvas.drawRect(sheetRect, Paint()..color = kPaperColorLight);
         }
         _drawMillimeter(canvas, visibleWorldRect, template, isDark: isDark, viewScale: viewScale);
+        break;
+      case TemplateType.hex:
+        if (template.isFinite) {
+          canvas.drawRect(sheetRect, Paint()..color = kPaperColorLight);
+        }
+        _drawHex(canvas, visibleWorldRect, template, isDark: isDark, viewScale: viewScale);
         break;
       case TemplateType.cornell:
       case TemplateType.weekly:
@@ -295,6 +302,43 @@ class _LayerPainter {
       _open = null;
     }
   }
+}
+
+/// The pattern of [template] over [area] of the world, as a page shows it. For previews: a
+/// sheet with its own layout is drawn to fill [area].
+void paintPagePattern(Canvas canvas, Rect area, PageTemplate template, {double viewScale = 1}) {
+  canvas.save();
+  canvas.clipRect(area);
+  switch (template.type) {
+    case TemplateType.blank:
+    case TemplateType.sheet:
+    case TemplateType.custom:
+      break;
+    case TemplateType.ruled:
+      _drawRuled(canvas, area, template, marginOriginX: area.left, viewScale: viewScale);
+    case TemplateType.grid:
+      _drawGrid(canvas, area, template, viewScale: viewScale);
+    case TemplateType.dots:
+      _drawDotGrid(canvas, area, template, viewScale: viewScale);
+    case TemplateType.hex:
+      _drawHex(canvas, area, template, viewScale: viewScale);
+    case TemplateType.millimeter:
+      _drawMillimeter(canvas, area, template, viewScale: viewScale);
+    case TemplateType.music:
+      _drawMusicStaff(canvas, area, template, viewScale: viewScale);
+    case TemplateType.planner:
+      _drawPlanner(canvas, area, template, viewScale: viewScale);
+    case TemplateType.habit:
+      _drawHabitTracker(canvas, area, template, viewScale: viewScale);
+    case TemplateType.cornell:
+    case TemplateType.weekly:
+    case TemplateType.monthly:
+    case TemplateType.todo:
+    case TemplateType.storyboard:
+      drawStructuredSheet(canvas, area, template.type,
+          color: _adaptiveLineColor(template), hairline: _hairline(viewScale));
+  }
+  canvas.restore();
 }
 
 // ---------------------------------------------------------------------------
@@ -760,6 +804,38 @@ void drawStructuredSheet(Canvas canvas, Rect sheet, TemplateType type,
     default:
       break;
   }
+}
+
+/// A honeycomb: hexagons standing on a corner, about [PageTemplate.spacing] across.
+void _drawHex(Canvas canvas, Rect visible, PageTemplate template,
+    {bool isDark = false, double viewScale = 1}) {
+  final paint = Paint()
+    ..color = _adaptiveLineColor(template, isDark: isDark)
+    ..strokeWidth = _hairline(viewScale);
+  // The side, doubled while it would be too small to see, so a far view stays cheap.
+  final side = _lodSpacing(template.spacing * 0.6, viewScale, 9);
+  final w = side * 1.7320508075688772, rowHeight = side * 1.5;
+  final firstRow = ((visible.top - side) / rowHeight).floor();
+  final lastRow = ((visible.bottom + side) / rowHeight).ceil();
+  final firstCol = (visible.left / w).floor() - 1;
+  final lastCol = (visible.right / w).ceil() + 1;
+  final count = (lastRow - firstRow + 1) * (lastCol - firstCol + 1);
+  if (count <= 0 || count > 200000) return;
+  // Each hexagon brings three of its sides; the other three belong to its neighbours.
+  final lines = Float32List(count * 12);
+  var i = 0;
+  for (var row = firstRow; row <= lastRow; row++) {
+    final cy = row * rowHeight;
+    final shift = row.isOdd ? w / 2 : 0.0;
+    for (var col = firstCol; col <= lastCol; col++) {
+      final cx = col * w + shift;
+      final l = cx - w / 2, r = cx + w / 2, top = cy - side, shoulder = cy - side / 2;
+      lines[i++] = l; lines[i++] = shoulder; lines[i++] = cx; lines[i++] = top;
+      lines[i++] = cx; lines[i++] = top; lines[i++] = r; lines[i++] = shoulder;
+      lines[i++] = r; lines[i++] = shoulder; lines[i++] = r; lines[i++] = cy + side / 2;
+    }
+  }
+  canvas.drawRawPoints(ui.PointMode.lines, lines, paint);
 }
 
 /// A plate of points (dot grid, infinite).

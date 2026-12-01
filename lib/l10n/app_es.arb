@@ -1297,5 +1297,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "createTplHex": "Hexágonos",
+  "pagePattern": "Patrón",
+  "pageExtent": "Tamaño de página",
+  "pageLayouts": "Hojas prediseñadas",
+  "extentSheet": "Hoja única",
+  "extentSheetHint": "Una hoja A4. Añade más páginas cuando las necesites.",
+  "extentTall": "Página larga",
+  "extentTallHint": "Tan ancha como un A4. Crece hacia abajo al escribir.",
+  "extentWide": "Página ancha",
+  "extentWideHint": "Tan alta como un A4. Crece hacia la derecha al escribir.",
+  "extentInfinite": "Infinita",
+  "extentInfiniteHint": "Sin bordes en ninguna dirección.",
+  "extentFixedHint": "Esta hoja tiene su propio diseño, así que siempre es una hoja única."
 }

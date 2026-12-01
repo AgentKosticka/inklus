@@ -10,6 +10,7 @@ import 'theme/tokens.dart';
 
 import '../models/note.dart';
 import '../models/notebook.dart';
+import 'widgets/page_style_picker.dart';
 import '../models/template.dart';
 import '../services/export_service.dart';
 import '../services/image_service.dart';
@@ -163,7 +164,9 @@ class _NoteListScreenState extends State<NoteListScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text(context.l10n.noteNew),
-          content: SingleChildScrollView(
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,18 +191,12 @@ class _NoteListScreenState extends State<NoteListScreen> {
                   },
                 ),
                 const SizedBox(height: 20),
-                Text(
-                  context.l10n.createTemplate,
-                  style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: Spacing.sm),
-                _CompactTemplateGrid(
-                  selected: selectedTemplate.type,
-                  onSelect: (t) => setDialogState(() {
-                    selectedTemplate = selectedTemplate.copyWith(type: t);
-                  }),
+                PageStylePicker(
+                  value: selectedTemplate,
+                  onChanged: (t) => setDialogState(() => selectedTemplate = t),
                 ),
               ],
+            ),
             ),
           ),
           actions: [
@@ -428,82 +425,4 @@ class _CreateNoteResult {
   final String name;
   final PageTemplate template;
   _CreateNoteResult({required this.name, required this.template});
-}
-
-/// Compact Grid of select templates.
-class _CompactTemplateGrid extends StatelessWidget {
-  final TemplateType selected;
-  final ValueChanged<TemplateType> onSelect;
-
-  const _CompactTemplateGrid({required this.selected, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    final templates = <(TemplateType, IconData, String)>[
-      (TemplateType.blank, Icons.landscape, context.l10n.noteTplInfinite),
-      (TemplateType.ruled, Icons.format_list_bulleted, context.l10n.createTplRuled),
-      (TemplateType.grid, Icons.grid_on, context.l10n.createTplGrid),
-      (TemplateType.dots, Icons.grain, context.l10n.createTplDots),
-      (TemplateType.sheet, Icons.description, context.l10n.noteTplSheet),
-      (TemplateType.music, Icons.music_note, context.l10n.createTplMusic),
-      (TemplateType.planner, Icons.calendar_today, context.l10n.noteTplPlanner),
-      (TemplateType.habit, Icons.checklist, context.l10n.createTplHabit),
-      (TemplateType.millimeter, Icons.straighten, context.l10n.createTplMillimeter),
-      (TemplateType.cornell, Icons.vertical_split, context.l10n.createTplCornell),
-      (TemplateType.weekly, Icons.calendar_view_week, context.l10n.createTplWeekly),
-      (TemplateType.monthly, Icons.calendar_month, context.l10n.createTplMonthly),
-      (TemplateType.todo, Icons.checklist_rtl, context.l10n.createTplTodo),
-      (TemplateType.storyboard, Icons.movie_creation_outlined, context.l10n.createTplStoryboard),
-    ];
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: templates.map((t) {
-        final (type, icon, label) = t;
-        final isSelected = selected == type;
-        return GestureDetector(
-          onTap: () => onSelect(type),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? context.colors.primary.withAlpha(20)
-                  : context.colors.surfaceContainerHighest,
-              borderRadius: Radii.smAll,
-              border: Border.all(
-                color: isSelected
-                    ? context.colors.primary
-                    : context.colors.outlineVariant,
-                width: isSelected ? 2 : 1,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 22,
-                  color: isSelected
-                      ? context.colors.primary
-                      : context.colors.onSurfaceVariant,
-                ),
-                const SizedBox(height: Spacing.xs),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: context.text.labelSmall?.copyWith(fontWeight:
-                        isSelected ? FontWeight.w600 : FontWeight.normal, color: isSelected
-                        ? context.colors.primary
-                        : context.colors.onSurface),
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
 }

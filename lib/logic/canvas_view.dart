@@ -26,8 +26,10 @@ mixin _CanvasView on _CanvasCore {
     final strip = page.template.strip;
     if (strip != null && !viewportSize.isEmpty) {
       // A long page: the view stays on its paper, and the paper grows as its end comes near.
-      final bottom = (viewportSize.height - translate.dy) / _scale;
-      _translate = CanvasController.clampToWorldRect(translate, _scale, _grown(strip, bottom), viewportSize);
+      final end = page.template.extent == PageExtent.wide
+          ? (viewportSize.width - translate.dx) / _scale
+          : (viewportSize.height - translate.dy) / _scale;
+      _translate = CanvasController.clampToWorldRect(translate, _scale, _grown(strip, end), viewportSize);
       notifyListeners();
       return;
     }
@@ -113,10 +115,15 @@ mixin _CanvasView on _CanvasCore {
   double? get fitScale {
     if (viewportSize.isEmpty) return null;
     final t = page.template;
-    if (t.strip case final strip?) return min(viewportSize.width / (strip.width + 48), 1.5);
+    if (t.strip case final strip?) return _stripScale(strip);
     if (!t.isFinite) return null;
     return min(min(viewportSize.width / sheetSize.width, viewportSize.height / sheetSize.height) * 0.95, 1.5);
   }
+
+  /// The scale at which a page that grows fits the screen across the direction it grows in.
+  double _stripScale(Rect strip) => page.template.extent == PageExtent.wide
+      ? min(viewportSize.height / (strip.height + 48), 1.5)
+      : min(viewportSize.width / (strip.width + 48), 1.5);
 
   /// The fingers have lifted after a pinch around [focal]: a zoom that ended close to 100% or to
   /// the size at which the page fits settles there, so those two are easy to get back to.
@@ -143,10 +150,16 @@ mixin _CanvasView on _CanvasCore {
     if (viewportSize.isEmpty) return;
     final t = page.template;
     if (t.strip case final strip?) {
-      // A long page: as wide as the screen allows, its top at the top.
-      final scale = min(viewportSize.width / (strip.width + 48), 1.5);
+      // A page that grows: as large as the screen allows across it, its start at the edge.
+      this.viewportSize = viewportSize;
+      final scale = _stripScale(strip);
       _viewInitialized = true;
-      _setView(scale, Offset(viewportSize.width / 2, 24 - strip.top * scale));
+      _setView(
+        scale,
+        t.extent == PageExtent.wide
+            ? Offset(24 - strip.left * scale, viewportSize.height / 2 - strip.center.dy * scale)
+            : Offset(viewportSize.width / 2, 24 - strip.top * scale),
+      );
       return;
     }
     if (t.isFinite) {

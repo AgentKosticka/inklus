@@ -2576,4 +2576,46 @@ class AppLocalizationsFr extends AppLocalizations {
   String tabLimit(int n) {
     return '$n onglets au maximum : fermez-en un d’abord';
   }
+
+  @override
+  String get createTplHex => 'Hexagones';
+
+  @override
+  String get pagePattern => 'Motif';
+
+  @override
+  String get pageExtent => 'Taille de la page';
+
+  @override
+  String get pageLayouts => 'Feuilles prêtes à l’emploi';
+
+  @override
+  String get extentSheet => 'Feuille simple';
+
+  @override
+  String get extentSheetHint => 'Une feuille A4. Ajoutez des pages au besoin.';
+
+  @override
+  String get extentTall => 'Page longue';
+
+  @override
+  String get extentTallHint =>
+      'Aussi large qu’un A4. S’allonge vers le bas quand vous écrivez.';
+
+  @override
+  String get extentWide => 'Page large';
+
+  @override
+  String get extentWideHint =>
+      'Aussi haute qu’un A4. S’étend vers la droite quand vous écrivez.';
+
+  @override
+  String get extentInfinite => 'Infinie';
+
+  @override
+  String get extentInfiniteHint => 'Sans bords, dans toutes les directions.';
+
+  @override
+  String get extentFixedHint =>
+      'Cette feuille a sa propre mise en page : c’est toujours une feuille simple.';
 }

@@ -4586,6 +4586,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'At most {n} tabs: close one first'**
   String tabLimit(int n);
+
+  /// No description provided for @createTplHex.
+  ///
+  /// In en, this message translates to:
+  /// **'Hexagons'**
+  String get createTplHex;
+
+  /// No description provided for @pagePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern'**
+  String get pagePattern;
+
+  /// No description provided for @pageExtent.
+  ///
+  /// In en, this message translates to:
+  /// **'Page size'**
+  String get pageExtent;
+
+  /// No description provided for @pageLayouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready-made sheets'**
+  String get pageLayouts;
+
+  /// No description provided for @extentSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Single sheet'**
+  String get extentSheet;
+
+  /// No description provided for @extentSheetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One sheet of A4. Add more pages as you go.'**
+  String get extentSheetHint;
+
+  /// No description provided for @extentTall.
+  ///
+  /// In en, this message translates to:
+  /// **'Long page'**
+  String get extentTall;
+
+  /// No description provided for @extentTallHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As wide as A4. Grows downwards as you write.'**
+  String get extentTallHint;
+
+  /// No description provided for @extentWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide page'**
+  String get extentWide;
+
+  /// No description provided for @extentWideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As high as A4. Grows to the right as you write.'**
+  String get extentWideHint;
+
+  /// No description provided for @extentInfinite.
+  ///
+  /// In en, this message translates to:
+  /// **'Infinite'**
+  String get extentInfinite;
+
+  /// No description provided for @extentInfiniteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No edges in any direction.'**
+  String get extentInfiniteHint;
+
+  /// No description provided for @extentFixedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This sheet has its own layout, so it is always a single sheet.'**
+  String get extentFixedHint;
 }
 
 class _AppLocalizationsDelegate

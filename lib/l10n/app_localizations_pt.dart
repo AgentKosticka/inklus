@@ -2556,4 +2556,47 @@ class AppLocalizationsPt extends AppLocalizations {
   String tabLimit(int n) {
     return 'No máximo $n abas: feche uma primeiro';
   }
+
+  @override
+  String get createTplHex => 'Hexágonos';
+
+  @override
+  String get pagePattern => 'Padrão';
+
+  @override
+  String get pageExtent => 'Tamanho da página';
+
+  @override
+  String get pageLayouts => 'Folhas prontas';
+
+  @override
+  String get extentSheet => 'Folha única';
+
+  @override
+  String get extentSheetHint =>
+      'Uma folha A4. Adicione mais páginas quando precisar.';
+
+  @override
+  String get extentTall => 'Página comprida';
+
+  @override
+  String get extentTallHint =>
+      'Tão larga como um A4. Cresce para baixo ao escrever.';
+
+  @override
+  String get extentWide => 'Página larga';
+
+  @override
+  String get extentWideHint =>
+      'Tão alta como um A4. Cresce para a direita ao escrever.';
+
+  @override
+  String get extentInfinite => 'Infinita';
+
+  @override
+  String get extentInfiniteHint => 'Sem margens em nenhuma direção.';
+
+  @override
+  String get extentFixedHint =>
+      'Esta folha tem o seu próprio layout, por isso é sempre uma folha única.';
 }
