@@ -23,7 +23,7 @@ import 'models/stroke.dart';
 /// Visible version of the app (to coincide with `version:` of pubspec.yamlHe checks.
 /// `test/app_version_test.dart`).
 
-const String kAppVersion = '2.5.0';
+const String kAppVersion = '2.5.1';
 
 /// Fixed language ONLY for screen capture (`tool/screenshots`) and tests and actual app following
 /// the system's language.

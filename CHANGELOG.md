@@ -2,6 +2,29 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.5.1] — 2026-12-01
+
+**Added**
+- **Circle it, and it is read.** The functions bar and the geometry bar each have a tool that is the lasso and "to function graph" or "to geometry" in one: circle what you wrote and it is converted at once. The graph editor has "From handwriting" next to "Add function": the editor steps aside, a written function is circled and read, and the editor comes back with it.
+- **Axes you can see.** The graph editor shows a small picture of the axes with a letter at the end of each, and a 2D/3D switch above it. Drag a letter onto an axis, or tap an axis to pick one; the letters left over are sliders. With both axes of a plane chosen, a statement is read as a relation between those two letters: `x² − y² = a` over x and y is a curve, with a to slide.
+- **Locks.** A graph's view can be locked (its menu, its editor, and the bar of the selection): two fingers on it then move the page. A parameter can be locked in the editor: the graph shows it as `a = 2` with a lock instead of a slider.
+- **Copy and paste formulas.** Hold a function field for Copy, Cut and Paste. A formula is copied as LaTeX, and LaTeX that is pasted in is converted.
+- **Page styles in one place.** The pattern of a page and how far it goes (a single sheet, a long page, a wide page, infinite) are chosen separately, from pictures of what they give; hexagons are a new pattern.
+
+**Changed**
+- **Typing a formula follows the formula.** The name of a function gets its brackets at once (`abs` → `abs(…)`, `log_2(…)`), and `^` opens a power that `)` leaves again, so the cursor has a place inside a power and a place behind it. The arrows step over a whole name or sign, and deleting takes a whole one (`abs(…)`, `≤`). `2x = y` is shown as it was typed.
+- **A finger's tap is the same whatever the pen does.** With the lasso, the eraser or the bucket in hand, a finger tap on a graph or a construction selects it, as it does while writing.
+- **The lasso takes what it touches.** A graph, a picture or a text box is picked up by a loop that crosses its frame or goes around a corner of it; it no longer has to be inside whole. A loop drawn wholly inside a graph still leaves the graph out, so what is written on it can be picked up alone.
+- **More points are marked:** on inequalities, on statements that are not solved for y (`2y = 4x`), and where a curve such as `x² + y² = a²` crosses the axes or a function. They stay marked while a slider is dragged or the view is moved, and a coordinate that is shown follows its point.
+- **Finer curves.** Graphs are sampled about twice as finely, in the plane and in space. While a parameter is slid only the statements it is in are worked out again; the others keep their full detail.
+- In a view of space a surface is named for both letters it lies over: `f(x, y)`.
+- The bar of the selection opens with a badge that says what is selected, where a bare number stood.
+- An update fetches the APK built for the device's processor, which is less than half the size.
+
+**Fixed**
+- **Surfaces end cleanly.** Where a surface leaves the box or its domain it is cut there, in a straight line, instead of in steps the size of a grid cell. Towards a pole it rises or falls to the side of the box where it used to leave a hole.
+- A tap on a function field brings the keyboard back when it had gone away.
+
 ## [2.5.0] — 2026-12-01
 
 **Added**
