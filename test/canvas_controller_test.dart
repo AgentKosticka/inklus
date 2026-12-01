@@ -27,6 +27,8 @@ void main() {
   late CanvasController c;
 
   setUp(() {
+    // The clipboard belongs to the whole app: every test starts with it empty.
+    CanvasController.clearClipboard();
     tmp = Directory.systemTemp.createTempSync('inklus_ctrl_');
     c = CanvasController(StorageService(baseDir: tmp))
       ..setHapticEnabled(false)

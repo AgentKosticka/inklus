@@ -60,6 +60,14 @@ class PalmRejection {
     _lastStylusActivity = _lastStylusUp = _now();
   }
 
+  /// The pointer [pointer] was taken away by the system (a menu opened under it). Such an event
+  /// does not say what kind of pointer it was, so the pen is recognised by its number: without
+  /// this a pen whose press opened a menu would count as resting on the page for good, and no
+  /// finger would be let through again.
+  void pointerCancelled(int pointer) {
+    if (_stylusPointers.contains(pointer)) stylusUpEvent(pointer);
+  }
+
   /// Hover from the pencil (without touching). Expand the "pencil window close."
   void stylusHoverEvent() {
     // It's saved as a "future" activity for the window to last hoverGrace.

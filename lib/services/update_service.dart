@@ -49,9 +49,10 @@ abstract final class UpdateService {
 
   /// Reprint file that corresponds to this installation.
   @visibleForTesting
-  static String? assetFor(List<({String name, String url})> assets, {required bool android, required bool lite}) {
+  static String? assetFor(List<({String name, String url})> assets, {required bool android}) {
     if (!android) return null; // Desktop uses the release page for AppImage, DEB, and tar downloads.
-    final wanted = lite ? 'inklus-lite-arm64-v8a.apk' : 'app-release.apk';
+    // One app for everyone: what used to be the light variant updates to it too.
+    const wanted = 'app-release.apk';
     for (final a in assets) {
       if (a.name == wanted) return a.url;
     }
@@ -90,7 +91,7 @@ abstract final class UpdateService {
             (name: a['name'] as String? ?? '', url: a['browser_download_url'] as String? ?? ''),
       ];
       final page = json['html_url'] as String? ?? '$kSourceCodeUrl/releases/latest';
-      final url = assetFor(assets, android: Platform.isAndroid, lite: kLiteBuild) ?? page;
+      final url = assetFor(assets, android: Platform.isAndroid) ?? page;
       // Just links to GitHub: The answer should be unable to send somewhere else.
       final host = Uri.tryParse(url)?.host ?? '';
       if (host != 'github.com' && !host.endsWith('.github.com')) return null;

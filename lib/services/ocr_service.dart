@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import '../logic/ink_memory.dart';
+import '../logic/math_ink.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -14,6 +16,8 @@ import '../models/page.dart';
 import '../models/stroke.dart';
 import 'export_service.dart';
 import 'image_service.dart';
+import 'math_model.dart';
+import 'model_downloads.dart';
 
 /// The result of a text recognition of a page.
 class OcrResult {
@@ -63,9 +67,8 @@ class OcrService {
 
   /// Plataformas soportadas (Android/iOS).
   static bool get isSupported =>
-      !kLiteBuild &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   // ------------------------------------------------------------------------------------- Ink model
   // (download and cache)
@@ -78,7 +81,7 @@ class OcrService {
   ///
   /// Call before `recognizeStrokes()` To ensure that the model is available. It's quiet: if the
   /// download fails, Fasse will be returned so that the caller can use the Bitmap fallback.
-  static Future<bool> ensureInkModel() async {
+  static Future<bool> ensureInkModel({bool force = false}) async {
     if (!isSupported) return false;
     if (_modelDownloaded) return true;
     try {
@@ -86,6 +89,8 @@ class OcrService {
       final model = _inkLanguageCode;
       final downloaded = await manager.isModelDownloaded(model);
       if (!downloaded) {
+        // What the user declined is not fetched behind their back: only when asked for.
+        if (!force && ModelDownloads.instance.declined(RecognitionModel.handwriting)) return false;
         final ok = await manager.downloadModel(model);
         _modelDownloaded = ok;
         return ok;
@@ -95,6 +100,28 @@ class OcrService {
     } catch (e) {
       debugPrint('OcrService.ensureInkModel: $e');
       return false;
+    }
+  }
+
+  /// Whether the handwriting model is on the device, without fetching it.
+  static Future<bool> inkModelPresent() async {
+    if (!isSupported) return false;
+    try {
+      return _modelDownloaded =
+          await ink.DigitalInkRecognizerModelManager().isModelDownloaded(_inkLanguageCode);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Removes the handwriting model from the device.
+  static Future<void> deleteInkModel() async {
+    if (!isSupported) return;
+    _modelDownloaded = false;
+    try {
+      await ink.DigitalInkRecognizerModelManager().deleteModel(_inkLanguageCode);
+    } catch (e) {
+      debugPrint('OcrService.deleteInkModel: $e');
     }
   }
 
@@ -198,6 +225,24 @@ class OcrService {
       unawaited(recognizer.close());
     }
   }
+
+  /// Reads a handwritten formula, laid out as it is written on paper (fractions, powers, roots,
+  /// indices), and returns readings the function parser can take, best first. See [readMathInk].
+  ///
+  /// Two readers work together. The formula model, if it was downloaded, reads the whole
+  /// formula from its picture. The layout reader takes the strokes apart and reads the pieces
+  /// with the handwriting recogniser and the user's own samples. Either works without the other.
+  static Future<MathReading> recognizeMath(List<Stroke> strokes) async {
+    final layout = await readMath(strokes, recognizeInkCandidates, memory: await InkMemory.load());
+    final model = await MathModel.read(strokes);
+    return layout.preferring(model?.text, clean: model?.clean ?? false);
+  }
+
+  /// Reads handwriting that is several formulas one under the other (a derivation, a system of
+  /// equations), line by line. See [readMathLines].
+  static Future<List<MathReading>> recognizeMathLines(List<Stroke> strokes) async => [
+    for (final line in mathLines(strokes)) await recognizeMath(line),
+  ];
 
   /// It recognizes text from ALL the page using vector ink.
   ///

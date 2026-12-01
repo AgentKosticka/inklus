@@ -54,6 +54,14 @@ void main() {
   Future<void> finish(WidgetTester tester) =>
       tester.runAsync(c.flush);
 
+  /// Presses [at] and stays there until it counts as a hold.
+  Future<void> hold(WidgetTester tester, Offset at, PointerDeviceKind kind) async {
+    final g = await tester.startGesture(at, kind: kind);
+    await tester.pump(const Duration(milliseconds: 700));
+    await g.up();
+    await tester.pumpAndSettle();
+  }
+
   Future<void> drag(WidgetTester tester, Offset from, PointerDeviceKind kind,
       {int pointer = 1}) async {
     final g = await tester.startGesture(from, kind: kind, pointer: pointer);
@@ -95,9 +103,13 @@ void main() {
     expect(c.geoTool, GeoTool.segment, reason: 'a pinned tool stays');
     c.setGeoTool(GeoTool.edit);
     await tester.pump();
+    // With the cursor a tap selects; holding opens the menu.
     final tapPoint = await tester.startGesture(const Offset(120,160),kind: PointerDeviceKind.stylus);
     await tapPoint.up();
     await tester.pumpAndSettle();
+    expect(find.text('Delete'), findsNothing);
+    expect(c.hasSelectedGeometry, isTrue);
+    await hold(tester, const Offset(120,160), PointerDeviceKind.stylus);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(c.page.geometry, hasLength(1));
@@ -144,8 +156,10 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('while writing, dragging a point moves it and tapping it opens rename and delete', (tester) async {
+  testWidgets('while writing, a finger moves a point, the pen writes over it, a tap selects and a hold opens the menu', (tester) async {
     await pumpCanvas(tester);
+    // A pen is in use: fingers move things, they do not write.
+    c.onStylusDetected();
     c.setGeometry(const [
       Construction(GeoKind.point, position: Offset(0, 0), label: 'A'),
       Construction(GeoKind.point, position: Offset(120, 0), label: 'B'),
@@ -154,34 +168,70 @@ void main() {
     await tester.pump();
     final a = c.worldToViewport(Offset.zero, c.viewportSize);
     final b = c.worldToViewport(const Offset(120, 0), c.viewportSize);
-    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.stylus]) {
-      final before = c.page.geometry[0].position;
-      final g = await tester.startGesture(a, kind: kind);
-      await g.moveTo(a + const Offset(0, 30));
-      await g.moveTo(a + const Offset(0, 60));
-      await g.up();
-      await tester.pump();
-      expect(c.page.geometry[0].position.dy, greaterThan(before.dy + 20), reason: '$kind moves the point');
-      expect(c.page.strokes, isEmpty, reason: '$kind must not leave ink on a point');
-      c.undo();
-      expect(c.page.geometry[0].position, before, reason: 'one undo step per drag');
-      await tester.pump();
-    }
-    // Starting on the body translates both ends together. Starting off it still writes.
-    await drag(tester, (a + b) / 2, PointerDeviceKind.stylus);
-    expect(c.page.strokes, isEmpty);
+
+    // A finger that lands on an object which is not selected is on its way across the page:
+    // the page scrolls, the object stays.
+    final untouched = c.page.geometry;
+    final view = c.translate;
+    await drag(tester, a, PointerDeviceKind.touch);
+    expect(identical(c.page.geometry, untouched), isTrue);
+    expect(c.translate.dx, closeTo(view.dx + 80, 1));
+    c.setView(c.scale, view);
+    await tester.pump();
+    // A tap selects it, and then one finger drags it.
+    await tester.tapAt(a);
+    await tester.pump();
+    expect(c.selectedGeometryIndices, {0});
+    final before = c.page.geometry[0].position;
+    final finger = await tester.startGesture(a, kind: PointerDeviceKind.touch);
+    await finger.moveTo(a + const Offset(0, 30));
+    await finger.moveTo(a + const Offset(0, 60));
+    await finger.up();
+    await tester.pump();
+    expect(c.page.geometry[0].position.dy, greaterThan(before.dy + 20));
+    expect(c.page.strokes, isEmpty, reason: 'a finger must not leave ink on a point');
+    c.undo();
+    expect(c.page.geometry[0].position, before, reason: 'one undo step per drag');
+    await tester.pump();
+    // Starting on the body, once that is selected, translates both ends together.
+    await tester.tapAt((a + b) / 2);
+    await tester.pump();
+    await drag(tester, (a + b) / 2, PointerDeviceKind.touch);
     final moved = c.page.geometry[0].position;
     expect(moved.dx, greaterThan(0));
     expect(c.page.geometry[1].position - moved, const Offset(120, 0));
     c.undo();
     await tester.pump();
+
+    // The pen writes, wherever its stroke starts: on a point, on a line, beside them.
+    final geometry = c.page.geometry;
+    await drag(tester, a, PointerDeviceKind.stylus);
+    await drag(tester, (a + b) / 2, PointerDeviceKind.stylus);
     await drag(tester, (a + b) / 2 + const Offset(0, 60), PointerDeviceKind.stylus);
-    expect(c.page.strokes, hasLength(1));
+    expect(c.page.strokes, hasLength(3));
+    expect(identical(c.page.geometry, geometry), isTrue, reason: 'the pen moved nothing');
+
+    // A tap of the pen on an object selects it and leaves no dot.
+    final tapA = await tester.startGesture(a, kind: PointerDeviceKind.stylus);
+    await tapA.up();
+    await tester.pumpAndSettle();
+    expect(c.page.strokes, hasLength(3));
+    expect(c.selectedGeometryIndices, {0});
+    expect(find.text('Delete'), findsNothing);
+    c.clearLassoSelection();
+    // Beside every object it is a dot of ink, as it always was.
+    final dot = await tester.startGesture(a + const Offset(0, 90), kind: PointerDeviceKind.stylus);
+    await dot.up();
+    await tester.pumpAndSettle();
+    expect(c.hasSelectedGeometry, isFalse);
 
     await penAway(tester);
     final tapB = await tester.startGesture(b, kind: PointerDeviceKind.touch);
     await tapB.up();
     await tester.pumpAndSettle();
+    expect(c.selectedGeometryIndices, {1}, reason: 'a tap of a finger selects');
+    expect(find.text('Delete'), findsNothing);
+    await hold(tester, b, PointerDeviceKind.touch);
     expect(find.text('Delete'), findsOneWidget);
     await tester.tap(find.text('Rename'));
     await tester.pumpAndSettle();
@@ -190,18 +240,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.page.geometry[1].label, 'Q');
 
-    final tapA = await tester.startGesture(a, kind: PointerDeviceKind.stylus);
-    await tapA.up();
-    await tester.pumpAndSettle();
+    // Holding the pen still on an object opens the same menu, and leaves no ink.
+    final strokes = c.page.strokes.length;
+    await hold(tester, a, PointerDeviceKind.stylus);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(c.page.geometry, hasLength(1), reason: 'the segment goes with its endpoint');
-    expect(c.page.strokes, hasLength(1));
+    expect(c.page.strokes, hasLength(strokes));
     await finish(tester);
   });
 
   testWidgets('a circle rim opens its menu and translates the centre and radius point', (tester) async {
     await pumpCanvas(tester);
+    // A pen is in use: fingers move things, they do not write.
+    c.onStylusDetected();
     c.setGeometry(const [
       Construction(GeoKind.point),
       Construction(GeoKind.point, position: Offset(80, 0)),
@@ -209,12 +261,14 @@ void main() {
     ]);
     await tester.pump();
     final rim = c.worldToViewport(const Offset(0, 80), c.viewportSize);
-    await tester.tapAt(rim);
+    await tester.longPressAt(rim);
     await tester.pumpAndSettle();
     expect(find.text('Show radius'), findsOneWidget);
     await tester.tapAt(const Offset(2, 2));
     await tester.pumpAndSettle();
-    await drag(tester, rim, PointerDeviceKind.stylus);
+    await tester.tapAt(rim);
+    await tester.pump();
+    await drag(tester, rim, PointerDeviceKind.touch);
     final centre = c.page.geometry[0].position;
     expect(centre.dx, greaterThan(0));
     expect(c.page.geometry[1].position - centre, const Offset(80, 0));
@@ -226,6 +280,8 @@ void main() {
 
   testWidgets('a palm, a finger beside the pen and a pinch leave points where they are', (tester) async {
     await pumpCanvas(tester);
+    // A pen is in use: fingers move things, they do not write.
+    c.onStylusDetected();
     c.setGeometry(const [Construction(GeoKind.point, label: 'A')]);
     await tester.pump();
     final a = c.worldToViewport(Offset.zero, c.viewportSize);
@@ -250,22 +306,32 @@ void main() {
     expect(find.text('Delete'), findsNothing);
     await penAway(tester);
 
-    // A pinch whose first finger happens to start on the point is navigation.
+    // A second finger added while one drags an object scales and turns it: the page stays.
+    final view = (c.scale, c.translate);
+    c.selectGeometryAt(Offset.zero);
     final first = await tester.startGesture(a, kind: PointerDeviceKind.touch, pointer: 10);
+    await first.moveTo(a + const Offset(0, 20));
     await first.moveTo(a + const Offset(0, 40));
     await tester.pump();
-    expect(c.page.geometry.single.position, isNot(Offset.zero), reason: 'one finger drags the point');
-    final second = await tester.startGesture(a + const Offset(150, 0), kind: PointerDeviceKind.touch, pointer: 11);
-    await first.moveTo(a + const Offset(0, 80));
-    await second.moveTo(a + const Offset(200, 0));
+    final dragged = c.page.geometry.single.position;
+    expect(dragged, isNot(Offset.zero), reason: 'one finger drags the point');
+    final second = await tester.startGesture(a + const Offset(150, 40), kind: PointerDeviceKind.touch, pointer: 11);
+    for (var k = 1; k <= 20; k++) {
+      await second.moveTo(a + Offset(150.0 + 5 * k, 40));
+    }
     await first.up();
     await second.up();
     await tester.pumpAndSettle();
-    expect(c.page.geometry.single.position, Offset.zero, reason: 'the second finger cancels the drag');
+    expect((c.scale, c.translate), view, reason: 'the page did not move');
+    // (Until the spread is clearly a resize the point goes with the fingers' middle; after
+    // that it stays under the finger that holds it.)
+    expect((c.page.geometry.single.position - dragged).distance, lessThan(15),
+        reason: 'the point stays with the finger that holds it');
     expect(find.text('Delete'), findsNothing);
-    expect(c.canUndo, isTrue);
     c.undo();
-    expect(c.page.geometry, isEmpty, reason: 'the cancelled drag left no undo step of its own');
+    expect(c.page.geometry.single.position, dragged, reason: 'the two fingers were one step');
+    c.undo();
+    expect(c.page.geometry.single.position, Offset.zero, reason: 'and the drag before them another');
     await finish(tester);
   });
 
@@ -278,7 +344,7 @@ void main() {
     ]);
     c.setGeoTool(GeoTool.edit);
     await tester.pump();
-    await tester.tapAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
+    await tester.longPressAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Geometry style'));
     await tester.pumpAndSettle();
@@ -308,7 +374,7 @@ void main() {
     ]);
     c.setGeoTool(GeoTool.edit);
     await tester.pump();
-    await tester.tapAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
+    await tester.longPressAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rename'));
     await tester.pumpAndSettle();
@@ -319,19 +385,19 @@ void main() {
 
     // Its length is shown and hidden from the same menu.
     expect(GeoTool.values.map((t) => t.name), isNot(contains('measure')));
-    await tester.tapAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
+    await tester.longPressAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
     await tester.pumpAndSettle();
     expect(find.text('Show radius'), findsNothing);
     await tester.tap(find.text('Show length'));
     await tester.pumpAndSettle();
     expect(c.page.geometry[2].measure, isTrue);
-    await tester.tapAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
+    await tester.longPressAt(c.worldToViewport(const Offset(80, 0), c.viewportSize));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hide length'));
     await tester.pumpAndSettle();
     expect(c.page.geometry[2].measure, isFalse);
     // A point has nothing to measure.
-    await tester.tapAt(c.worldToViewport(Offset.zero, c.viewportSize));
+    await tester.longPressAt(c.worldToViewport(Offset.zero, c.viewportSize));
     await tester.pumpAndSettle();
     expect(find.text('Show length'), findsNothing);
     await tester.tapAt(const Offset(4, 300));
@@ -437,7 +503,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a regular polygon gets a named point at every corner, and they follow its side', (tester) async {
+  testWidgets('a regular polygon is points and segments that stay regular and move as one', (tester) async {
     await pumpCanvas(tester);
     c.setGeoSides(5);
     c.setGeoTool(GeoTool.polygon);
@@ -447,29 +513,55 @@ void main() {
     await tester.tapAt(const Offset(380, 300));
     await tester.pump();
     final nodes = c.page.geometry;
-    final polygon = nodes.indexWhere((n) => n.kind == GeoKind.polygon);
-    expect(nodes.where((n) => n.isPoint), hasLength(5));
+    expect(nodes.where((n) => n.kind == GeoKind.polygon), isEmpty);
     expect(nodes.where((n) => n.isPoint).map((n) => n.label), ['A', 'B', 'C', 'D', 'E']);
-    List<Offset> corners(List<Construction> all) {
+    expect(nodes.where((n) => n.kind == GeoKind.segment), hasLength(5));
+    expect(nodes.every((n) => n.locks.length == 1 && n.locks.single == nodes.first.locks.single), isTrue);
+
+    List<double> sides(List<Construction> all) {
       final f = resolveGeometry(all);
-      return f[polygon]!.polygonVertices(5).toList();
+      return [for (var i = 0; i < all.length; i++) if (all[i].kind == GeoKind.segment) f[i]!.v.distance];
     }
 
-    List<Offset> points(List<Construction> all) {
+    void regular(List<Construction> all) {
+      final lengths = sides(all);
+      for (final l in lengths) {
+        expect(l, closeTo(lengths.first, 1e-6));
+      }
       final f = resolveGeometry(all);
-      return [for (var i = 0; i < all.length; i++) if (all[i].isPoint) f[i]!.p];
+      final corners = [for (var i = 0; i < all.length; i++) if (all[i].isPoint) f[i]!.p];
+      final centre = corners.reduce((a, b) => a + b) / 5;
+      for (final p in corners) {
+        expect((p - centre).distance, closeTo((corners.first - centre).distance, 1e-6));
+      }
     }
 
-    for (final (corner, point) in List.generate(5, (k) => (corners(nodes)[k], points(nodes)[k]))) {
-      expect((corner - point).distance, lessThan(1e-6));
-    }
-    // Stretch the defining side: every corner point stays on its corner.
-    final moved = [...nodes]..[1] = nodes[1].edit(position: nodes[1].position + const Offset(60, 45));
-    for (final (corner, point) in List.generate(5, (k) => (corners(moved)[k], points(moved)[k]))) {
-      expect((corner - point).distance, lessThan(1e-6));
-    }
-    c.undo();
-    expect(c.page.geometry.where((n) => n.kind == GeoKind.polygon), isEmpty, reason: 'one step');
+    regular(nodes);
+    // Stretch the defining side: still regular.
+    regular([...nodes]..[1] = nodes[1].edit(position: nodes[1].position + const Offset(60, 45)));
+
+    // A finger on any side moves the whole figure, unchanged in shape.
+    final before = sides(nodes).first;
+    final f = resolveGeometry(nodes);
+    final side = nodes.lastIndexWhere((n) => n.kind == GeoKind.segment);
+    final grip = c.worldToViewport(f[side]!.p + f[side]!.v / 2, c.viewportSize);
+    c.setTool(ToolType.pen);
+    // A pen is in use: fingers move things, they do not write.
+    c.onStylusDetected();
+    await tester.pump();
+    await tester.tapAt(grip);
+    await tester.pump();
+    await drag(tester, grip, PointerDeviceKind.touch);
+    expect(c.page.geometry[0].position.dx, greaterThan(nodes[0].position.dx + 20));
+    expect(sides(c.page.geometry).first, closeTo(before, 1e-6));
+    regular(c.page.geometry);
+
+    // Its side lengths are shown and hidden together.
+    await tester.longPressAt(grip + const Offset(80, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show side lengths'));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry.where((n) => n.kind == GeoKind.segment).every((n) => n.measure), isTrue);
     await finish(tester);
   });
 

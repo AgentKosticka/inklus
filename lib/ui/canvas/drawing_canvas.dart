@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:flutter/services.dart';
 
 import '../../constants.dart';
 import '../../l10n/l10n.dart';
 import '../../logic/canvas_controller.dart';
+import '../../logic/function_plot.dart';
+import '../../models/construction.dart';
+import '../../models/function_graph.dart';
+import '../editor/page_menu.dart';
 import '../../logic/palm_rejection.dart';
 import '../../logic/snap_guides.dart';
 import '../../logic/stroke_engine.dart';
@@ -342,6 +349,8 @@ class ActiveLayerPainter extends CustomPainter {
         height: controller.sheetSize.height,
       );
       canvas.clipRect(sheetRect);
+    } else if (template.strip case final strip?) {
+      canvas.clipRect(strip);
     }
 
     // I'm up to date.
@@ -435,6 +444,12 @@ class ActiveLayerPainter extends CustomPainter {
       }
     }
 
+    // How far the selection has been turned, next to the handle that turns it.
+    final turned = controller.turnReadout;
+    if (turned != null && controller.hasLassoSelection && !controller.selectionBoundsAll.isEmpty) {
+      _paintDegrees(canvas, controller.selectionHandles.rotate, turned, scale);
+    }
+
     // Image selection (Redimensioner and Rotation).
     final selectedId = controller.selectedImageId;
     // While it is being cropped the crop overlay draws its own frame.
@@ -460,6 +475,9 @@ class ActiveLayerPainter extends CustomPainter {
           ..color = Colors.white;
         final rotHandle = item.rotateHandle(r * 3);
         canvas.drawLine(item.topCenter, rotHandle, line..strokeWidth = 2 / scale);
+        // A turned picture says by how much.
+        final degrees = CanvasController.turnDegrees(item.rotation);
+        if (degrees != 0) _paintDegrees(canvas, rotHandle, degrees, scale);
         for (final handle in [item.resizeHandle, rotHandle]) {
           canvas.drawCircle(handle, r, fill);
           canvas.drawCircle(handle, r, ring);
@@ -514,6 +532,29 @@ class ActiveLayerPainter extends CustomPainter {
       _cursorPaint.color = active.color.withValues(alpha: 0.25);
       canvas.drawCircle(screen, r, _cursorPaint);
     }
+  }
+
+  /// "37.5°" in a small plate beside [at], the same size on screen at any zoom.
+  static void _paintDegrees(Canvas canvas, Offset at, double degrees, double scale) {
+    var text = degrees.toStringAsFixed(1);
+    if (text.endsWith('.0')) text = text.substring(0, text.length - 2);
+    final label = TextPainter(
+      text: TextSpan(
+        text: '${text.replaceFirst('-', '−')}°',
+        style: TextStyle(color: inkOn(canvas, Colors.white), fontSize: 13 / scale, fontWeight: FontWeight.w600),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    final origin = at + Offset(16 / scale, -label.height / 2);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (origin & label.size).inflate(4 / scale),
+        Radius.circular(6 / scale),
+      ),
+      Paint()..color = inkOn(canvas, const Color(0xE6263238)),
+    );
+    label.paint(canvas, origin);
+    label.dispose();
   }
 
   @override
@@ -581,7 +622,7 @@ class DrawingCanvas extends StatefulWidget {
   State<DrawingCanvas> createState() => _DrawingCanvasState();
 }
 
-class _DrawingCanvasState extends State<DrawingCanvas> {
+class _DrawingCanvasState extends State<DrawingCanvas> with SingleTickerProviderStateMixin {
   Size _viewport = Size.zero;
 
   // Stretch status.
@@ -597,10 +638,402 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   final ViewSnapshot _viewSnapshot = ViewSnapshot();
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.onFling = _startFling;
+  }
+
+  @override
+  void didUpdateWidget(DrawingCanvas old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      if (old.controller.onFling == _startFling) old.controller.onFling = null;
+      widget.controller.onFling = _startFling;
+    }
+  }
+
+  // ---------------------------------------------------------------- the page runs on
+
+  /// One clock for every flick: a state has only one to give.
+  late final Ticker _fling = createTicker(_flingTick);
+  FrictionSimulation? _flingX, _flingY;
+  Offset _flung = Offset.zero;
+
+  /// Lets the page run on at [velocity] after a flick and come to rest by itself. Any touch
+  /// stops it.
+  void _startFling(Offset velocity) {
+    _stopFling();
+    final speed = velocity.distance;
+    if (!mounted || speed < 250) return;
+    final v = speed > 9000 ? velocity * (9000 / speed) : velocity;
+    _flingX = FrictionSimulation(0.05, 0, v.dx);
+    _flingY = FrictionSimulation(0.05, 0, v.dy);
+    _flung = Offset.zero;
+    // Drawn from the kept picture, like the scroll it continues.
+    _transforming = true;
+    _fling.start();
+  }
+
+  void _flingTick(Duration elapsed) {
+    final t = elapsed.inMicroseconds / 1e6;
+    final at = Offset(_flingX!.x(t), _flingY!.x(t));
+    final step = at - _flung;
+    final before = widget.controller.translate;
+    widget.controller.panBy(step);
+    _flung = at;
+    final slow = Offset(_flingX!.dx(t), _flingY!.dx(t)).distance < 30;
+    // At the edge of a page it stops instead of pushing against it.
+    final held = step.distance > 0.5 && widget.controller.translate == before;
+    if (slow || held) _stopFling();
+  }
+
+  void _stopFling() {
+    if (!_fling.isActive) return;
+    _fling.stop();
+    _transforming = false;
+  }
+
+  // ---------------------------------------------------------------- scrolling at the edge
+
+  Timer? _edge;
+  Offset _dragLocal = Offset.zero;
+  double _dragPressure = 0.5;
+
+  /// The pen is throwing a lasso or carrying a selection: these may need more room than the
+  /// screen shows.
+  bool get _carrying {
+    final c = widget.controller;
+    return _movingStrokes || _movingImage || (c.tool == ToolType.lasso && c.lassoPath.isNotEmpty);
+  }
+
+  /// How fast the page should scroll for a pointer at [local]: nothing in the middle, faster the
+  /// nearer it is to an edge.
+  Offset _edgePull(Offset local) {
+    const margin = 56.0, fastest = 18.0;
+    double pull(double at, double length) {
+      if (at < margin) return -(margin - max(at, 0)) / margin * fastest;
+      if (at > length - margin) return (margin - max(length - at, 0)) / margin * fastest;
+      return 0;
+    }
+
+    return Offset(pull(local.dx, _viewport.width), pull(local.dy, _viewport.height));
+  }
+
+  /// Starts or stops scrolling the page under a lasso or a carried selection held at an edge.
+  void _watchEdge() {
+    if (!_carrying || _edgePull(_dragLocal) == Offset.zero) {
+      _edge?.cancel();
+      _edge = null;
+      return;
+    }
+    _edge ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
+      final pull = _edgePull(_dragLocal);
+      if (!mounted || !_carrying || pull == Offset.zero || _drawingPointer == null) {
+        _edge?.cancel();
+        _edge = null;
+        return;
+      }
+      final c = widget.controller;
+      final before = c.translate;
+      c.panBy(-pull);
+      if (c.translate == before) return;
+      // The pointer has not moved, but the page under it has: the gesture goes on from there.
+      if (_selectGestureActive) {
+        _handleSelectMove(_dragLocal);
+      } else {
+        c.addStrokePoint(_world(_dragLocal), _dragPressure);
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    _fling.dispose();
+    _edge?.cancel();
+    if (widget.controller.onFling == _startFling) widget.controller.onFling = null;
+    _hold?.cancel();
+    if (_two != _TwoFinger.none || _scalingSelection) graphDraft = false;
     _viewGesture.dispose();
     _viewSnapshot.clear();
     super.dispose();
+  }
+
+  // ---------------------------------------------------------------- two fingers on an object
+
+  /// What two fingers are doing when it is not the page they move.
+  _TwoFinger _two = _TwoFinger.none;
+  int _twoGraph = -1;
+  List<Construction>? _twoBefore;
+  double _twoRaw = 0, _twoApplied = 0;
+
+  /// The two fingers have changed something: only then is there a step to undo.
+  bool _twoMoved = false;
+
+  /// Turning and resizing each begin only once they are clearly meant, so that a twist does
+  /// not also resize and a spread does not also turn.
+  double _twoSpread = 1, _twoTurnFrom = 0;
+  bool _twoScaling = false, _twoTurning = false;
+  static const _turnSlack = 10 * pi / 180, _spreadSlack = 0.08;
+
+  /// What this frame adds: the factor to scale by and the whole turn so far, each nothing
+  /// until its slack is used up (and then without a jump).
+  (double, double) _twoStep(double ratio, double turn) {
+    _twoRaw += turn;
+    _twoSpread *= ratio;
+    final scale = _twoScaling ? ratio : 1.0;
+    if (!_twoScaling && (_twoSpread - 1).abs() > _spreadSlack) _twoScaling = true;
+    if (!_twoTurning && _twoRaw.abs() > _turnSlack) {
+      _twoTurning = true;
+      _twoTurnFrom = _twoRaw;
+    }
+    return (scale, _twoTurning ? _twoRaw - _twoTurnFrom : 0.0);
+  }
+
+  /// One finger of such a gesture is still down: it does nothing more until it lifts too.
+  bool _afterTwo = false;
+
+  Offset _world(Offset local) => widget.controller.viewportToWorld(local, _viewport);
+
+  /// The second finger just landed: decides whether the two belong to a graph's view, to the
+  /// selection, or (anything else) to the page.
+  void _beginTwoFinger(PointerDownEvent e) {
+    final c = widget.controller;
+    if (_palm.stylusDown ||
+        _palm.stylusNearby ||
+        _rejectedPointers.isNotEmpty ||
+        _rulerPointers.isNotEmpty ||
+        e.radiusMajor > PalmRejection.palmRadius) {
+      return;
+    }
+    final at = [for (final p in _fingerAt.values) _world(p)];
+    final nodes = c.page.geometry;
+    final graph = c.hitsRuler(at[0]) ? null : hitGraph(nodes, at[0], 0);
+    if (graph != null && hitGraph(nodes, at[1], 0) == graph) {
+      // Both inside one graph: they move and zoom what it shows.
+      _two = _TwoFinger.graph;
+      _twoGraph = graph;
+      _twoBefore = nodes;
+    } else if (_movingImage && _imageGestureOriginal != null) {
+      _two = _TwoFinger.image;
+      _movingImage = false;
+      _drawingPointer = null;
+      _twoRaw = 0;
+    } else if (c.objectDragActive ||
+        _movingStrokes ||
+        (c.hasLassoSelection &&
+            c.selectedImageId == null &&
+            c.selectionBoundsAll.inflate(24 / c.scale).contains(at[0]))) {
+      // The first finger holds an object: the second scales and turns it.
+      if (!c.hasLassoSelection && !c.selectGeometryAt(at[0])) return;
+      if (_movingStrokes) _commitStrokeMove();
+      _scalingSelection = _rotatingSelection = false;
+      _two = _TwoFinger.selection;
+      _transformStrokesBefore = List<Stroke>.from(c.selectedStrokes);
+      _twoRaw = _twoApplied = 0;
+    } else {
+      return;
+    }
+    c.twoFingerObjectGesture = true;
+    _twoMoved = false;
+    _twoSpread = 1;
+    _twoTurnFrom = 0;
+    _twoScaling = _twoTurning = false;
+    if (c.isDrawing && _touchPointers.contains(_drawingPointer)) {
+      c.cancelStroke();
+      _drawingPointer = null;
+    }
+    _hold?.cancel();
+    _tapStart = null;
+    _twoFingerStartTime = null;
+    _transforming = false;
+  }
+
+  /// One of the two fingers moved from [from] to [to]; [other] is where the second one rests.
+  void _twoFingerMove(Offset from, Offset to, Offset other) {
+    final c = widget.controller;
+    final a = _world(from), b = _world(to), o = _world(other);
+    final before = a - o, after = b - o;
+    if (before.distance * c.scale < 4 || after.distance * c.scale < 4) return;
+    final midBefore = (a + o) / 2, midAfter = (b + o) / 2;
+    final ratio = (after.distance / before.distance).clamp(0.5, 2.0);
+    final turn = atan2(
+      before.dx * after.dy - before.dy * after.dx,
+      before.dx * after.dx + before.dy * after.dy,
+    );
+    switch (_two) {
+      case _TwoFinger.none:
+        return;
+      case _TwoFinger.graph:
+        final nodes = c.page.geometry;
+        if (_twoGraph >= nodes.length || nodes[_twoGraph].graph == null) return;
+        final node = nodes[_twoGraph];
+        final spec = node.graph!;
+        final GraphSpec next;
+        if (spec.threeD) {
+          // A view of space is turned by dragging and zoomed by pinching.
+          final zoomed = spec.windowed(zoomX: ratio, zoomY: ratio);
+          final mid = (spec.zMin + spec.zMax) / 2, half = (spec.zMax - spec.zMin) / 2 / ratio;
+          next = zoomed.copyWith(
+            yaw: spec.yaw + (midAfter.dx - midBefore.dx) / spec.size.width * 3,
+            pitch: (spec.pitch + (midAfter.dy - midBefore.dy) / spec.size.height * 3).clamp(-1.5, 1.5),
+            zMin: half > 1e-6 && half < 1e9 ? mid - half : spec.zMin,
+            zMax: half > 1e-6 && half < 1e9 ? mid + half : spec.zMax,
+          );
+        } else {
+          // Fingers side by side stretch the horizontal axis alone, one above the other the
+          // vertical one; anything in between zooms both.
+          var zoomX = ratio, zoomY = ratio;
+          final wide = before.dx.abs(), tall = before.dy.abs();
+          if (wide > 2.5 * tall) {
+            zoomX = (after.dx.abs() / wide).clamp(0.5, 2.0);
+            zoomY = 1;
+          } else if (tall > 2.5 * wide) {
+            zoomY = (after.dy.abs() / tall).clamp(0.5, 2.0);
+            zoomX = 1;
+          }
+          final focus = boxToGraph(spec, midBefore - node.position);
+          final zoomed = spec.windowed(zoomX: zoomX, zoomY: zoomY, fx: focus.dx, fy: focus.dy);
+          // What was between the fingers stays between them.
+          next = zoomed.windowed(
+            dx: -(midAfter.dx - midBefore.dx) / spec.size.width * (zoomed.xMax - zoomed.xMin),
+            dy: (midAfter.dy - midBefore.dy) / spec.size.height * (zoomed.yMax - zoomed.yMin),
+          );
+        }
+        graphDraft = true;
+        c.setGeometry([...nodes]..[_twoGraph] = node.edit(graph: next), preview: true);
+      case _TwoFinger.selection:
+        final (scale, turned) = _twoStep(ratio, turn);
+        _twoMoved = true;
+        // A graph in the selection gets a new size on every frame.
+        graphDraft = true;
+        final target = CanvasController.snapTurn(turned);
+        c.transformSelectedStrokes(
+          scaleFactor: scale,
+          rotationAngle: target - _twoApplied,
+          pivotPoint: midBefore,
+          translate: midAfter - midBefore,
+        );
+        _twoApplied = target;
+        if (_twoTurning) c.setTurnReadout(CanvasController.turnDegrees(target));
+      case _TwoFinger.image:
+        final original = _imageGestureOriginal;
+        final current = original == null
+            ? null
+            : c.page.images.where((i) => i.id == original.id).firstOrNull;
+        if (original == null || current == null) return;
+        final (scale, turned) = _twoStep(ratio, turn);
+        final factor = max(40.0 / current.width, scale);
+        c.updateImageLive(
+          current.copyWith(
+            x: current.x + midAfter.dx - midBefore.dx,
+            y: current.y + midAfter.dy - midBefore.dy,
+            width: current.width * factor,
+            height: current.height * factor,
+            // A picture snaps to upright and to every eighth of a turn from it.
+            rotation: CanvasController.snapTurn(original.rotation + turned),
+          ),
+        );
+    }
+  }
+
+  void _endTwoFinger() {
+    final c = widget.controller;
+    switch (_two) {
+      case _TwoFinger.none:
+        return;
+      case _TwoFinger.graph:
+        graphDraft = false;
+        final before = _twoBefore;
+        if (before != null && !identical(c.page.geometry, before)) {
+          c.setGeometry(c.page.geometry, before: before);
+        }
+        _twoBefore = null;
+      case _TwoFinger.selection:
+        graphDraft = false;
+        if (_twoMoved) c.commitTransformSelection(_transformStrokesBefore);
+        c.setTurnReadout(null);
+      case _TwoFinger.image:
+        _movingImage = true;
+        _commitImageGesture();
+    }
+    _two = _TwoFinger.none;
+    c.twoFingerObjectGesture = false;
+    _afterTwo = _fingerAt.isNotEmpty;
+  }
+
+  // ---------------------------------------------------------------- holding still
+
+  Timer? _hold;
+  int? _holdPointer;
+  Offset _holdAt = Offset.zero;
+  static const _holdTime = Duration(milliseconds: 550);
+  static const _holdSlop = 7.0;
+  static const _holdTools = {
+    ToolType.pen,
+    ToolType.pencil,
+    ToolType.highlighter,
+    ToolType.calligraphy,
+    ToolType.brush,
+    ToolType.marker,
+    ToolType.spray,
+  };
+
+  /// A pen or a single finger came down: if it stays where it is, that is a hold.
+  void _watchHold(PointerDownEvent e) {
+    _hold?.cancel();
+    final c = widget.controller;
+    if (c.laserMode || c.overlayToolActive) return;
+    // What writes (the pen, or a finger that may draw) waits only while a writing tool is in
+    // hand: with the lasso or the eraser its press already means something. A finger that
+    // does not write can hold the page with any tool.
+    final writes = e.kind != PointerDeviceKind.touch || c.fingerDrawingEnabled;
+    if (writes && !_holdTools.contains(c.tool)) return;
+    if (c.tool == ToolType.text) return;
+    _holdPointer = e.pointer;
+    _holdAt = e.localPosition;
+    final pointer = e.pointer, local = e.localPosition, global = e.position;
+    final finger = e.kind == PointerDeviceKind.touch;
+    _hold = Timer(_holdTime, () {
+      if (!mounted || _holdPointer != pointer) return;
+      // A hand resting beside the pen lies still too: with the pen at the page, a finger that
+      // does not move is not asking for anything.
+      if (finger && _palm.stylusNearby) {
+        _holdPointer = null;
+        return;
+      }
+      _onHold(pointer, local, global);
+    });
+  }
+
+  void _cancelHold([int? pointer]) {
+    if (pointer != null && pointer != _holdPointer) return;
+    _hold?.cancel();
+    _hold = null;
+    _holdPointer = null;
+  }
+
+  /// Held still: what is under it is picked up, and an empty place offers the page's menu
+  /// (paste, select all).
+  void _onHold(int pointer, Offset local, Offset global) {
+    _holdPointer = null;
+    final c = widget.controller;
+    if (_selectGestureActive || _two != _TwoFinger.none || _fingerAt.length > 1) return;
+    // The dot the pen left while it waited is not ink.
+    if (c.isDrawing && _drawingPointer == pointer) {
+      c.cancelStroke();
+      _drawingPointer = null;
+    }
+    _tapStart = null;
+    _transforming = false;
+    _afterTwo = _fingerAt.isNotEmpty;
+    final world = _world(local);
+    final picture = c.imageAt(world);
+    if (picture != null) {
+      c.selectImage(picture.id);
+      return;
+    }
+    if (c.selectStrokeAt(world)) return;
+    showPageMenu(context: context, canvas: c, global: global, world: world);
   }
 
   /// Palm Rejection (supported / close pencil, big contact).
@@ -612,10 +1045,13 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
 
   void _fingerUp(int pointer) {
     _fingerAt.remove(pointer);
+    if (_two != _TwoFinger.none && _fingerAt.length < 2) _endTwoFinger();
+    if (_fingerAt.isEmpty) _afterTwo = false;
     if (_fingers.remove(pointer)) _fingersDown.value = {..._fingers};
     if (!_splitPinch && _splitPinching) {
       _splitPinching = false;
       _transforming = false;
+      widget.controller.endPinch(_lastFocal);
     }
   }
 
@@ -627,6 +1063,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   /// so it is carried out from here, where both fingers are known.
   bool get _splitPinch =>
       _fingerAt.length == 2 &&
+      _two == _TwoFinger.none &&
+      !_afterTwo &&
       _touchPointers.length == 1 &&
       _rejectedPointers.isEmpty &&
       _rulerPointers.isEmpty &&
@@ -634,9 +1072,14 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   bool _splitPinching = false;
 
   void _fingerDown(PointerDownEvent e) {
+    _stopFling();
     if (e.kind != PointerDeviceKind.touch) return;
     _fingers.add(e.pointer);
     _fingerAt[e.pointer] = e.localPosition;
+    if (_fingerAt.length > 1) _cancelHold();
+    // Decided before the layer above hears of the second finger, so it knows what to do with
+    // the drag it has in hand.
+    if (_fingerAt.length == 2 && _two == _TwoFinger.none) _beginTwoFinger(e);
     _fingersDown.value = {..._fingers};
     if (!_splitPinch) return;
     // What the one finger here had begun on its own (a dot of ink, a scroll, a picture being
@@ -655,6 +1098,16 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   void _fingerMove(PointerMoveEvent e) {
     final before = _fingerAt[e.pointer];
     if (before == null) return;
+    if (_two != _TwoFinger.none) {
+      _fingerAt[e.pointer] = e.localPosition;
+      if (_fingerAt.length != 2) return;
+      _twoFingerMove(
+        before,
+        e.localPosition,
+        _fingerAt.entries.firstWhere((f) => f.key != e.pointer).value,
+      );
+      return;
+    }
     if (!_splitPinch) {
       _fingerAt[e.pointer] = e.localPosition;
       return;
@@ -668,7 +1121,9 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       _splitPinching = true;
       _beginTransform(2);
     }
-    final zoom = (c.scale * (e.localPosition - other).distance / span).clamp(kMinZoom, kMaxZoom);
+    final zoom = (c.scale * c.pinchFactor((e.localPosition - other).distance / span))
+        .clamp(kMinZoom, kMaxZoom);
+    _lastFocal = (e.localPosition + other) / 2;
     // The point of the page between the fingers stays between them.
     final focus = c.viewportToWorld((before + other) / 2, _viewport);
     c.setView(zoom, (e.localPosition + other) / 2 - focus * zoom);
@@ -703,6 +1158,12 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   // shortcut: touch with two fingers = undo
   DateTime? _twoFingerStartTime;
   bool _twoFingerMoved = false;
+
+  /// A third finger joined the two: the tap, if it stays one, is redo.
+  bool _threeFingers = false;
+
+  /// How many fingers the last update of the gesture had.
+  int _seenPointers = 0;
 
   // -- -- Transform selection -- --
   bool _scalingSelection = false;
@@ -781,7 +1242,14 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
             behavior: HitTestBehavior.opaque,
             onScaleStart: _onScaleStart,
             onScaleUpdate: _onScaleUpdate,
-            onScaleEnd: (_) => _transforming = false,
+            onScaleEnd: (e) {
+              if (!_transforming) return;
+              final zoomed = widget.controller.pinchZooming;
+              widget.controller.endPinch(_lastFocal);
+              _transforming = false;
+              // A flick that only scrolled lets the page run on.
+              if (!zoomed && !_gestureBlocked) _startFling(e.velocity.pixelsPerSecond);
+            },
             child: ClipRect(
               child: Stack(
                 fit: StackFit.expand,
@@ -834,7 +1302,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
           ),      // MouseRegion
               ListenableBuilder(listenable: widget.controller, builder: (_, _) => ConstructionTools(
                 key: ValueKey((widget.controller, widget.controller.toolRevision)), controller: widget.controller,
-                palm: _palm, fingersDown: _fingersDown)),
+                palm: _palm, fingersDown: _fingersDown, onPenDown: _rejectPalmInProgress)),
               ClipRect(child: TextEditOverlay(controller: widget.controller)),
             ],
           ),      // Stack
@@ -928,6 +1396,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
               // secondary.
               (event.buttons & (kPrimaryStylusButton | kSecondaryStylusButton)) != 0);
       final pressure = PalmRejection.isStylusKind(kind) ? c.curvePressure(event.pressure) : event.pressure;
+      if (!eraserButton) _watchHold(event);
       if (eraserButton) {
         c.beginStroke(world, pressure, tool: ToolType.eraser);
       } else if (c.tool == ToolType.select) {
@@ -966,8 +1435,15 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     if (_touchPointers.length == 2) {
       _twoFingerStartTime = DateTime.now();
       _twoFingerMoved = false;
+      _threeFingers = false;
+    }
+    if (_touchPointers.length == 3) _threeFingers = true;
+    if (_touchPointers.length > 3) {
+      // A whole hand on the page is not a gesture.
+      _twoFingerStartTime = null;
     }
     if (_touchPointers.length > 1) {
+      _cancelHold();
       // Second finger = gesture (zoom / bread / undo): cancel first step.
       if (c.isDrawing && _touchPointers.contains(_drawingPointer)) {
         c.cancelStroke();
@@ -975,8 +1451,15 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       }
       return;
     }
+    _watchHold(event);
     if (c.tool == ToolType.select) {
       _handleSelectDown(event.localPosition, world, event.pointer);
+    } else if (!c.fingerDrawingEnabled &&
+        c.tool != ToolType.lasso &&
+        c.hasLassoSelection &&
+        c.selectedImageId == null &&
+        _grabSelection(world, event.pointer)) {
+      // A finger moves, scales and turns what is selected, whatever tool the pen has.
     } else if (_beginImageGesture(world, event.pointer, pick: false)) {
       // A finger handles what it picked (the pen keeps writing): the picture or its handles.
     } else if (c.fingerDrawingEnabled || c.tool == ToolType.text) {
@@ -1003,9 +1486,33 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       }
       _transforming = false;
     }
+    // What a finger had hold of goes back where it was: a picture, a selection, a graph's view.
+    if ((_movingImage || _resizingImage || _rotatingImage) && _touchPointers.contains(_drawingPointer)) {
+      _cancelImageGesture();
+    }
+    if (_movingStrokes && _touchPointers.contains(_drawingPointer)) _cancelStrokeMove();
+    if (_two != _TwoFinger.none) {
+      final kind = _two;
+      final before = _twoBefore;
+      final moved = _twoMoved;
+      if (kind == _TwoFinger.graph && before != null) {
+        graphDraft = false;
+        c.setGeometry(before, preview: true);
+        _twoBefore = null;
+        _two = _TwoFinger.none;
+        c.twoFingerObjectGesture = false;
+      } else {
+        _endTwoFinger();
+        // (A selection or picture is put back by undoing the step the gesture just made.)
+        if (moved && kind != _TwoFinger.graph) c.undo();
+      }
+      _afterTwo = _fingerAt.isNotEmpty;
+    }
     _rejectedPointers.addAll(_touchPointers);
     _touchPointers.clear();
     _twoFingerStartTime = null;
+    // The layer above takes back what a finger was dragging there.
+    c.penLanded.value++;
   }
 
   /// A finger tap at [world] with a drawing tool in hand: picks the picture under it, or lets go
@@ -1032,6 +1539,9 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       _rotatingSelection;
 
   void _onPointerMove(PointerMoveEvent event) {
+    if (event.pointer == _holdPointer && (event.localPosition - _holdAt).distance > _holdSlop) {
+      _cancelHold();
+    }
     if (event.pointer == _mousePanPointer) {
       widget.controller.panBy(event.localDelta);
       return;
@@ -1042,6 +1552,9 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       return;
     }
     if (event.pointer != _drawingPointer) return;
+    _dragLocal = event.localPosition;
+    _dragPressure = event.pressure;
+    _watchEdge();
     if (_selectGestureActive) {
       _handleSelectMove(event.localPosition);
       return;
@@ -1055,6 +1568,11 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   }
 
   void _onPointerUp(PointerUpEvent event) {
+    _cancelHold(event.pointer);
+    if (event.pointer == _drawingPointer) {
+      _edge?.cancel();
+      _edge = null;
+    }
     if (event.pointer == _mousePanPointer) _mousePanPointer = null;
     // Always before any return: otherwise, the "supported pencil" status was jammed and the screen
     // stopped responding to the touch.
@@ -1085,6 +1603,15 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
           }
           handled = true;
         }
+        if (!handled &&
+            !c.fingerDrawingEnabled &&
+            c.hasLassoSelection &&
+            c.tool != ToolType.select &&
+            c.tool != ToolType.lasso) {
+          // A tap beside what is selected lets go of it.
+          c.clearLassoSelection();
+          handled = true;
+        }
         if (handled && event.pointer != _drawingPointer) return;
       }
     }
@@ -1095,7 +1622,11 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       _twoFingerStartTime = null;
       if (widget.controller.twoFingerUndo &&
           elapsed.inMilliseconds < 300 && !_twoFingerMoved && !_palm.stylusNearby) {
-        widget.controller.undo();
+        if (_threeFingers) {
+          widget.controller.redo();
+        } else {
+          widget.controller.undo();
+        }
         return;
       }
     }
@@ -1104,7 +1635,9 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     _drawingPointer = null;
 
     if (_scalingSelection || _rotatingSelection) {
+      graphDraft = false;
       widget.controller.commitTransformSelection(_transformStrokesBefore);
+      widget.controller.setTurnReadout(null);
       _scalingSelection = false;
       _rotatingSelection = false;
       return;
@@ -1121,8 +1654,13 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
+    _cancelHold(event.pointer);
+    if (event.pointer == _drawingPointer) {
+      _edge?.cancel();
+      _edge = null;
+    }
     if (event.pointer == _mousePanPointer) _mousePanPointer = null;
-    if (PalmRejection.isStylusKind(event.kind)) _palm.stylusUpEvent(event.pointer);
+    _palm.pointerCancelled(event.pointer);
     _rejectedPointers.remove(event.pointer);
     if (_rulerPointers.remove(event.pointer) != null) {
       _restartRulerGesture();
@@ -1139,7 +1677,9 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       return;
     }
     if (_scalingSelection || _rotatingSelection) {
+      graphDraft = false;
       widget.controller.commitTransformSelection(_transformStrokesBefore);
+      widget.controller.setTurnReadout(null);
       _scalingSelection = false;
       _rotatingSelection = false;
       _drawingPointer = null;
@@ -1163,6 +1703,12 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       _palm.stylusDown ||
       _rejectedPointers.isNotEmpty ||
       _rulerPointers.isNotEmpty ||
+      // Two fingers have a graph or an object, or one finger holds the selection.
+      _two != _TwoFinger.none ||
+      _afterTwo ||
+      _movingStrokes ||
+      _scalingSelection ||
+      _rotatingSelection ||
       // The pinch is being carried out for both layers at once (see [_splitPinch]).
       _splitPinch ||
       // A finger that holds a picture moves the picture, not the page.
@@ -1216,7 +1762,11 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       _transforming = false;
       return;
     }
-    if (details.pointerCount >= 2 &&
+    // (The update in which a finger joins or leaves reports a jump that nobody made.)
+    final sameFingers = details.pointerCount == _seenPointers;
+    _seenPointers = details.pointerCount;
+    if (sameFingers &&
+        details.pointerCount >= 2 &&
         ((details.scale - 1).abs() > 0.05 || details.focalPointDelta.distance > 3)) {
       _twoFingerMoved = true;
     }
@@ -1235,8 +1785,12 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       return;
     }
     final controller = widget.controller;
-    final factor = _prevGestureScale == 0 ? 1.0 : details.scale / _prevGestureScale;
+    // Two fingers scroll; they zoom only once they have clearly spread or closed.
+    final factor = controller.pinchFactor(
+      _prevGestureScale == 0 ? 1.0 : details.scale / _prevGestureScale,
+    );
     _prevGestureScale = details.scale;
+    _lastFocal = details.localFocalPoint;
     final newScale = (controller.scale * factor).clamp(kMinZoom, kMaxZoom);
     final ratio = newScale / controller.scale;
     final focal = details.localFocalPoint;
@@ -1246,6 +1800,9 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     controller.setView(newScale, newTranslate);
   }
 
+  /// Where the fingers of the gesture in progress last were, between them.
+  Offset _lastFocal = Offset.zero;
+
   void _beginTransform(int pointerCount) {
     // If a finger's been put up and put into action, it's cancelled at the start of the gesture.
     if (widget.controller.isDrawing && _touchPointers.contains(_drawingPointer)) {
@@ -1253,6 +1810,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       _drawingPointer = null;
     }
     _transforming = true;
+    widget.controller.beginPinch();
     _transformStartTime = DateTime.now();
     _gesturePointerCount = pointerCount;
     _prevGestureScale = 1.0;
@@ -1268,45 +1826,10 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     _drawingPointer = pointer;
     final controller = widget.controller;
     final selectedId = controller.selectedImageId;
-    final selectedStrokes = controller.selectedStrokes;
-    final handleWorld = 30 / controller.scale;
 
     // 0) Are there a selection of the loop? Detect handles or move.
     if (controller.hasLassoSelection && selectedId == null) {
-      final bounds = controller.selectionBoundsAll;
-      _transformSelectionBounds = bounds;
-      final handles = controller.selectionHandles;
-      final handleSize = controller.hasSelectedGeometry ? handles.radius * 1.5 : handleWorld * 1.5;
-
-      // Do you touch the rotation handle (above the upper centre)?
-      // A press on selected geometry grabs it even near a resize handle.
-      if (bounds.contains(world) && controller.hitsSelectedGeometry(world, 8 / controller.scale)) {
-        _movingStrokes = true;
-        _strokeMoveStartWorld = world;
-        _strokesBeforeMove = List<Stroke>.from(selectedStrokes);
-        return;
-      }
-      if ((world - handles.rotate).distance <= handleSize) {
-        _rotatingSelection = true;
-        _transformStartAngle = (world - bounds.center).direction;
-        _transformStrokesBefore = List<Stroke>.from(selectedStrokes);
-        return;
-      }
-      // Do you play the scale handle (lower right corner)?
-      if ((world - handles.scale).distance <= handleSize) {
-        _scalingSelection = true;
-        _transformStartDist = (world - bounds.center).distance;
-        _transformStrokesBefore = List<Stroke>.from(selectedStrokes);
-        return;
-      }
-      // Touch within the boundaries of selection → move all.
-      final inflated = bounds.inflate(handleSize);
-      if (inflated.contains(world)) {
-        _movingStrokes = true;
-        _strokeMoveStartWorld = world;
-        _strokesBeforeMove = List<Stroke>.from(selectedStrokes);
-        return;
-      }
+      if (_grabSelection(world, pointer)) return;
       // Toca fuera → deseleccionar y continuar.
       controller.clearLassoSelection();
     }
@@ -1338,6 +1861,57 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
     controller.selectImage(null);
     controller.clearLassoSelection();
   }
+
+  /// A press at [world] takes hold of the selection: by its turning handle, its scaling handle,
+  /// or anywhere inside it to move it. False when the press is beside it.
+  bool _grabSelection(Offset world, int pointer) {
+    final controller = widget.controller;
+    final selectedStrokes = controller.selectedStrokes;
+    final handleWorld = 30 / controller.scale;
+    final bounds = controller.selectionBoundsAll;
+    _transformSelectionBounds = bounds;
+    final handles = controller.selectionHandles;
+    final handleSize = controller.hasSelectedGeometry ? handles.radius * 1.5 : handleWorld * 1.5;
+    void take() {
+      _drawingPointer = pointer;
+      _tapStart = null;
+    }
+
+    // A press on selected geometry grabs it even near a resize handle.
+    if (bounds.contains(world) && controller.hitsSelectedGeometry(world, 8 / controller.scale)) {
+      take();
+      _movingStrokes = true;
+      _strokeMoveStartWorld = world;
+      _strokesBeforeMove = List<Stroke>.from(selectedStrokes);
+      return true;
+    }
+    if ((world - handles.rotate).distance <= handleSize) {
+      take();
+      _rotatingSelection = true;
+      _transformStartAngle = (world - bounds.center).direction;
+      _turnRaw = _turnApplied = 0;
+      _transformStrokesBefore = List<Stroke>.from(selectedStrokes);
+      return true;
+    }
+    if ((world - handles.scale).distance <= handleSize) {
+      take();
+      _scalingSelection = true;
+      _transformStartDist = (world - bounds.center).distance;
+      _transformStrokesBefore = List<Stroke>.from(selectedStrokes);
+      return true;
+    }
+    if (bounds.inflate(handleSize).contains(world)) {
+      take();
+      _movingStrokes = true;
+      _strokeMoveStartWorld = world;
+      _strokesBeforeMove = List<Stroke>.from(selectedStrokes);
+      return true;
+    }
+    return false;
+  }
+
+  /// The turn of the selection since its handle was taken: as dragged, and as applied (snapped).
+  double _turnRaw = 0, _turnApplied = 0;
 
   /// Starts turning, resizing or moving a picture from a press at [world], and says whether the
   /// press was taken. The handles of the picked picture come first, then the picture itself. With
@@ -1391,6 +1965,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         if (_transformStartDist > 1 && currentDist > 0) {
           // Retirement factor: only the difference from the last frame.
           final incrementalFactor = currentDist / _transformStartDist;
+          graphDraft = true;
           widget.controller.transformSelectedStrokes(
             scaleFactor: incrementalFactor,
             rotationAngle: 0,
@@ -1400,12 +1975,17 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
         }
       } else if (_rotatingSelection) {
         final currentAngle = (world - pivot).direction;
-        final delta = currentAngle - _transformStartAngle;
+        final step = currentAngle - _transformStartAngle;
+        // The whole turn so far is what snaps to 0° and every 45°, and what is shown.
+        _turnRaw += atan2(sin(step), cos(step));
+        final target = CanvasController.snapTurn(_turnRaw);
         widget.controller.transformSelectedStrokes(
           scaleFactor: 1,
-          rotationAngle: delta,
+          rotationAngle: target - _turnApplied,
           pivotPoint: pivot,
         );
+        _turnApplied = target;
+        widget.controller.setTurnReadout(CanvasController.turnDegrees(target));
         // The pivot (centre at first) remains fixed: if recalculated at each frame, the rotated
         // selection "would result."
         _transformStartAngle = currentAngle;
@@ -1431,7 +2011,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
           (_imageGestureStartWorld - center).direction;
       widget.controller.updateImageLive(
         original.copyWith(
-          rotation: _imageGestureStartRotation + startAngle,
+          // Upright and every eighth of a turn hold the picture as it passes.
+          rotation: CanvasController.snapTurn(_imageGestureStartRotation + startAngle),
         ),
       );
     } else if (_resizingImage) {
@@ -1544,3 +2125,5 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
 
 
 }
+
+enum _TwoFinger { none, graph, selection, image }

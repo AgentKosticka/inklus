@@ -12,10 +12,204 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get mdlTitle => 'Reconhecimento de escrita';
+
+  @override
+  String get mdlIntro =>
+      'O Inklus lê a escrita no seu dispositivo. Começaram duas transferências; pode cancelar qualquer uma.';
+
+  @override
+  String get mdlHandwriting => 'Escrita como texto';
+
+  @override
+  String get mdlHandwritingSource => 'Cerca de 20 MB, da Google';
+
+  @override
+  String get mdlHandwritingLose =>
+      'Sem ele, a escrita não pode ser convertida em texto nem pesquisada, e os nomes e medidas escritos num esboço não são lidos.';
+
+  @override
+  String get mdlMath => 'Fórmulas escritas';
+
+  @override
+  String get mdlMathSource => '32 MB, da página do Inklus no GitHub';
+
+  @override
+  String get mdlMathLose =>
+      'Sem ele, frações, raízes, limites e outras fórmulas escritas são lidos por um método mais simples que comete mais erros.';
+
+  @override
+  String get mdlCancel => 'Cancelar transferência';
+
+  @override
+  String get mdlRemove => 'Remover';
+
+  @override
+  String get mdlDownload => 'Transferir';
+
+  @override
+  String get mdlDownloading => 'A transferir…';
+
+  @override
+  String get mdlReady => 'Pronto';
+
+  @override
+  String get mdlFailed =>
+      'A transferência não terminou. Verifique a ligação e tente novamente.';
+
+  @override
+  String get mdlDeclined => 'Não transferido';
+
+  @override
+  String get selCheckSteps => 'Verificar passos';
+
+  @override
+  String get chkTitle => 'Verificação de passos';
+
+  @override
+  String get chkHint =>
+      'Cada linha é comparada com a anterior. Se uma linha foi mal lida, corrija-a aqui.';
+
+  @override
+  String get chkStart => 'Ponto de partida';
+
+  @override
+  String get chkFollows => 'Segue da linha anterior';
+
+  @override
+  String get chkDiffers => 'Não é igual à linha anterior';
+
+  @override
+  String get chkLoses => 'Perde uma solução da linha anterior';
+
+  @override
+  String get chkGains => 'Tem uma solução que a linha anterior não tem';
+
+  @override
+  String get chkUnread => 'Não foi possível ler como fórmula';
+
+  @override
+  String get chkUnknown => 'Não foi possível verificar';
+
+  @override
+  String get chkNothing => 'Não foi possível ler nada da seleção.';
+
+  @override
+  String get zoomLock => 'Bloquear zoom';
+
+  @override
+  String get zoomUnlock => 'Desbloquear zoom';
+
+  @override
+  String get tplLongPage => 'Página longa (largura A4)';
+
+  @override
+  String get tplLongPageHint => 'Cresce para baixo quando chega ao fim';
+
+  @override
+  String get fnAxisVariables => 'Nos eixos (o resto são controlos)';
+
+  @override
+  String get fnCursorLeft => 'Cursor para a esquerda';
+
+  @override
+  String get fnCursorRight => 'Cursor para a direita';
+
+  @override
+  String get fnEditGraph => 'Editar gráfico';
+
+  @override
+  String get fnTabFunctions => 'Funções';
+
+  @override
+  String get fnTabAxes => 'Eixos e estilo';
+
+  @override
+  String get fnDerivative => 'Mostrar derivada';
+
+  @override
+  String get fnArea => 'Sombrear área (integral)';
+
+  @override
+  String get fnAreaFrom => 'de';
+
+  @override
+  String get fnAreaTo => 'até';
+
+  @override
+  String get fnParameters => 'Parâmetros';
+
+  @override
+  String get fnParamRange => 'Intervalo do controlo';
+
+  @override
+  String get fnParamMin => 'Mínimo';
+
+  @override
+  String get fnParamMax => 'Máximo';
+
+  @override
+  String get fnAxisNames => 'Nomes dos eixos';
+
+  @override
+  String get fnXName => 'Eixo horizontal';
+
+  @override
+  String get fnYName => 'Eixo vertical';
+
+  @override
+  String get fnAutomatic => 'automático';
+
+  @override
+  String get fnPoints => 'Marcar zeros, extremos e interseções';
+
+  @override
+  String get fnHoles => 'Marcar lacunas (pontos vazios)';
+
+  @override
+  String get fnBackground => 'Fundo';
+
+  @override
+  String get fnNoBackground => 'Nenhum';
+
+  @override
+  String get fnFit => 'Ajustar curvas';
+
+  @override
+  String get fnEqualScale => 'Mesma escala';
+
+  @override
+  String get fnResetView => 'Repor';
+
+  @override
+  String get fnThreeD => 'Vista 3D (duas entradas)';
+
+  @override
+  String get fnZMin => 'z de';
+
+  @override
+  String get fnZMax => 'z até';
+
+  @override
+  String get fnOptions => 'Opções desta função';
+
+  @override
+  String get geoShowSides => 'Mostrar comprimentos dos lados';
+
+  @override
+  String get geoHideSides => 'Ocultar comprimentos dos lados';
+
+  @override
+  String get ctxSelectAll => 'Selecionar tudo';
+
+  @override
+  String get ctxOptions => 'Opções';
+
+  @override
   String get fnTools => 'Funções';
 
   @override
-  String get fnEdit => 'Selecionar e editar gráficos';
+  String get fnEdit => 'Selecionar e mover';
 
   @override
   String get fnNewGraph => 'Novo gráfico';
@@ -26,7 +220,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fnEditHint =>
-      'Arraste um gráfico para o mover ou um canto para o redimensionar. Toque nele para ver opções.';
+      'Toque para selecionar, arraste para mover, mantenha para opções. Dois dedos num objeto selecionado redimensionam e rodam; dois dedos dentro de um gráfico movem a sua vista.';
 
   @override
   String get fnEditFunctions => 'Editar funções';
@@ -47,14 +241,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get fnRemoveFunction => 'Remover função';
 
   @override
-  String get fnExpressionHint => 'p. ex. 2x^2 - 3 ou sen(x)';
+  String get fnExpressionHint => 'p. ex. y = 2x, f(x) = a sen(x), y < x^2';
 
   @override
   String get fnInvalid => 'Não é possível ler esta função';
 
   @override
   String get fnSyntaxHelp =>
-      'Use x como variável. Pode usar + - * / ^, parênteses, |x|, sqrt, sen, cos, tan, ln, log, exp, pi e e.';
+      'Escreva f(x) = …, y = …, x = 2 ou uma desigualdade como y ≤ x^2. As outras letras tornam-se controlos deslizantes. Pode usar + - * / ^, |x|, sqrt, root(n, x), sen, cos, tan, ln, log_2(x), exp, Re, Im, f\'(x), d/dx, int(f, a, b), lim(f, x->a), sum(k, 1, n, f), pi, e e i.';
 
   @override
   String get fnXMin => 'x de';
@@ -281,7 +475,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sketchImpossible => 'Não existe triângulo com essas medidas.';
 
   @override
-  String get geoEdit => 'Selecionar e editar';
+  String get geoEdit => 'Selecionar e mover';
 
   @override
   String get geoLockShape => 'Bloquear proporções';
@@ -2168,7 +2362,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get menuTwoFingerUndo => 'Desfazer com toque de dois dedos';
+  String get menuTwoFingerUndo =>
+      'Desfazer com toque de dois dedos, refazer com três';
 
   @override
   String get menuStrictPalm => 'Ignorar o dedo com a caneta por perto';

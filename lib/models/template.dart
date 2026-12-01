@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import 'dart:ui' show Color, Size;
+import 'dart:ui' show Color, Rect, Size;
 
 /// A type of background template of a page.
 ///
@@ -52,6 +52,17 @@ class PageTemplate {
   final double? customWidth;
   final double? customHeight;
 
+  /// A long page: as wide as a sheet of A4 and [scrollLength] long, which grows as its end is
+  /// reached. Its top is where the top of a sheet would be; everything on it keeps its place
+  /// while it grows.
+  final bool scroll;
+  final double scrollLength;
+
+  /// The paper of a long page, or null for any other template.
+  Rect? get strip => scroll
+      ? Rect.fromLTWH(-sheetWidth / 2, -sheetHeight / 2, sheetWidth, scrollLength)
+      : null;
+
   const PageTemplate({
     this.type = TemplateType.blank,
     this.lineColorValue = 0xFF9DB6D9,
@@ -60,6 +71,8 @@ class PageTemplate {
     this.infiniteFill = false,
     this.customWidth,
     this.customHeight,
+    this.scroll = false,
+    this.scrollLength = sheetHeight,
   });
 
   Color get lineColor => Color(lineColorValue);
@@ -96,10 +109,14 @@ class PageTemplate {
   /// If the template is finite (fixed-size sheet). B6: ruled / grid / dotes / planner are infinite
   /// by default. The user can turn them finite from the picker (check box "Infinite Pig"). Sheet is
   /// always finite. Blank / music / haven are always infinite.
-  bool get isFinite => type == TemplateType.sheet ||
+  bool get isFinite => !scroll && (type == TemplateType.sheet ||
       kStructuredTemplates.contains(type) ||
       (type != TemplateType.blank && type != TemplateType.music &&
-       type != TemplateType.habit && !infiniteFill);
+       type != TemplateType.habit && !infiniteFill));
+
+  /// Types that can be a long page: the ones that fill any area.
+  static bool supportsScroll(TemplateType type) =>
+      type != TemplateType.sheet && type != TemplateType.custom && !kStructuredTemplates.contains(type);
 
   PageTemplate copyWith({
     TemplateType? type,
@@ -109,6 +126,8 @@ class PageTemplate {
     bool? infiniteFill,
     double? customWidth,
     double? customHeight,
+    bool? scroll,
+    double? scrollLength,
   }) =>
       PageTemplate(
         type: type ?? this.type,
@@ -118,6 +137,8 @@ class PageTemplate {
         infiniteFill: infiniteFill ?? this.infiniteFill,
         customWidth: customWidth ?? this.customWidth,
         customHeight: customHeight ?? this.customHeight,
+        scroll: scroll ?? this.scroll,
+        scrollLength: scrollLength ?? this.scrollLength,
       );
 
   factory PageTemplate.fromJson(Map<String, dynamic> json) {
@@ -136,6 +157,11 @@ class PageTemplate {
           infiniteFill: infiniteFill,
           customWidth: (json['customW'] as num?)?.toDouble(),
           customHeight: (json['customH'] as num?)?.toDouble(),
+          scroll: json['scroll'] == true && supportsScroll(type),
+          scrollLength: switch (json['scrollLen']) {
+            final num v when v.isFinite => v.toDouble().clamp(sheetHeight, sheetHeight * 400),
+            _ => sheetHeight,
+          },
         );
       }
 
@@ -147,5 +173,7 @@ class PageTemplate {
         'infiniteFill': infiniteFill,
         if (customWidth != null) 'customW': customWidth,
         if (customHeight != null) 'customH': customHeight,
+        if (scroll) 'scroll': true,
+        if (scroll) 'scrollLen': scrollLength,
       };
 }

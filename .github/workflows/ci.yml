@@ -129,9 +129,7 @@ jobs:
       - name: Build signed APKs
         if: env.RELEASE_BUILD == 'true'
         run: |
-          # Save the Lite APK before the next build overwrites app-release.apk.
-          flutter build apk --release --target-platform android-arm64 --dart-define=INKLUS_LITE=true
-          mkdir -p dist && mv build/app/outputs/flutter-apk/app-release.apk dist/inklus-lite-arm64-v8a.apk
+          mkdir -p dist
           flutter build apk --release --split-per-abi
           cp build/app/outputs/flutter-apk/app-{armeabi-v7a,arm64-v8a,x86_64}-release.apk dist/
           # Include both ARM ABIs for devices with a 32-bit Android userspace.
@@ -264,7 +262,6 @@ jobs:
           |---|---|
           | Android (ARM, 32-bit and 64-bit) | `app-release.apk` |
           | Android (64-bit ARM) | `app-arm64-v8a-release.apk` |
-          | Android Lite (64-bit ARM, no handwriting recognition) | `inklus-lite-arm64-v8a.apk` |
           | Android (32-bit ARM) | `app-armeabi-v7a-release.apk` |
           | Android (x86_64 emulators) | `app-x86_64-release.apk` |
           | Linux (portable) | `Inklus-x86_64.AppImage` |

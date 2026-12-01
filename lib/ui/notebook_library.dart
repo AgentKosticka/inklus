@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import '../services/model_downloads.dart';
+import '../services/ocr_service.dart';
+import 'widgets/model_downloads_sheet.dart';
 import '../constants.dart';
 import '../models/page.dart' as models;
 
@@ -112,12 +115,25 @@ class _NotebookLibraryScreenState extends State<NotebookLibraryScreen> {
     );
   }
 
+  /// On the very first start the recognition downloads begin by themselves and are shown, so
+  /// that either can be cancelled knowing what it is for. Later starts quietly carry on with
+  /// whatever was not finished and not declined.
+  Future<void> _firstStartDownloads() async {
+    // (Not under test: a test neither has a network nor wants a dialog it did not ask for.)
+    if (!OcrService.isSupported || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    final downloads = ModelDownloads.instance;
+    final first = await downloads.firstStart();
+    await downloads.startMissing();
+    if (first && mounted) await showModelDownloads(context);
+  }
+
   @override
   void initState() {
     super.initState();
     _reload();
     _loadViewPref();
     _checkUpdates();
+    _firstStartDownloads();
     // .inklus Files open from outside (Files), Android. Desk: Files passed as argument
     // (double click /).
     for (final f in launchFiles) {

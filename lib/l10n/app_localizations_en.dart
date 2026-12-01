@@ -12,10 +12,204 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get mdlTitle => 'Handwriting recognition';
+
+  @override
+  String get mdlIntro =>
+      'Inklus reads handwriting on your device. Two downloads have started; you can cancel either one.';
+
+  @override
+  String get mdlHandwriting => 'Handwriting as text';
+
+  @override
+  String get mdlHandwritingSource => 'About 20 MB, from Google';
+
+  @override
+  String get mdlHandwritingLose =>
+      'Without it, handwriting cannot be turned into text or searched, and names and measurements written on a sketch are not read.';
+
+  @override
+  String get mdlMath => 'Written formulas';
+
+  @override
+  String get mdlMathSource => '32 MB, from the Inklus page on GitHub';
+
+  @override
+  String get mdlMathLose =>
+      'Without it, fractions, roots, limits and other written formulas are read by a simpler method that makes more mistakes.';
+
+  @override
+  String get mdlCancel => 'Cancel download';
+
+  @override
+  String get mdlRemove => 'Remove';
+
+  @override
+  String get mdlDownload => 'Download';
+
+  @override
+  String get mdlDownloading => 'Downloading…';
+
+  @override
+  String get mdlReady => 'Ready';
+
+  @override
+  String get mdlFailed =>
+      'The download did not finish. Check the connection and try again.';
+
+  @override
+  String get mdlDeclined => 'Not downloaded';
+
+  @override
+  String get selCheckSteps => 'Check steps';
+
+  @override
+  String get chkTitle => 'Step check';
+
+  @override
+  String get chkHint =>
+      'Each line is compared with the one above it. If a line was misread, correct it here.';
+
+  @override
+  String get chkStart => 'Starting point';
+
+  @override
+  String get chkFollows => 'Follows from the line above';
+
+  @override
+  String get chkDiffers => 'Not equal to the line above';
+
+  @override
+  String get chkLoses => 'Loses a solution of the line above';
+
+  @override
+  String get chkGains => 'Has a solution the line above does not have';
+
+  @override
+  String get chkUnread => 'Could not be read as a formula';
+
+  @override
+  String get chkUnknown => 'Could not be checked';
+
+  @override
+  String get chkNothing => 'Nothing could be read from the selection.';
+
+  @override
+  String get zoomLock => 'Lock zoom';
+
+  @override
+  String get zoomUnlock => 'Unlock zoom';
+
+  @override
+  String get tplLongPage => 'Long page (A4 width)';
+
+  @override
+  String get tplLongPageHint => 'Grows downwards as you reach its end';
+
+  @override
+  String get fnAxisVariables => 'On the axes (the rest are sliders)';
+
+  @override
+  String get fnCursorLeft => 'Cursor left';
+
+  @override
+  String get fnCursorRight => 'Cursor right';
+
+  @override
+  String get fnEditGraph => 'Edit graph';
+
+  @override
+  String get fnTabFunctions => 'Functions';
+
+  @override
+  String get fnTabAxes => 'Axes and style';
+
+  @override
+  String get fnDerivative => 'Show derivative';
+
+  @override
+  String get fnArea => 'Shade area (integral)';
+
+  @override
+  String get fnAreaFrom => 'from';
+
+  @override
+  String get fnAreaTo => 'to';
+
+  @override
+  String get fnParameters => 'Parameters';
+
+  @override
+  String get fnParamRange => 'Slider range';
+
+  @override
+  String get fnParamMin => 'Smallest';
+
+  @override
+  String get fnParamMax => 'Largest';
+
+  @override
+  String get fnAxisNames => 'Axis names';
+
+  @override
+  String get fnXName => 'Horizontal axis';
+
+  @override
+  String get fnYName => 'Vertical axis';
+
+  @override
+  String get fnAutomatic => 'automatic';
+
+  @override
+  String get fnPoints => 'Mark zeros, extremes and intersections';
+
+  @override
+  String get fnHoles => 'Mark gaps (empty points)';
+
+  @override
+  String get fnBackground => 'Background';
+
+  @override
+  String get fnNoBackground => 'None';
+
+  @override
+  String get fnFit => 'Fit curves';
+
+  @override
+  String get fnEqualScale => 'Equal scale';
+
+  @override
+  String get fnResetView => 'Reset';
+
+  @override
+  String get fnThreeD => '3D view (two inputs)';
+
+  @override
+  String get fnZMin => 'z from';
+
+  @override
+  String get fnZMax => 'z to';
+
+  @override
+  String get fnOptions => 'Options for this function';
+
+  @override
+  String get geoShowSides => 'Show side lengths';
+
+  @override
+  String get geoHideSides => 'Hide side lengths';
+
+  @override
+  String get ctxSelectAll => 'Select all';
+
+  @override
+  String get ctxOptions => 'Options';
+
+  @override
   String get fnTools => 'Functions';
 
   @override
-  String get fnEdit => 'Select and edit graphs';
+  String get fnEdit => 'Select and move';
 
   @override
   String get fnNewGraph => 'New graph';
@@ -25,7 +219,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fnEditHint =>
-      'Drag a graph to move it, a corner to resize it. Tap it for options.';
+      'Tap to select, drag to move, hold for options. Two fingers on a selected object scale and turn it; two fingers inside a graph move its view.';
 
   @override
   String get fnEditFunctions => 'Edit functions';
@@ -46,14 +240,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fnRemoveFunction => 'Remove function';
 
   @override
-  String get fnExpressionHint => 'e.g. 2x^2 - 3 or sin(x)';
+  String get fnExpressionHint => 'e.g. y = 2x, f(x) = a sin(x), y < x^2';
 
   @override
   String get fnInvalid => 'Can\'t read this function';
 
   @override
   String get fnSyntaxHelp =>
-      'Use x as the variable. You can use + - * / ^, brackets, |x|, sqrt, sin, cos, tan, ln, log, exp, pi and e.';
+      'Write f(x) = …, y = …, x = 2, or an inequality such as y ≤ x^2. Other letters become sliders. You can use + - * / ^, |x|, sqrt, root(n, x), sin, cos, tan, ln, log_2(x), exp, Re, Im, f\'(x), d/dx, int(f, a, b), lim(f, x->a), sum(k, 1, n, f), pi, e and i.';
 
   @override
   String get fnXMin => 'x from';
@@ -280,7 +474,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sketchImpossible => 'No triangle has these measurements.';
 
   @override
-  String get geoEdit => 'Select and edit';
+  String get geoEdit => 'Select and move';
 
   @override
   String get geoLockShape => 'Lock shape proportions';
@@ -2161,7 +2355,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get menuTwoFingerUndo => 'Undo with a two-finger tap';
+  String get menuTwoFingerUndo => 'Undo with a two-finger tap, redo with three';
 
   @override
   String get menuStrictPalm => 'Ignore fingers while the pen is near';

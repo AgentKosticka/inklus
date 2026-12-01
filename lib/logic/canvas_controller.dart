@@ -75,6 +75,20 @@ abstract class _CanvasCore extends ChangeNotifier {
   void _touchLive();
   void _notifyToolContext();
   void _notifyBottomBarContext();
+
+  /// The point of the page in the middle of what is shown, or null before anything is.
+  Offset? get _viewCentre;
+
+  bool get zoomLocked;
+
+  /// Notes down, a moment later, how the note is being looked at.
+  void _rememberViewSoon();
+
+  /// Puts the view back where the note was left.
+  void _restoreView();
+
+  /// The paper of a long page, grown if the view has reached its end.
+  Rect _grown(Rect strip, double viewBottom);
 }
 
 /// The information from the canvas that IU translates and displays.
@@ -235,6 +249,7 @@ class CanvasController extends _CanvasCore
       : _note = initial ?? Note.newBlank(),
         _notebookId = notebookId ?? '' {
     _loadInputPrefs();
+    _restoreViewPending = true;
   }
 
   /// Wait after last change before saving onto disk. It's short at first: before it was
@@ -298,6 +313,30 @@ class CanvasController extends _CanvasCore
   bool get continuousScroll => _continuousScroll;
 
   static const _prefTwoFingerUndo = 'two_finger_undo';
+  static const _prefZoomLocked = 'zoom_locked';
+  bool _zoomLocked = false;
+
+  /// The zoom stays as it is: two fingers only move the page. For writing without the page
+  /// jumping to another size under a resting hand.
+  @override
+  bool get zoomLocked => _zoomLocked;
+
+  void setZoomLocked(bool value) {
+    if (value == _zoomLocked) return;
+    _zoomLocked = value;
+    notifyListeners();
+    SharedPreferences.getInstance()
+        .then((p) => p.setBool(_prefZoomLocked, value))
+        .catchError((_) => false);
+  }
+
+  /// Lets the page run on after a flick at [velocity] (screen units a second). Set by the
+  /// canvas, which owns the clock; used by every layer that scrolls the page.
+  void Function(Offset velocity)? onFling;
+
+  /// The pen has just come down. Whatever a finger was doing at that moment was the hand
+  /// settling on the page: every layer takes it back.
+  final penLanded = ValueNotifier<int>(0);
   static const _prefEraserAutoRevert = 'eraser_auto_revert';
   static const _prefStrictPalm = 'strict_palm_rejection';
   bool _twoFingerUndo = false;
@@ -480,7 +519,135 @@ class CanvasController extends _CanvasCore
   /// [geoTool]: the two bars take each other's place.
   GraphTool? _graphTool;
   GraphTool? get graphTool => _graphTool;
-  bool get functionToolsActive => _graphTool != null;
+  /// The paper of a long page, a sheet longer when the view has come within half a sheet of
+  /// its end. It grows only while there is something written near enough to that end: an
+  /// empty page does not run away from whoever scrolls down it.
+  @override
+  Rect _grown(Rect strip, double viewBottom) {
+    const sheet = PageTemplate.sheetHeight;
+    if (viewBottom < strip.bottom - sheet * 0.5) return strip;
+    final written = _lowestContent(strip.top);
+    final most = max(sheet, written - strip.top + sheet * 2);
+    final length = min(page.template.scrollLength + sheet, most);
+    if (length <= page.template.scrollLength) return strip;
+    page.template = page.template.copyWith(scrollLength: length);
+    _touchLive();
+    return page.template.strip!;
+  }
+
+  int _lowestVersion = -1;
+  double _lowest = 0;
+
+  /// How far down the page anything has been put; [fallback] on an empty page.
+  double _lowestContent(double fallback) {
+    if (_lowestVersion == _contentVersion) return _lowest;
+    var low = fallback;
+    for (final s in page.strokes) {
+      for (final p in s.points) {
+        if (p.y > low) low = p.y;
+      }
+    }
+    for (final i in page.images) {
+      low = max(low, i.bounds.bottom);
+    }
+    for (final t in page.textItems) {
+      low = max(low, t.rect.bottom);
+    }
+    final figures = resolveGeometry(page.geometry);
+    for (final f in figures) {
+      if (f == null) continue;
+      low = max(low, f.kind == GeoKind.graph ? f.box.bottom : f.p.dy);
+    }
+    _lowestVersion = _contentVersion;
+    return _lowest = low;
+  }
+
+  // ---- Where each note was left ----
+
+  /// For every note, the page that was open and how it was seen: [page, scale, x, y].
+  static Map<String, List<double>>? _views;
+  static Future<void>? _viewsLoading;
+  static const _viewsKey = 'note_views_v1';
+  bool _viewMoved = false;
+
+  /// The view is to be put back where the note was left, once it is first laid out.
+  bool _restoreViewPending = false;
+
+  static Future<void> _loadViews() => _viewsLoading ??= () async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = jsonDecode(prefs.getString(_viewsKey) ?? '{}');
+      _views = {
+        if (stored is Map<String, dynamic>)
+          for (final e in stored.entries)
+            if (e.value case final List<dynamic> v
+                when v.length == 4 && v.every((n) => n is num && n.isFinite))
+              e.key: [for (final n in v) (n as num).toDouble()],
+      };
+    } catch (_) {
+      _views = {};
+    }
+  }();
+
+  @override
+  void _rememberViewSoon() {
+    // Written down with the next save, and when the note is closed: no timer of its own.
+    if (_viewInitialized && !_restoreViewPending) _viewMoved = true;
+  }
+
+  /// Writes down where this note is being left.
+  void _flushViewMemory() {
+    final views = _views;
+    if (views == null || !_viewInitialized || !_viewMoved) return;
+    _viewMoved = false;
+    views.remove(note.id);
+    views[note.id] = [pageIndex.toDouble(), _scale, _translate.dx, _translate.dy];
+    // The notes opened longest ago are forgotten first.
+    while (views.length > 300) {
+      views.remove(views.keys.first);
+    }
+    SharedPreferences.getInstance().then((p) => p.setString(_viewsKey, jsonEncode(views))).ignore();
+  }
+
+  /// Puts the view back where the note was left the last time, if it was.
+  @override
+  void _restoreView() {
+    if (!_restoreViewPending) return;
+    final views = _views;
+    if (views == null) {
+      // Not read yet: done as soon as it is, unless the user has moved meanwhile.
+      final was = (_scale, _translate, pageIndex);
+      _loadViews().then((_) {
+        if (!_disposed && _restoreViewPending && was == (_scale, _translate, pageIndex)) _restoreView();
+      });
+      return;
+    }
+    _restoreViewPending = false;
+    final saved = views[note.id];
+    if (saved == null) return;
+    final index = saved[0].round();
+    if (index != pageIndex) {
+      if (index < 0 || index >= pageCount) return;
+      goToPage(index);
+      fitView(viewportSize);
+    }
+    _setView(saved[1], Offset(saved[2], saved[3]));
+  }
+
+  /// Empties the clipboard, which belongs to the whole app: for tests, which otherwise hand it
+  /// on to each other.
+  @visibleForTesting
+  static void clearClipboard() => _CanvasSelection._emptyClipboard();
+
+  @override
+  Offset? get _viewCentre =>
+      viewportSize.isEmpty ? null : viewportToWorld(viewportSize.center(Offset.zero), viewportSize);
+
+  /// The one tool for objects, whichever bar it was picked from: tap to select, drag to move.
+  bool get cursorActive => _geoTool == GeoTool.edit;
+
+  /// A tool of the functions bar is in hand: placing a graph, or the cursor picked from that bar.
+  bool get functionToolsActive => _graphTool != null || (_graphBarOpen && cursorActive);
 
   /// A geometry or functions tool has the page instead of the pen, eraser or lasso.
   bool get overlayToolActive => _geoTool != null || _graphTool != null;
@@ -494,28 +661,67 @@ class CanvasController extends _CanvasCore
 
   void closeFunctions() {
     if (!_graphBarOpen && _graphTool == null) return;
+    final cursor = _graphBarOpen && cursorActive;
     _graphBarOpen = false;
-    if (_graphTool != null) toolRevision++;
+    if (_graphTool != null || cursor) toolRevision++;
     _graphTool = null;
+    if (cursor) _geoTool = null;
     _notifyToolContext();
     notifyListeners();
   }
 
+  /// [GraphTool.edit] is the cursor geometry has too ([GeoTool.edit]), under the functions bar.
   void setGraphTool(GraphTool? tool) {
-    if (_graphTool == tool && (tool == null || _graphBarOpen)) return;
+    final cursor = tool == GraphTool.edit;
+    if (cursor ? (cursorActive && _graphBarOpen) : (_graphTool == tool && (tool == null || _graphBarOpen) && !(_graphBarOpen && cursorActive))) {
+      return;
+    }
     if (tool != null) {
       _graphBarOpen = true;
       _geoBarOpen = false;
-      _geoTool = null;
       commitEditingText();
       if (hasLassoSelection) clearLassoSelection();
       _selectedImageId = null;
     }
-    _graphTool = tool;
+    // Leaving the cursor of this bar, or taking it.
+    if (cursor || _graphBarOpen) _geoTool = cursor ? GeoTool.edit : null;
+    _graphTool = cursor ? null : tool;
     toolRevision++;
     _notifyToolContext();
     notifyListeners();
   }
+
+  /// How far the selection has been turned by the gesture in progress, in degrees; null when
+  /// nothing is being turned. Shown next to it.
+  double? _turnReadout;
+  double? get turnReadout => _turnReadout;
+  void setTurnReadout(double? degrees) {
+    if (_turnReadout == degrees) return;
+    _turnReadout = degrees;
+    notifyListeners();
+  }
+
+  /// [radians] pulled to the nearest eighth of a turn (0°, 45°, 90° …) when it is close to one.
+  static double snapTurn(double radians) {
+    const eighth = pi / 4, pull = 3.5 * pi / 180;
+    final nearest = (radians / eighth).roundToDouble() * eighth;
+    return (radians - nearest).abs() <= pull ? nearest : radians;
+  }
+
+  /// [radians] as the degrees shown for a turn: -180 to 180, to a tenth.
+  static double turnDegrees(double radians) {
+    var degrees = radians * 180 / pi % 360;
+    if (degrees > 180) degrees -= 360;
+    final tenth = (degrees * 10).roundToDouble() / 10;
+    return tenth == 0 ? 0 : tenth;
+  }
+
+  /// An object is being dragged by the layer above the page; a second finger then scales and
+  /// turns it instead of moving the page.
+  bool objectDragActive = false;
+
+  /// Two fingers have a graph's view or a selected object: the page stays where it is.
+  bool twoFingerObjectGesture = false;
 
   /// The functions tool finished a graph.
   void graphObjectFinished() {
@@ -984,6 +1190,7 @@ class CanvasController extends _CanvasCore
       _fingerDrawingUserSet = prefs.getBool(_prefFingerDrawingUserSet) ?? false;
       _continuousScroll = prefs.getBool(_prefContinuousScroll) ?? true;
       _twoFingerUndo = prefs.getBool(_prefTwoFingerUndo) ?? false;
+      _zoomLocked = prefs.getBool(_prefZoomLocked) ?? false;
       _strictPalmRejection = prefs.getBool(_prefStrictPalm) ?? false;
       _eraserAutoRevert = prefs.getBool(_prefEraserAutoRevert) ?? true;
       _loadStrokeSettings(prefs);
@@ -1317,6 +1524,10 @@ class CanvasController extends _CanvasCore
         height: sheetSize.height,
       );
       if (!sheet.inflate(4).contains(worldPoint)) return;
+    }
+    // A long page: the same for its paper.
+    if (tool != ToolType.eraser && page.template.strip?.inflate(4).contains(worldPoint) == false) {
+      return;
     }
     // To block write if the activated layer is blocked.
     if (_isLayerLocked(_activeLayerIndex) && tool != ToolType.eraser) {
@@ -1722,6 +1933,8 @@ class CanvasController extends _CanvasCore
       colours.forEach(_notePaletteUse);
     }
     if (!preview) _undoStack.push(CanvasAction(geometryBefore: before ?? page.geometry, geometryAfter: next));
+    // Objects went away: what was selected by its place in the list no longer is what it was.
+    if (next.length < page.geometry.length && hasSelectedGeometry) clearLassoSelection();
     page.geometry = next;
     if (preview) {
       _touchLive();
@@ -1747,7 +1960,12 @@ class CanvasController extends _CanvasCore
   void _applyAction(CanvasAction action, {required bool undo}) {
     final p = page;
     final geometry = undo ? action.geometryBefore : action.geometryAfter;
-    if (geometry != null) p.geometry = geometry;
+    if (geometry != null) {
+      if (identical(p, page) && geometry.length < p.geometry.length && hasSelectedGeometry) {
+        clearLassoSelection();
+      }
+      p.geometry = geometry;
+    }
     applyOrderedSwap<Stroke>(
       p.strokes,
       remove: undo ? action.strokesAdded : action.strokesRemoved,
@@ -2419,6 +2637,7 @@ class CanvasController extends _CanvasCore
     _undoStacks.clear(); // otra nota: lo anterior ya no aplica
     _resetPageState();
     _viewInitialized = false;
+    _restoreViewPending = true;
     _touch();
   }
 
@@ -2431,6 +2650,7 @@ class CanvasController extends _CanvasCore
     onCanvasTap = null;
     _resetPageState();
     _viewInitialized = false;
+    _restoreViewPending = true;
     _contentVersion++;
     notifyListeners();
   }
@@ -2451,6 +2671,7 @@ class CanvasController extends _CanvasCore
   /// Save at once if there are challenges. Security call several times: if there are no challenges
   /// write nothing.
   Future<void> saveNow() async {
+    _flushViewMemory();
     _saveTimer?.cancel();
     if (!_dirty || _notebookId.isEmpty) return;
     _dirty = false;
@@ -2482,6 +2703,7 @@ class CanvasController extends _CanvasCore
   @override
   void dispose() {
     _disposed = true;
+    _flushViewMemory();
     _saveTimer?.cancel();
     _holdTimer?.cancel();
     _laserTicker?.cancel();

@@ -7,9 +7,30 @@ mixin _CanvasSelection on _CanvasCore {
   // ---- Loan selection -- --
   List<Offset> _lassoPath = [];
   Set<int> _selectedGeometry = {};
-  List<Construction> _clipboardGeometry = [];
+  // What was copied is kept for the whole app, not for one open note: it is pasted into another
+  // note or notebook as readily as into the page it came from.
+  static List<Construction> _clipboardGeometry = [];
+
+  /// The page the clipboard was copied from; pasted anywhere else it is put in view.
+  static Object? _clipboardPage;
   List<Construction>? _gestureGeometry;
   bool get hasSelectedGeometry => _selectedGeometry.isNotEmpty;
+
+  /// The graphs that are all there is in the selection, or empty when anything else is selected
+  /// too: a graph is styled and edited as a graph, not as a figure of points and lines.
+  List<int> get selectedGraphs {
+    if (_selectedGeometry.isEmpty ||
+        _selectedStrokes.isNotEmpty ||
+        _selectedImageIds.isNotEmpty ||
+        _selectedTextIds.isNotEmpty) {
+      return const [];
+    }
+    final nodes = page.geometry;
+    if (_selectedGeometry.any((i) => i >= nodes.length || nodes[i].kind != GeoKind.graph)) {
+      return const [];
+    }
+    return _selectedGeometry.toList()..sort();
+  }
 
   /// The tool in hand before the lasso was picked up, and whether the move tool is only active
   /// because a lasso selection exists. Letting the selection go returns to that tool.
@@ -90,9 +111,9 @@ mixin _CanvasSelection on _CanvasCore {
   List<Stroke> _selectedStrokes = [];
 
   // ---- Pig paper (copy / past) -- --
-  List<Stroke> _clipboardStrokes = [];
-  List<ImageItem> _clipboardImages = [];
-  List<TextItem> _clipboardTexts = [];
+  static List<Stroke> _clipboardStrokes = [];
+  static List<ImageItem> _clipboardImages = [];
+  static List<TextItem> _clipboardTexts = [];
 
   List<Offset> get lassoPath => List.unmodifiable(_lassoPath);
   List<Stroke> get selectedStrokes => List.unmodifiable(_selectedStrokes);
@@ -494,7 +515,15 @@ mixin _CanvasSelection on _CanvasCore {
   }
 
   /// Copy selection (prints, images and texts) to internal clipboard.
-  bool _renameClipboardPoints = false;
+  static bool _renameClipboardPoints = false;
+
+  static void _emptyClipboard() {
+    _clipboardGeometry = [];
+    _clipboardStrokes = [];
+    _clipboardImages = [];
+    _clipboardTexts = [];
+    _clipboardPage = null;
+  }
 
   void copySelectedStrokes({bool renamePoints = false}) {
     if (!hasLassoSelection) return;
@@ -503,19 +532,39 @@ mixin _CanvasSelection on _CanvasCore {
     _clipboardStrokes = List<Stroke>.from(_selectedStrokes);
     _clipboardImages = selectedImages;
     _clipboardTexts = selectedTexts;
+    _clipboardPage = page;
     _notifyBottomBarContext();
   }
 
   /// Fits clipboard at the current page (in the active layer), moved [kPasteOffset] That's how we
   /// select what's glued.
-  void pasteStrokes() {
+  ///
+  /// With [at] (a place that was held on the page) what is pasted is centred there instead.
+  void pasteStrokes({Offset? at}) {
     if (!hasClipboard) return;
     // Filling into a blocked layer doesn't make sense.
     if (_isLayerLocked(_activeLayerIndex)) {
       _onLayerBlocked?.call();
       return;
     }
-    const offset = Offset(kPasteOffset, kPasteOffset);
+    var offset = const Offset(kPasteOffset, kPasteOffset);
+    // On another page than it came from, where it lay there may be far outside what is shown:
+    // it goes to the middle of the view.
+    if (at == null && !identical(_clipboardPage, page)) at = _viewCentre;
+    if (at != null) {
+      final places = <Offset>[
+        for (final s in _clipboardStrokes)
+          for (final p in s.points) Offset(p.x, p.y),
+        for (final i in _clipboardImages) Offset(i.x, i.y),
+        for (final t in _clipboardTexts) Offset(t.x, t.y),
+        for (final n in _clipboardGeometry)
+          if (n.kind == GeoKind.point)
+            n.position
+          else if (n.graph != null)
+            n.position + n.graph!.size.center(Offset.zero),
+      ];
+      if (places.isNotEmpty) offset = at - polygonBounds(places).center;
+    }
     // They preserve color, fill, figure and settings and stick them to the active layer.
     final strokes = [
       for (final s in _clipboardStrokes)
@@ -660,6 +709,7 @@ mixin _CanvasSelection on _CanvasCore {
   void duplicateSelectedStrokes({bool renamePoints = false}) {
     if (!hasLassoSelection) return;
     final saved = (_clipboardStrokes, _clipboardImages, _clipboardTexts, _clipboardGeometry, _renameClipboardPoints);
+    final savedPage = _clipboardPage;
     copySelectedStrokes(renamePoints: renamePoints);
     pasteStrokes();
     _clipboardStrokes = saved.$1;
@@ -667,6 +717,7 @@ mixin _CanvasSelection on _CanvasCore {
     _clipboardTexts = saved.$3;
     _clipboardGeometry = saved.$4;
     _renameClipboardPoints = saved.$5;
+    _clipboardPage = savedPage;
     _notifyBottomBarContext();
   }
 
@@ -687,6 +738,7 @@ mixin _CanvasSelection on _CanvasCore {
     required double scaleFactor,
     required double rotationAngle,
     required Offset pivotPoint,
+    Offset translate = Offset.zero,
   }) {
     if (!hasLassoSelection) return;
     final cosA = cos(rotationAngle);
@@ -695,8 +747,8 @@ mixin _CanvasSelection on _CanvasCore {
       final dx = (x - pivotPoint.dx) * scaleFactor;
       final dy = (y - pivotPoint.dy) * scaleFactor;
       return Offset(
-        dx * cosA - dy * sinA + pivotPoint.dx,
-        dx * sinA + dy * cosA + pivotPoint.dy,
+        dx * cosA - dy * sinA + pivotPoint.dx + translate.dx,
+        dx * sinA + dy * cosA + pivotPoint.dy + translate.dy,
       );
     }
 

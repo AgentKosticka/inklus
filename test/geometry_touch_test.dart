@@ -103,8 +103,10 @@ void main() {
     final before = points();
     final onPoint = c.worldToViewport(before.first, const Size(800, 600));
 
-    // Without the ruler the pen drags the point.
-    var pen = await tester.startGesture(onPoint, kind: PointerDeviceKind.stylus);
+    // Without the ruler a finger drags the point, once it is selected.
+    c.selectGeometryAt(before.first);
+    await tester.pump();
+    var pen = await tester.startGesture(onPoint, kind: PointerDeviceKind.touch);
     for (var i = 1; i <= 6; i++) {
       await pen.moveTo(onPoint + Offset(0, i * 10.0));
     }
@@ -119,7 +121,7 @@ void main() {
     c.setRulerTransform(before.first, 0);
     await tester.pump();
     expect(c.hitsRuler(before.first), isTrue);
-    pen = await tester.startGesture(onPoint, kind: PointerDeviceKind.stylus);
+    pen = await tester.startGesture(onPoint, kind: PointerDeviceKind.touch);
     for (var i = 1; i <= 6; i++) {
       await pen.moveTo(onPoint + Offset(0, i * 10.0));
     }

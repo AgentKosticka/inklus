@@ -35,7 +35,7 @@ Inklus is distributed as an APK on [**GitHub Releases**](https://github.com/Agen
 2. Open it. Android will ask you to allow **installing apps from unknown sources** for your browser or file manager: grant it for this installation only.
 3. Updates install the same way, on top of the previous version, without losing your notes.
 
-**Modest phone or tablet?** Use **`inklus-lite-arm64-v8a.apk`**: ~17 MB smaller, without handwriting recognition (search by typed text and everything else works). You can also enable **Settings → Battery & memory saver**.
+**Handwriting recognition** is downloaded on first start, in two parts you can each decline: reading handwriting as text, and reading written formulas. Everything else works without them. On a modest phone or tablet you can also enable **Settings → Battery & memory saver**.
 
 ## 🖥️ Install (Linux)
 

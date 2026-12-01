@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/gestures.dart'
-    show DragStartBehavior, PointerDeviceKind;
+    show
+        DragStartBehavior,
+        PointerDeviceKind,
+        kMiddleMouseButton,
+        kPrimaryStylusButton,
+        kSecondaryMouseButton,
+        kSecondaryStylusButton;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,10 +23,14 @@ import '../../logic/palm_rejection.dart';
 import '../../logic/ruler.dart';
 import '../../models/construction.dart';
 import '../../models/function_graph.dart';
+import '../../models/id.dart';
 import '../../models/stroke.dart';
 import '../editor/anchored_popover.dart';
 import '../editor/function_graph_dialogs.dart';
 import '../editor/geometry_popover.dart';
+import '../editor/page_menu.dart';
+import '../../logic/function_plot.dart';
+import 'graph_painter.dart';
 import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
@@ -29,11 +42,12 @@ import 'world_painter.dart' show paintConstructionPath;
 ///
 /// * With a construction tool ([CanvasController.geoTool]) it owns the whole page: taps place
 ///   points and build objects, and a small bar at the bottom says what the next tap does.
-/// * With [GeoTool.edit] a drag moves an object and a tap opens its menu
-///   (rename, style, delete).
-/// * While writing the same gestures work on points, lines, circles and locked figures.
-/// * With a functions tool ([CanvasController.graphTool]) the same gestures make, move and resize
-///   function graphs, under a bar of the same shape.
+/// * With the cursor ([GeoTool.edit], the one tool for objects whichever bar it was picked from)
+///   a tap selects an object, a drag moves it and holding it opens its menu (rename, style,
+///   delete). Graphs are resized by their corners, and their sliders and marked points answer.
+/// * While writing, a finger does the same on points, lines, circles, graphs and locked figures.
+///   The pen keeps writing over them: its tap selects, its hold opens the menu, its drag is ink.
+/// * With [GraphTool.create] a drag draws the box of a new graph.
 class ConstructionTools extends StatefulWidget {
   final CanvasController controller;
 
@@ -42,11 +56,16 @@ class ConstructionTools extends StatefulWidget {
 
   /// Every finger on the page, including those the canvas below received.
   final ValueListenable<Set<int>>? fingersDown;
+
+  /// The pen came down on this layer: the canvas drops what a resting hand had begun, as it
+  /// does when the pen comes down on the page itself.
+  final VoidCallback? onPenDown;
   const ConstructionTools({
     super.key,
     required this.controller,
     this.palm,
     this.fingersDown,
+    this.onPenDown,
   });
   @override
   State<ConstructionTools> createState() => _ConstructionToolsState();
@@ -94,17 +113,55 @@ class _ConstructionToolsState extends State<ConstructionTools> {
   GeoStyle get style => c.geoStyle;
 
   /// Tap and drag act on existing objects instead of building new ones.
-  bool get editing => graphTool == null ? tool == null || tool == GeoTool.edit : graphTool == GraphTool.edit;
+  bool get editing => graphTool == null && (tool == null || tool == GeoTool.edit);
 
   /// A new graph is being placed: a drag draws its box, a tap drops one of the usual size.
   bool get placingGraph => graphTool == GraphTool.create;
 
   /// Graphs show their corner handles and can be resized by them.
-  bool get resizesGraphs => graphTool == GraphTool.edit || tool == GeoTool.edit;
+  bool get resizesGraphs => tool == GeoTool.edit;
 
   /// The corner of the graph being resized, and the box being drawn for a new one.
   GraphCorner? resizing;
   Offset? boxOrigin, boxTip;
+
+  /// The slider of a graph that is being dragged.
+  GraphSlider? sliding;
+
+  /// A handle of the selection is being dragged: it is turned (true) or scaled (false).
+  bool? turning;
+  double turnRaw = 0, turnApplied = 0, scaleDistance = 1;
+  bool handleMoved = false;
+  Offset handlePivot = Offset.zero;
+  List<Stroke> strokesBefore = const [];
+
+  /// The whole selection follows the drag, not only the object under it.
+  bool movingSelection = false;
+
+  /// While writing, the pointer that is drawing ink through this layer: the pen over an object.
+  int? inkPointer;
+  Offset? inkDown, inkGlobal;
+  DateTime inkAt = DateTime(0);
+  bool inkMoved = false;
+  Timer? inkHold;
+
+  /// Whether a pointer of [kind] writes while no tool for objects is in hand. Its tap still
+  /// selects and its hold still opens a menu.
+  bool inks(PointerDeviceKind? kind) =>
+      tool == null &&
+      graphTool == null &&
+      !penOnSlider &&
+      (kind != PointerDeviceKind.touch || c.fingerDrawingEnabled);
+
+  /// The press in progress began on the slider of a graph: a slider is there to be dragged,
+  /// with the pen as with a finger, and nobody means to write on its knob.
+  bool penOnSlider = false;
+
+  bool onSlider(Offset p) {
+    if (c.hitsRuler(p)) return false;
+    final i = hitGraph(nodes, p, 0);
+    return i != null && graphSliderAt(nodes[i].graph!, p - nodes[i].position, 10 / c.scale) != null;
+  }
 
   /// While writing, grab points, linework, circle rims, graph frames and locked figures.
   bool get inlineEditing =>
@@ -112,8 +169,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       graphTool == null &&
       nodes.isNotEmpty &&
       _inkTools.contains(c.tool) &&
-      !c.laserMode &&
-      !c.hasLassoSelection;
+      !c.laserMode;
 
   final touches = <int, Offset>{};
   bool navigating = false;
@@ -127,47 +183,130 @@ class _ConstructionToolsState extends State<ConstructionTools> {
   void initState() {
     super.initState();
     widget.fingersDown?.addListener(_fingersChanged);
+    c.penLanded.addListener(_penLanded);
+  }
+
+  /// What kind of pointer is dragging.
+  PointerDeviceKind? dragKind;
+
+  /// The finger landed on an object that is not selected: it scrolls the page.
+  bool scrollsInstead = false;
+
+  /// The pen came down while a finger was dragging something: that finger was the hand settling
+  /// on the page. What it moved goes back where it was.
+  void _penLanded() {
+    if (!mounted || dragKind != PointerDeviceKind.touch) return;
+    if (dragging == null && turning == null && !movingSelection) return;
+    final had = c.twoFingerObjectGesture;
+    c.twoFingerObjectGesture = false;
+    _secondFinger();
+    c.twoFingerObjectGesture = had;
   }
 
   @override
   void dispose() {
     widget.fingersDown?.removeListener(_fingersChanged);
+    c.penLanded.removeListener(_penLanded);
+    inkHold?.cancel();
+    c.objectDragActive = false;
+    if (dragging != null || turning != null) graphDraft = false;
     super.dispose();
   }
 
-  /// A second finger anywhere turns the gesture into navigation: a point that was being dragged
-  /// goes back to where it was.
+  /// A second finger anywhere ends what one finger was doing. Where the two now scale and turn
+  /// the object (the canvas decides, it sees every finger), the drag so far stays; otherwise the
+  /// gesture is navigation and a point that was being dragged goes back to where it was.
   void _fingersChanged() {
     final count = widget.fingersDown!.value.length;
     if (count < 2 || navigating) return;
+    _secondFinger();
+  }
+
+  void _secondFinger() {
     navigating = true;
+    c.beginPinch();
+    pinchFocal = null;
+    if (c.twoFingerObjectGesture) {
+      if (mounted) {
+        setState(() {
+          dragOrigin = dragTip = boxOrigin = boxTip = null;
+          finishDrag();
+        });
+      }
+      return;
+    }
     if (dragging != null && before != null) {
       c.setGeometry(before!, preview: true);
     }
+    if (movingSelection) c.restoreStrokeSelection(strokesBefore);
+    if (turning != null && handleMoved) c.commitTransformSelection(strokesBefore);
+    c.setTurnReadout(null);
+    c.objectDragActive = false;
+    graphDraft = false;
     if (!mounted) return;
     setState(() {
       before = null;
       dragging = null;
       fingerPan = false;
       resizing = null;
+      sliding = null;
+      turning = null;
+      movingSelection = false;
       rulerGrab = dragOrigin = dragTip = boxOrigin = boxTip = null;
     });
   }
+
+  /// The pen came down on an object while writing: it writes, as everywhere else on the page.
+  void _inkDown(PointerDownEvent e) {
+    final eraser =
+        e.kind == PointerDeviceKind.invertedStylus ||
+        (e.kind == PointerDeviceKind.mouse && (e.buttons & kSecondaryMouseButton) != 0) ||
+        (e.kind == PointerDeviceKind.stylus &&
+            (e.buttons & (kPrimaryStylusButton | kSecondaryStylusButton)) != 0);
+    inkPointer = e.pointer;
+    inkDown = e.localPosition;
+    inkGlobal = e.position;
+    inkAt = DateTime.now();
+    inkMoved = false;
+    c.beginStroke(
+      world(e.localPosition),
+      PalmRejection.isStylusKind(e.kind) ? c.curvePressure(e.pressure) : e.pressure,
+      tool: eraser ? ToolType.eraser : c.tool,
+    );
+    inkHold?.cancel();
+    final pointer = e.pointer;
+    inkHold = Timer(_holdTime, () {
+      if (!mounted || inkPointer != pointer || inkMoved) return;
+      // Held still on the object: not a dot, its menu.
+      c.cancelStroke();
+      final at = inkDown!, global = inkGlobal!;
+      inkPointer = null;
+      hold(world(at), global);
+    });
+  }
+
+  static const _holdTime = Duration(milliseconds: 550);
 
   /// A finger that is not allowed to draw still scrolls the page.
   bool passive(PointerDeviceKind? kind) =>
       kind == PointerDeviceKind.touch && !c.fingerDrawingEnabled;
 
   void pointerDown(PointerDownEvent e) {
+    penOnSlider = tool == null && graphTool == null && onSlider(world(e.localPosition));
     if (touches.isEmpty && (widget.fingersDown?.value.length ?? 0) <= 1) {
       navigating = false;
     }
     if (PalmRejection.isStylusKind(e.kind)) {
       widget.palm?.stylusDownEvent(e.pointer);
       c.onStylusDetected();
+      widget.onPenDown?.call();
+      if (inks(e.kind)) _inkDown(e);
       return;
     }
-    if (e.kind != PointerDeviceKind.touch) return;
+    if (e.kind != PointerDeviceKind.touch) {
+      if (inks(e.kind) && (e.buttons & kMiddleMouseButton) == 0) _inkDown(e);
+      return;
+    }
     // A hovering pen only blocks fingers that would change something, as on the canvas.
     final edits = editing || c.fingerDrawingEnabled || c.strictPalmRejection;
     if (widget.palm?.rejectTouch(
@@ -179,40 +318,89 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       return;
     }
     touches[e.pointer] = e.localPosition;
-    if (touches.length != 2) return;
-    navigating = true;
-    if (dragging != null && before != null) {
-      c.setGeometry(before!, preview: true);
+    if (inks(e.kind) && touches.length == 1) {
+      _inkDown(e);
+      return;
     }
-    setState(() {
-      before = null;
-      dragging = null;
-      fingerPan = false;
-      resizing = null;
-      rulerGrab = dragOrigin = dragTip = boxOrigin = boxTip = null;
-    });
+    if (touches.length != 2) return;
+    if (inkPointer != null) {
+      // A second finger: the first was not writing after all.
+      inkHold?.cancel();
+      c.cancelStroke();
+      inkPointer = null;
+    }
+    // With the canvas around, it has seen both fingers and says what they do together.
+    if (widget.fingersDown == null) _secondFinger();
   }
 
+  /// Where the two fingers moving the page last were, between them.
+  Offset? pinchFocal;
+
   void pointerUp(PointerEvent e) {
+    final pinching = touches.length == 2 && touches.containsKey(e.pointer);
     touches.remove(e.pointer);
+    if (pinching && pinchFocal != null) {
+      c.endPinch(pinchFocal!);
+      pinchFocal = null;
+    }
+    if (e.pointer == inkPointer) {
+      inkHold?.cancel();
+      inkPointer = null;
+      final p = world(e.localPosition);
+      final quick = DateTime.now().difference(inkAt) < const Duration(milliseconds: 300);
+      // A short tap right on an object selects it. Anything else was writing: a dot next to a
+      // line stays a dot.
+      var onObject = !c.hitsRuler(p) && hitConstruction(nodes, p, 9 / c.scale, inline: true) != null;
+      // Inside a graph only its sliders and marked points answer a tap of the pen.
+      final inside = c.hitsRuler(p) ? null : hitGraph(nodes, p, 0);
+      if (!onObject && inside != null) {
+        final spec = nodes[inside].graph!, at = p - nodes[inside].position;
+        onObject =
+            graphSliderAt(spec, at, 10 / c.scale) != null ||
+            pointOfInterestAt(spec, at, 10 / c.scale) != null;
+      }
+      if (e is PointerUpEvent && !inkMoved && quick && onObject && !navigating) {
+        c.cancelStroke();
+        tap(p, e.position);
+      } else if (e is PointerUpEvent) {
+        c.endStroke();
+      } else {
+        c.cancelStroke();
+      }
+    }
     // Keep ignoring until the tap or drag callbacks of this touch have run.
     if (rejected.contains(e.pointer)) {
       Future.microtask(() => rejected.remove(e.pointer));
     }
-    if (PalmRejection.isStylusKind(e.kind)) {
+    if (e is PointerCancelEvent) {
+      widget.palm?.pointerCancelled(e.pointer);
+    } else if (PalmRejection.isStylusKind(e.kind)) {
       widget.palm?.stylusUpEvent(e.pointer);
     }
   }
 
   void pointerMove(PointerMoveEvent e) {
+    if (e.pointer == inkPointer) {
+      if (!inkMoved && (e.localPosition - inkDown!).distance > _tapSlop) {
+        inkMoved = true;
+        inkHold?.cancel();
+      }
+      c.addStrokePoint(
+        world(e.localPosition),
+        PalmRejection.isStylusKind(e.kind) ? c.curvePressure(e.pressure) : e.pressure,
+      );
+      return;
+    }
     if (!touches.containsKey(e.pointer)) return;
     final previous = touches.values.toList();
     touches[e.pointer] = e.localPosition;
-    if (touches.length != 2 || !navigating) return;
+    if (touches.length != 2 || !navigating || c.twoFingerObjectGesture) return;
     final current = touches.values.toList();
     final span = (previous[1] - previous[0]).distance;
     if (span < 1) return;
-    final factor = (current[1] - current[0]).distance / span;
+    // Two fingers scroll; they zoom only once they have clearly spread or closed.
+    final factor = c.pinchFactor((current[1] - current[0]).distance / span);
+    pinchFocal = (current[0] + current[1]) / 2;
     final zoom = (c.scale * factor).clamp(kMinZoom, kMaxZoom);
     final focus = world((previous[0] + previous[1]) / 2);
     c.setView(zoom, (current[0] + current[1]) / 2 - focus * zoom);
@@ -300,9 +488,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     return index;
   }
 
-  int? objectAt(Offset p) => graphTool != null
-      ? hitGraph(nodes, p, _reach / c.scale / 2)
-      : hitConstruction(nodes, p, _reach / c.scale, inline: tool == null);
+  int? objectAt(Offset p) =>
+      hitConstruction(nodes, p, _reach / c.scale, inline: tool == null, graphBodies: true);
 
   /// The object a press at [p] takes hold of. The ruler lies on top of the page: what is under it
   /// cannot be grabbed through it, the press is the ruler's.
@@ -691,13 +878,20 @@ class _ConstructionToolsState extends State<ConstructionTools> {
             children: [
               Icon(icon, size: 20),
               const SizedBox(width: Spacing.md),
-              Text(label),
+              Flexible(child: Text(label)),
             ],
           ),
         );
     final shape = resolveGeometry(nodes)[i];
     final circle = shape?.kind == GeoKind.circle;
     final measurable = circle || shape?.kind == GeoKind.segment;
+    final sides = original.locks.isEmpty
+        ? const <int>[]
+        : [
+            for (final k in geometryGroupMembers(nodes, original.locks))
+              if (nodes[k].kind == GeoKind.segment) k,
+          ];
+    final sidesShown = sides.isNotEmpty && sides.every((k) => nodes[k].measure);
     final action = await showMenu<String>(
       context: context,
       position: RelativeRect.fromRect(
@@ -718,10 +912,24 @@ class _ConstructionToolsState extends State<ConstructionTools> {
                 ? (original.measure ? strings.geoHideRadius : strings.geoShowRadius)
                 : (original.measure ? strings.geoHideLength : strings.geoShowLength),
           ),
+        // The sides of a figure held together by a lock (a regular polygon) show their lengths
+        // together.
+        if (sides.length > 1)
+          item(
+            'sides',
+            sidesShown ? Icons.visibility_off_outlined : Icons.straighten,
+            sidesShown ? strings.geoHideSides : strings.geoShowSides,
+          ),
         item('delete', Icons.delete_outline, strings.libDelete),
       ],
     );
     if (!mounted || i >= nodes.length || !identical(original, nodes[i])) return;
+    if (action == 'sides') {
+      c.setGeometry([
+        for (var k = 0; k < nodes.length; k++)
+          sides.contains(k) ? nodes[k].edit(measure: !sidesShown) : nodes[k],
+      ]);
+    }
     if (action == 'style') {
       // Right where the object was touched, not as a dialog over the page.
       await editGeometryStyle(
@@ -797,7 +1005,26 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     }
     if (editing) {
       final i = grabbableAt(p);
-      if (i != null) await objectMenu(i, p, global);
+      if (i == null) {
+        if (c.hasLassoSelection) c.clearLassoSelection();
+        return;
+      }
+      if (graphBox(nodes, i) case final box?) {
+        // Inside a graph a tap sets a slider, or shows and hides the coordinates of a point.
+        final spec = nodes[i].graph!, at = p - box.topLeft, reach = 12 / c.scale;
+        final slider = graphSliderAt(spec, at, reach);
+        final point = slider == null ? pointOfInterestAt(spec, at, reach) : null;
+        if (slider != null || point != null) {
+          c.setGeometry(
+            [...nodes]
+              ..[i] = nodes[i].edit(
+                graph: slider != null ? slideParameter(spec, slider, at.dx) : togglePin(spec, point!),
+              ),
+          );
+          return;
+        }
+      }
+      c.selectGeometryAt(p);
       return;
     }
     if (tool!.advanced) {
@@ -853,14 +1080,15 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       if (addCrossings(crossings)) c.geometryObjectFinished();
       return;
     }
-    final next = [
-      ...nodes,
-      Construction(kind, style: style, a: a, b: index, sides: c.geoSides),
-    ];
+    final next = [...nodes];
     if (kind == GeoKind.polygon) {
-      // The remaining corners become points of their own, each the previous side turned by the
-      // polygon's inner angle, so they follow the two defining points and can be built on.
+      // A regular polygon is built from what it is made of: a point at every corner and a
+      // segment for every side. The corners beyond the first two are each the previous side
+      // turned by the polygon's inner angle, so the figure stays regular whatever is moved, and
+      // one lock holds it together: dragging any part of it moves all of it.
+      final lock = newId('geo');
       final inner = 180 - 360 / c.geoSides;
+      final corners = [a, index];
       var from = a, about = index;
       for (var k = 2; k < c.geoSides; k++) {
         next.add(
@@ -870,34 +1098,82 @@ class _ConstructionToolsState extends State<ConstructionTools> {
             a: from,
             b: about,
             turn: inner,
+            locks: [lock],
             label: nextPointName({for (final n in next) n.label}),
           ),
         );
         from = about;
         about = next.length - 1;
+        corners.add(about);
       }
+      for (final corner in [a, index]) {
+        next[corner] = next[corner].edit(locks: [...next[corner].locks, lock]);
+      }
+      for (var k = 0; k < corners.length; k++) {
+        next.add(
+          Construction(
+            GeoKind.segment,
+            style: style,
+            a: corners[k],
+            b: corners[(k + 1) % corners.length],
+            locks: [lock],
+          ),
+        );
+      }
+    } else {
+      next.add(Construction(kind, style: style, a: a, b: index, sides: c.geoSides));
     }
     c.setGeometry(next);
     setState(() => anchor = null);
     c.geometryObjectFinished();
   }
 
+  /// What holding a place does: the menu of the object there, or of the page.
+  Future<void> hold(Offset p, Offset global) async {
+    if (navigating || !editing) return;
+    final i = grabbableAt(p);
+    if (i != null) {
+      await objectMenu(i, p, global);
+    } else if (!c.hitsRuler(p)) {
+      await showPageMenu(context: context, canvas: c, global: global, world: p);
+    }
+  }
+
   void finishDrag() {
-    if (dragging != null && before != null && !identical(before, nodes)) {
+    // What a drag sampled coarsely is worked out in full by the repaint its end brings.
+    if (sliding != null || resizing != null || turning != null) graphDraft = false;
+    if (turning != null) {
+      if (handleMoved) c.commitTransformSelection(strokesBefore);
+    } else if (movingSelection) {
+      if (dragMoved) {
+        c.commitMoveStrokes(strokesBefore);
+      } else {
+        c.restoreStrokeSelection(strokesBefore);
+      }
+    } else if (dragging != null && before != null && !identical(before, nodes)) {
       c.setGeometry(nodes, before: before);
     }
+    c.setTurnReadout(null);
+    c.objectDragActive = false;
+    sliding = null;
+    turning = null;
+    movingSelection = false;
+    strokesBefore = const [];
     rulerGrab = null;
     before = null;
     dragging = null;
     resizing = null;
     dragMoved = false;
     fingerPan = false;
+    scrollsInstead = false;
   }
 
   void panStart(DragStartDetails e) {
     dragging = null;
     fingerPan = false;
-    if (navigating || ignored(e.kind)) return;
+    if (navigating || ignored(e.kind) || inks(e.kind)) return;
+    dragKind = e.kind;
+    scrollsInstead = false;
     final p = world(e.localPosition);
     pressLocal = e.localPosition;
     pressGlobal = e.globalPosition;
@@ -918,12 +1194,47 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       final corner = resizesGraphs && !c.hitsRuler(p)
           ? graphCornerAt(nodes, p, _reach / c.scale)
           : null;
+      // The handles of the selection come first: they lie outside what they belong to.
+      if (tool != null && c.hasLassoSelection && !c.hitsRuler(p)) {
+        final handles = c.selectionHandles;
+        final grip = handles.radius * 1.6;
+        final turn = (p - handles.rotate).distance <= grip;
+        if (turn || (p - handles.scale).distance <= grip) {
+          turning = turn;
+          handlePivot = c.selectionBoundsAll.center;
+          turnRaw = turnApplied = 0;
+          handleMoved = false;
+          scaleDistance = (p - handlePivot).distance;
+          strokesBefore = List<Stroke>.from(c.selectedStrokes);
+          before = nodes;
+          return;
+        }
+      }
       if (corner != null) {
         dragging = corner.$1;
         resizing = corner.$2;
       } else {
         dragging = grabbableAt(p);
+        final i = dragging;
+        if (i != null && graphBox(nodes, i) != null) {
+          sliding = graphSliderAt(nodes[i].graph!, p - nodes[i].position, 10 / c.scale);
+        }
+        // While writing, a finger moves only what is selected. On anything else it is on its
+        // way across the page, which scrolls: a tap selects, and then the object follows.
+        if (i != null &&
+            tool == null &&
+            sliding == null &&
+            e.kind == PointerDeviceKind.touch &&
+            !c.selectedGeometryIndices.contains(i)) {
+          scrollsInstead = true;
+        }
+        // An object of the selection takes the rest of the selection with it.
+        if (i != null && sliding == null && c.selectedGeometryIndices.contains(i) && c.selectionCount > 1) {
+          movingSelection = true;
+          strokesBefore = List<Stroke>.from(c.selectedStrokes);
+        }
       }
+      c.objectDragActive = dragging != null && sliding == null && !scrollsInstead;
       if (dragging == null && (tool != null || graphTool != null)) {
         if (c.hitsRuler(p)) {
           rulerGrab = c.rulerCenter - p;
@@ -952,7 +1263,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
 
   void panUpdate(DragUpdateDetails e) {
     if (navigating) return;
-    if (fingerPan) {
+    if (fingerPan || scrollsInstead) {
+      if ((e.localPosition - pressLocal!).distance >= _tapSlop) dragMoved = true;
       c.panBy(e.delta);
       return;
     }
@@ -968,6 +1280,37 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       setState(() => boxTip = world(e.localPosition));
       return;
     }
+    final turn = turning;
+    if (turn != null) {
+      final at = world(e.localPosition);
+      handleMoved = true;
+      // A graph in the selection gets a new size on every frame.
+      graphDraft = true;
+      if (turn) {
+        // The whole turn since the press is what snaps and what is shown.
+        final step = (at - handlePivot).direction - (world(pressLocal!) - handlePivot).direction;
+        turnRaw = math.atan2(math.sin(step), math.cos(step));
+        final target = CanvasController.snapTurn(turnRaw);
+        c.transformSelectedStrokes(
+          scaleFactor: 1,
+          rotationAngle: target - turnApplied,
+          pivotPoint: handlePivot,
+        );
+        turnApplied = target;
+        c.setTurnReadout(CanvasController.turnDegrees(target));
+      } else {
+        final distance = (at - handlePivot).distance;
+        if (scaleDistance > 1 && distance > 1) {
+          c.transformSelectedStrokes(
+            scaleFactor: distance / scaleDistance,
+            rotationAngle: 0,
+            pivotPoint: handlePivot,
+          );
+          scaleDistance = distance;
+        }
+      }
+      return;
+    }
     final i = dragging;
     if (i == null || i >= nodes.length) return;
     if (!dragMoved &&
@@ -977,8 +1320,23 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     dragMoved = true;
     final source = before!;
     final from = world(pressLocal!);
+    final slider = sliding;
+    if (slider != null) {
+      graphDraft = true;
+      final at = world(e.localPosition) - source[i].position;
+      c.setGeometry(
+        [...source]..[i] = source[i].edit(graph: slideParameter(nodes[i].graph!, slider, at.dx)),
+        preview: true,
+      );
+      return;
+    }
+    if (movingSelection) {
+      c.moveSelectedStrokes(world(e.localPosition) - from, before: strokesBefore);
+      return;
+    }
     final corner = resizing;
     if (corner != null) {
+      graphDraft = true;
       final next = resizeGraph(source, i, corner, world(e.localPosition));
       if (!identical(next, nodes)) c.setGeometry(next, preview: true);
       return;
@@ -1014,7 +1372,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     }
     if (added) c.geometryObjectFinished();
     if (asTap && at != null && global != null && pressed < nodes.length) {
-      objectMenu(pressed, world(at), global);
+      tap(world(at), global);
     }
   }
 
@@ -1072,7 +1430,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
   }
 
   String get hint {
-    if (graphTool != null) return placingGraph ? strings.fnCreateHint : strings.fnEditHint;
+    if (placingGraph) return strings.fnCreateHint;
+    if (tool == GeoTool.edit) return strings.fnEditHint;
     if (chaining) {
       return picks.isEmpty
           ? strings.geoPickPoint
@@ -1125,16 +1484,30 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       }
     },
     onTapUp: (e) {
-      if (navigating || ignored(e.kind) || (passive(e.kind) && !editing)) return;
+      if (navigating || ignored(e.kind) || inks(e.kind) || (passive(e.kind) && !editing)) return;
       tap(world(e.localPosition), e.globalPosition);
+    },
+    onLongPressStart: (e) {
+      if (inkPointer != null || (tool == null && c.fingerDrawingEnabled)) return;
+      hold(world(e.localPosition), e.globalPosition);
     },
     onPanStart: panStart,
     onPanUpdate: panUpdate,
-    onPanEnd: (_) => panEnd(),
+    onPanEnd: (e) {
+      // A flick lets the page run on.
+      if ((fingerPan || scrollsInstead) && dragMoved && !navigating) {
+        c.onFling?.call(e.velocity.pixelsPerSecond);
+      }
+      panEnd();
+    },
     onPanCancel: () => setState(() {
       dragOrigin = dragTip = boxOrigin = boxTip = null;
-      if (dragging != null && before != null) {
+      if (dragging != null && before != null && !movingSelection) {
         c.setGeometry(before!, preview: true);
+      }
+      if (movingSelection) {
+        c.restoreStrokeSelection(strokesBefore);
+        movingSelection = false;
       }
       before = null;
       finishDrag();
@@ -1351,7 +1724,7 @@ class _ConstructionToolsState extends State<ConstructionTools> {
               _ModeButton(
                 icon: Icon(graphToolIcon(t)),
                 label: graphToolLabel(strings, t),
-                selected: t == active,
+                selected: t == GraphTool.edit ? c.cursorActive : t == active,
                 onTap: () => c.setGraphTool(t),
               ),
             divider(),

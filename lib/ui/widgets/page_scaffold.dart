@@ -282,7 +282,9 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      // Scrolls where the space is lower than the message (a small window, a tablet in landscape
+      // with the keyboard up) instead of running over its edge.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(Spacing.xxl),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),

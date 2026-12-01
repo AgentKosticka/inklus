@@ -1483,17 +1483,30 @@ class _ZoomPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ControllerSelector<CanvasController, int>(
+    return ControllerSelector<CanvasController, (int, bool)>(
       listenable: controller,
-      selector: (c) => (c.scale * 100).round(),
-      builder: (context, percent) => FloatingBar(
+      selector: (c) => ((c.scale * 100).round(), c.zoomLocked),
+      builder: (context, state) => _pill(context, state.$1, state.$2),
+    );
+  }
+
+  Widget _pill(BuildContext context, int percent, bool locked) {
+    return FloatingBar(
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Locked, two fingers only move the page: it cannot change size under a hand.
+            IconButton(
+              tooltip: locked ? context.l10n.zoomUnlock : context.l10n.zoomLock,
+              isSelected: locked,
+              icon: const Icon(Icons.lock_open_outlined),
+              selectedIcon: Icon(Icons.lock, color: context.colors.primary),
+              onPressed: () => controller.setZoomLocked(!locked),
+            ),
             IconButton(
               tooltip: context.l10n.zoomOut,
               icon: const Icon(Icons.remove),
-              onPressed: () => controller.zoomAt(0.8, _center, controller.viewportSize),
+              onPressed: locked ? null : () => controller.zoomAt(0.8, _center, controller.viewportSize),
             ),
             Tooltip(
               message: context.l10n.zoomFit,
@@ -1514,11 +1527,10 @@ class _ZoomPill extends StatelessWidget {
             IconButton(
               tooltip: context.l10n.zoomIn,
               icon: const Icon(Icons.add),
-              onPressed: () => controller.zoomAt(1.25, _center, controller.viewportSize),
+              onPressed: locked ? null : () => controller.zoomAt(1.25, _center, controller.viewportSize),
             ),
           ],
         ),
-      ),
     );
   }
 

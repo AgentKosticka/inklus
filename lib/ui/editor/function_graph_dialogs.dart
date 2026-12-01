@@ -1,26 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:ui' as ui;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../logic/canvas_controller.dart';
 import '../../logic/function_parser.dart';
+import '../../logic/function_plot.dart';
 import '../../models/construction.dart';
 import '../../models/function_graph.dart';
 import '../canvas/geometry_visuals.dart';
 import '../canvas/graph_painter.dart';
+import '../canvas/math_text.dart';
 import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import 'anchored_popover.dart';
 import 'geometry_popover.dart';
+import 'math_field.dart';
 
-/// The graph at [index], as long as it is still the object [original] the user was shown.
-Construction? _still(CanvasController canvas, int index, Construction original) {
-  final nodes = canvas.page.geometry;
-  return index < nodes.length && identical(nodes[index], original) ? original : null;
-}
-
-/// The menu of a function graph, opened where it was touched: the same place and shape as the
+/// The menu of a function graph, opened where it was held: the same place and shape as the
 /// menu of any other construction object.
 Future<void> showGraphMenu({
   required BuildContext context,
@@ -40,7 +39,7 @@ Future<void> showGraphMenu({
       children: [
         Icon(icon, size: 20),
         const SizedBox(width: Spacing.md),
-        Text(label),
+        Flexible(child: Text(label)),
       ],
     ),
   );
@@ -48,70 +47,95 @@ Future<void> showGraphMenu({
     context: context,
     position: RelativeRect.fromRect(pos & Size.zero, Offset.zero & overlay.size),
     items: [
-      item('functions', Icons.functions, strings.fnEditFunctions),
-      item('window', Icons.straighten, strings.fnWindow),
-      item('style', Icons.format_paint_outlined, strings.fnAxisStyle),
+      item('edit', Icons.tune, strings.fnEditGraph),
+      item('fit', Icons.fit_screen_outlined, strings.fnFit),
       item('delete', Icons.delete_outline, strings.libDelete),
     ],
   );
-  if (!context.mounted || _still(canvas, index, original) == null) return;
+  final now = canvas.page.geometry;
+  if (!context.mounted || index >= now.length || !identical(now[index], original)) return;
   switch (action) {
-    case 'functions':
-      await editGraphFunctions(context: context, canvas: canvas, index: index);
-    case 'window':
-      await editGraphWindow(context: context, canvas: canvas, index: index);
-    case 'style':
-      await editGeometryStyle(
-        context: context,
-        canvas: canvas,
-        indices: {index},
-        anchorRect: pos & Size.zero,
-      );
+    case 'edit':
+      await editGraph(context: context, canvas: canvas, index: index);
+    case 'fit':
+      canvas.setGeometry([...now]..[index] = original.edit(graph: fitGraph(original.graph!)));
     case 'delete':
-      canvas.setGeometry(deleteConstructions(canvas.page.geometry, {index}));
+      canvas.setGeometry(deleteConstructions(now, {index}));
   }
 }
 
-/// Asks for the functions of the graph at [index] and puts them on the page as one undo step.
+/// Everything about the graph at [index] in one place: its statements and their styles, the
+/// sliders of their parameters, the axes, the range shown and the background. The page follows
+/// every change as it is made; closing with OK leaves one undo step, cancelling leaves none.
+Future<void> editGraph({
+  required BuildContext context,
+  required CanvasController canvas,
+  required int index,
+  int tab = 0,
+}) async {
+  final before = canvas.page.geometry;
+  if (index < 0 || index >= before.length || before[index].graph == null) return;
+  final live = ValueNotifier<List<Construction>>(before);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (_) => _GraphDialog(canvas: canvas, index: index, before: before, live: live, tab: tab),
+  );
+  final applied = live.value;
+  live.dispose();
+  // Something else changed the page meanwhile: leave it alone.
+  if (!identical(canvas.page.geometry, applied)) return;
+  if (confirmed == true) {
+    if (!identical(applied, before)) canvas.setGeometry(applied, before: before);
+  } else if (!identical(applied, before)) {
+    canvas.setGeometry(before, preview: true);
+  }
+}
+
+/// Asks for the functions of the graph at [index]: the graph editor, opened on its statements.
 Future<void> editGraphFunctions({
   required BuildContext context,
   required CanvasController canvas,
   required int index,
-}) async {
-  final nodes = canvas.page.geometry;
-  if (index >= nodes.length || nodes[index].graph == null) return;
-  final original = nodes[index];
-  final result = await showDialog<List<GraphFunction>>(
-    context: context,
-    builder: (_) => _FunctionsDialog(canvas: canvas, initial: original.graph!.functions),
-  );
-  if (result == null || _still(canvas, index, original) == null) return;
-  canvas.setGeometry(
-    [...canvas.page.geometry]
-      ..[index] = original.edit(graph: original.graph!.copyWith(functions: result)),
-  );
-}
+}) => editGraph(context: context, canvas: canvas, index: index);
 
 class _FunctionRow {
-  _FunctionRow(String text, this.style) : field = TextEditingController(text: text);
+  _FunctionRow(GraphFunction f) : field = TextEditingController(text: f.expression), settings = f;
   final TextEditingController field;
-  GeoStyle style;
+
+  /// Style and what is shown with the curve; the text lives in [field].
+  GraphFunction settings;
 }
 
-class _FunctionsDialog extends StatefulWidget {
-  const _FunctionsDialog({required this.canvas, required this.initial});
+class _GraphDialog extends StatefulWidget {
+  const _GraphDialog({
+    required this.canvas,
+    required this.index,
+    required this.before,
+    required this.live,
+    required this.tab,
+  });
 
   final CanvasController canvas;
-  final List<GraphFunction> initial;
+  final int index;
+  final List<Construction> before;
+
+  /// What the dialog last put on the page.
+  final ValueNotifier<List<Construction>> live;
+  final int tab;
 
   @override
-  State<_FunctionsDialog> createState() => _FunctionsDialogState();
+  State<_GraphDialog> createState() => _GraphDialogState();
 }
 
-class _FunctionsDialogState extends State<_FunctionsDialog> {
-  late final rows = [
-    for (final f in widget.initial) _FunctionRow(f.expression, f.style),
-  ];
+class _GraphDialogState extends State<_GraphDialog> {
+  Construction get original => widget.before[widget.index];
+  late GraphSpec spec = original.graph!;
+  late GeoStyle axes = original.style;
+  late int tab = widget.tab;
+  late final rows = [for (final f in spec.functions) _FunctionRow(f)];
+
+  /// Counts changes made to the range from outside its fields, which then show the new numbers.
+  int rangeRevision = 0;
 
   @override
   void initState() {
@@ -129,118 +153,203 @@ class _FunctionsDialogState extends State<_FunctionsDialog> {
 
   void _add() => rows.add(
     _FunctionRow(
-      '',
-      widget.canvas.nextFunctionStyle([for (final r in rows) GraphFunction('', style: r.style)]),
+      GraphFunction(
+        '',
+        style: widget.canvas.nextFunctionStyle([for (final r in rows) r.settings]),
+      ),
     ),
   );
 
-  bool _bad(_FunctionRow row) {
-    final text = row.field.text.trim();
-    return text.isNotEmpty && compileFunction(text) == null;
-  }
+  List<String> get _texts => [for (final r in rows) r.field.text.trim()];
+  GraphProgram get _program => GraphProgram.of(_texts, threeD: spec.threeD, axes: spec.axes);
 
-  void _submit() {
-    if (rows.any(_bad)) return;
-    Navigator.pop(context, [
-      for (final row in rows)
-        if (row.field.text.trim().isNotEmpty) GraphFunction(row.field.text.trim(), style: row.style),
-    ]);
+  bool _bad(int k) => _texts[k].isNotEmpty && _program.relations[k] == null;
+  bool get _anyBad => [for (var k = 0; k < rows.length; k++) _bad(k)].contains(true);
+
+  /// Puts the graph as it now stands on the page, without an undo step.
+  void _apply([VoidCallback? change]) {
+    setState(() {
+      change?.call();
+      final program = _program;
+      spec = spec.copyWith(
+        functions: [
+          for (final row in rows)
+            if (row.field.text.trim().isNotEmpty)
+              row.settings.copyWith(expression: row.field.text.trim()),
+        ],
+        // Every parameter in use has a value to show and to slide.
+        params: {
+          for (final name in program.parameters) name: spec.params[name] ?? const GraphParam(),
+        },
+      );
+    });
+    final canvas = widget.canvas;
+    if (!identical(canvas.page.geometry, widget.live.value)) return;
+    final next = [...widget.before]..[widget.index] = original.edit(style: axes, graph: spec);
+    widget.live.value = next;
+    canvas.setGeometry(next, preview: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = geometryStrings(context);
     return AlertDialog(
-      title: Text(strings.fnEditFunctions),
+      title: Text(strings.fnEditGraph),
+      contentPadding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.lg, 0),
       content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var k = 0; k < rows.length; k++) _row(context, k),
-              if (rows.length < GraphSpec.maxFunctions)
-                TextButton.icon(
-                  onPressed: () => setState(_add),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(strings.fnAddFunction),
-                ),
-              const SizedBox(height: Spacing.sm),
-              Text(
-                strings.fnSyntaxHelp,
-                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+        width: 460,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SegmentedButton<int>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: 0, icon: const Icon(Icons.functions, size: 18), label: Text(strings.fnTabFunctions)),
+                ButtonSegment(value: 1, icon: const Icon(Icons.straighten, size: 18), label: Text(strings.fnTabAxes)),
+              ],
+              selected: {tab},
+              onSelectionChanged: (picked) => setState(() => tab = picked.single),
+            ),
+            const SizedBox(height: Spacing.md),
+            Flexible(
+              child: SingleChildScrollView(
+                child: tab == 0 ? _functionsTab(context) : _axesTab(context),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.pop(context, false),
           child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
         ),
         FilledButton(
-          onPressed: rows.any(_bad) ? null : _submit,
+          onPressed: _anyBad ? null : () => Navigator.pop(context, true),
           child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
       ],
     );
   }
 
-  Widget _row(BuildContext context, int k) {
+  // ---------------------------------------------------------------- functions
+
+  Widget _functionsTab(BuildContext context) {
+    final strings = geometryStrings(context);
+    final program = _program;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var k = 0; k < rows.length; k++) _row(context, k, program),
+        if (rows.length < GraphSpec.maxFunctions)
+          TextButton.icon(
+            onPressed: () => setState(_add),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(strings.fnAddFunction),
+          ),
+        // Which letters run along the axes; every other one is a number set with a slider.
+        if (program.variables.length > 1) ...[
+          const SizedBox(height: Spacing.sm),
+          Text(strings.fnAxisVariables, style: context.text.titleSmall),
+          const SizedBox(height: Spacing.xs),
+          Wrap(
+            spacing: Spacing.sm,
+            children: [
+              for (final letter in program.variables)
+                FilterChip(
+                  label: Text(letter),
+                  selected: program.axes.contains(letter),
+                  onSelected: (on) => _apply(() {
+                    final wanted = spec.threeD ? 2 : 1;
+                    final axes = [...program.axes]..remove(letter);
+                    if (on) axes.add(letter);
+                    // The newest choice stays; the oldest makes room for it.
+                    while (axes.length > wanted) {
+                      axes.removeAt(0);
+                    }
+                    if (axes.isNotEmpty) spec = spec.copyWith(axes: axes);
+                  }),
+                ),
+            ],
+          ),
+        ],
+        if (program.parameters.isNotEmpty) ...[
+          const SizedBox(height: Spacing.sm),
+          Text(strings.fnParameters, style: context.text.titleSmall),
+          for (final name in program.parameters) _slider(context, name),
+        ],
+        const SizedBox(height: Spacing.sm),
+        Text(
+          strings.fnSyntaxHelp,
+          style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+        ),
+        const SizedBox(height: Spacing.sm),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, int k, GraphProgram program) {
     final strings = geometryStrings(context);
     final row = rows[k];
-    final name = graphFunctionNames[k % graphFunctionNames.length];
+    final relation = program.relations[k];
+    final plain = relation != null && relation.kind == RelationKind.explicit && !relation.isInequality;
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Colour and pattern of this curve, right under its dot.
-          Builder(
-            builder: (anchor) => IconButton(
-              tooltip: strings.fnCurveStyle,
-              icon: GraphStyleDot(style: row.style),
-              onPressed: () => showAnchoredPopover<void>(
-                context: context,
-                anchorContext: anchor,
-                width: 300,
-                builder: (_) => StatefulBuilder(
-                  builder: (_, refresh) => GeometryStylePicker(
-                    canvas: widget.canvas,
-                    style: row.style,
-                    onChanged: (style) {
-                      refresh(() {});
-                      setState(() => row.style = style);
-                    },
+          _styleButton(
+            context,
+            tooltip: strings.fnCurveStyle,
+            style: row.settings.style,
+            onChanged: (style) => _apply(() => row.settings = row.settings.copyWith(style: style)),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The statement as the graph will write it, while it is typed.
+                MathField(
+                  controller: row.field,
+                  functions: {
+                    for (var j = 0; j < program.names.length; j++)
+                      if (j != k && program.relations[j]?.kind == RelationKind.explicit)
+                        program.names[j],
+                  },
+                  autofocus: k == rows.length - 1 && row.field.text.isEmpty,
+                  hintText: strings.fnExpressionHint,
+                  errorText: _bad(k) ? strings.fnInvalid : null,
+                  onChanged: (_) => _apply(),
+                  onSubmitted: (_) {
+                    if (!_anyBad) Navigator.pop(context, true);
+                  },
+                ),
+              ],
+            ),
+          ),
+          if (plain)
+            Builder(
+              builder: (anchor) => IconButton(
+                tooltip: strings.fnOptions,
+                isSelected: row.settings.derivative || row.settings.area,
+                icon: const Icon(Icons.tune, size: 20),
+                onPressed: () => showAnchoredPopover<void>(
+                  context: context,
+                  anchorContext: anchor,
+                  width: 300,
+                  builder: (_) => StatefulBuilder(
+                    builder: (_, refresh) => _functionOptions(context, row, refresh),
                   ),
                 ),
               ),
             ),
-          ),
-          Expanded(
-            child: TextField(
-              controller: row.field,
-              autofocus: k == rows.length - 1 && row.field.text.isEmpty,
-              autocorrect: false,
-              enableSuggestions: false,
-              textInputAction: TextInputAction.done,
-              inputFormatters: [LengthLimitingTextInputFormatter(80)],
-              decoration: InputDecoration(
-                prefixText: '$name(x) = ',
-                hintText: strings.fnExpressionHint,
-                errorText: _bad(row) ? strings.fnInvalid : null,
-                isDense: true,
-              ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _submit(),
-            ),
-          ),
           IconButton(
             tooltip: strings.fnRemoveFunction,
             icon: const Icon(Icons.close, size: 20),
-            onPressed: () => setState(() {
+            onPressed: () => _apply(() {
               rows.removeAt(k).field.dispose();
               if (rows.isEmpty) _add();
             }),
@@ -249,6 +358,406 @@ class _FunctionsDialogState extends State<_FunctionsDialog> {
       ),
     );
   }
+
+  Widget _functionOptions(BuildContext context, _FunctionRow row, StateSetter refresh) {
+    final strings = geometryStrings(context);
+    void change(GraphFunction next) {
+      refresh(() {});
+      _apply(() => row.settings = next);
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: row.settings.derivative,
+          onChanged: (v) => change(row.settings.copyWith(derivative: v)),
+          title: Text(strings.fnDerivative),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: row.settings.area,
+          onChanged: (v) => change(row.settings.copyWith(area: v)),
+          title: Text(strings.fnArea),
+        ),
+        if (row.settings.area)
+          Row(
+            children: [
+              Expanded(
+                child: NumberField(
+                  label: strings.fnAreaFrom,
+                  value: row.settings.areaFrom,
+                  onChanged: (v) {
+                    if (v != null) change(row.settings.copyWith(areaFrom: v));
+                  },
+                ),
+              ),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: NumberField(
+                  label: strings.fnAreaTo,
+                  value: row.settings.areaTo,
+                  onChanged: (v) {
+                    if (v != null) change(row.settings.copyWith(areaTo: v));
+                  },
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _slider(BuildContext context, String name) {
+    final strings = geometryStrings(context);
+    final p = spec.params[name] ?? const GraphParam();
+    void set(GraphParam next) => _apply(() => spec = spec.copyWith(params: {...spec.params, name: next}));
+    return Row(
+      children: [
+        SizedBox(
+          width: 86,
+          child: Text('$name = ${formatValue(p.value)}', style: context.text.bodyMedium),
+        ),
+        Expanded(
+          child: Slider(
+            value: p.value.clamp(p.min, p.max),
+            min: p.min,
+            max: p.max,
+            onChanged: (v) {
+              // To a hundredth of the range: numbers a person would set.
+              final step = (p.max - p.min) / 100;
+              set(p.copyWith(value: (p.min + ((v - p.min) / step).roundToDouble() * step).clamp(p.min, p.max)));
+            },
+          ),
+        ),
+        Builder(
+          builder: (anchor) => IconButton(
+            tooltip: strings.fnParamRange,
+            icon: const Icon(Icons.settings_ethernet, size: 18),
+            onPressed: () => showAnchoredPopover<void>(
+              context: context,
+              anchorContext: anchor,
+              width: 260,
+              builder: (_) {
+                var range = spec.params[name] ?? const GraphParam();
+                void limits({double? min, double? max}) {
+                  final lo = min ?? range.min, hi = max ?? range.max;
+                  if (!(hi > lo) || lo.abs() > 1e6 || hi.abs() > 1e6) return;
+                  range = GraphParam(value: range.value.clamp(lo, hi), min: lo, max: hi);
+                  set(range);
+                }
+
+                return Row(
+                  children: [
+                    Expanded(
+                      child: NumberField(
+                        label: strings.fnParamMin,
+                        value: range.min,
+                        onChanged: (v) => limits(min: v),
+                      ),
+                    ),
+                    const SizedBox(width: Spacing.md),
+                    Expanded(
+                      child: NumberField(
+                        label: strings.fnParamMax,
+                        value: range.max,
+                        onChanged: (v) => limits(max: v),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _styleButton(
+    BuildContext context, {
+    required String tooltip,
+    required GeoStyle style,
+    required ValueChanged<GeoStyle> onChanged,
+  }) => Builder(
+    builder: (anchor) => IconButton(
+      tooltip: tooltip,
+      icon: GraphStyleDot(style: style),
+      onPressed: () {
+        var shown = style;
+        showAnchoredPopover<void>(
+          context: context,
+          anchorContext: anchor,
+          width: 300,
+          builder: (_) => StatefulBuilder(
+            builder: (_, refresh) => GeometryStylePicker(
+              canvas: widget.canvas,
+              style: shown,
+              onChanged: (next) {
+                refresh(() => shown = next);
+                onChanged(next);
+              },
+            ),
+          ),
+        );
+      },
+    ),
+  );
+
+  // ---------------------------------------------------------------- axes and style
+
+  void _range({double? xMin, double? xMax, double? yMin, double? yMax, double? zMin, double? zMax}) {
+    final a = xMin ?? spec.xMin, b = xMax ?? spec.xMax;
+    final c = yMin ?? spec.yMin, d = yMax ?? spec.yMax;
+    final e = zMin ?? spec.zMin, f = zMax ?? spec.zMax;
+    if (!GraphSpec.validRange(a, b) || !GraphSpec.validRange(c, d) || !GraphSpec.validRange(e, f)) {
+      return;
+    }
+    _apply(() => spec = spec.copyWith(xMin: a, xMax: b, yMin: c, yMax: d, zMin: e, zMax: f));
+  }
+
+  Widget _axesTab(BuildContext context) {
+    final strings = geometryStrings(context);
+    Widget toggle(String label, bool value, GraphSpec Function(bool) change) => SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      value: value,
+      onChanged: (v) => _apply(() => spec = change(v)),
+      title: Text(label),
+    );
+    Widget number(String label, double value, void Function(double) set) => Expanded(
+      child: NumberField(
+        key: ValueKey((label, rangeRevision)),
+        label: label,
+        value: value,
+        onChanged: (v) {
+          if (v != null) set(v);
+        },
+      ),
+    );
+    void view(GraphSpec next) => _apply(() {
+      spec = next;
+      rangeRevision++;
+    });
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            number(strings.fnXMin, spec.xMin, (v) => _range(xMin: v)),
+            const SizedBox(width: Spacing.md),
+            number(strings.fnXMax, spec.xMax, (v) => _range(xMax: v)),
+          ],
+        ),
+        const SizedBox(height: Spacing.md),
+        Row(
+          children: [
+            number(strings.fnYMin, spec.yMin, (v) => _range(yMin: v)),
+            const SizedBox(width: Spacing.md),
+            number(strings.fnYMax, spec.yMax, (v) => _range(yMax: v)),
+          ],
+        ),
+        if (spec.threeD) ...[
+          const SizedBox(height: Spacing.md),
+          Row(
+            children: [
+              number(strings.fnZMin, spec.zMin, (v) => _range(zMin: v)),
+              const SizedBox(width: Spacing.md),
+              number(strings.fnZMax, spec.zMax, (v) => _range(zMax: v)),
+            ],
+          ),
+        ],
+        const SizedBox(height: Spacing.sm),
+        Wrap(
+          spacing: Spacing.sm,
+          children: [
+            ActionChip(
+              avatar: const Icon(Icons.fit_screen_outlined, size: 18),
+              label: Text(strings.fnFit),
+              onPressed: () => view(fitGraph(spec)),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.aspect_ratio, size: 18),
+              label: Text(strings.fnEqualScale),
+              onPressed: () {
+                // One unit is as long on one axis as on the other.
+                final half = (spec.xMax - spec.xMin) / 2 * spec.size.height / spec.size.width;
+                final mid = (spec.yMin + spec.yMax) / 2;
+                view(spec.copyWith(yMin: mid - half, yMax: mid + half));
+              },
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.restart_alt, size: 18),
+              label: Text(strings.fnResetView),
+              onPressed: () {
+                const usual = GraphSpec();
+                final half = (usual.xMax - usual.xMin) / 2 * spec.size.height / spec.size.width;
+                view(
+                  spec.copyWith(
+                    xMin: usual.xMin,
+                    xMax: usual.xMax,
+                    yMin: -half,
+                    yMax: half,
+                    zMin: usual.zMin,
+                    zMax: usual.zMax,
+                    yaw: usual.yaw,
+                    pitch: usual.pitch,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        const Divider(),
+        Row(
+          children: [
+            _styleButton(
+              context,
+              tooltip: strings.fnAxisStyle,
+              style: axes,
+              onChanged: (style) => _apply(() => axes = style),
+            ),
+            Expanded(child: Text(strings.fnAxisStyle)),
+            _styleButton(
+              context,
+              tooltip: strings.fnBackground,
+              style: GeoStyle(color: spec.background == 0 ? 0xFFFFFFFF : spec.background),
+              onChanged: (style) => _apply(() => spec = spec.copyWith(background: style.color)),
+            ),
+            Text(strings.fnBackground),
+            if (spec.background != 0)
+              IconButton(
+                tooltip: strings.fnNoBackground,
+                icon: const Icon(Icons.format_color_reset_outlined, size: 20),
+                onPressed: () => _apply(() => spec = spec.copyWith(background: 0)),
+              ),
+          ],
+        ),
+        toggle(strings.fnGrid, spec.grid, (v) => spec.copyWith(grid: v)),
+        toggle(strings.fnNumbers, spec.numbers, (v) => spec.copyWith(numbers: v)),
+        toggle(strings.fnLegend, spec.legend, (v) => spec.copyWith(legend: v)),
+        toggle(strings.fnAxisNames, spec.axisNames, (v) => spec.copyWith(axisNames: v)),
+        if (spec.axisNames && !spec.threeD)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spacing.sm),
+            child: Row(
+              children: [
+                for (final horizontal in [true, false]) ...[
+                  if (!horizontal) const SizedBox(width: Spacing.md),
+                  Expanded(
+                    child: TextFormField(
+                      initialValue: horizontal ? spec.xName : spec.yName,
+                      inputFormatters: [LengthLimitingTextInputFormatter(16)],
+                      decoration: InputDecoration(
+                        labelText: horizontal ? strings.fnXName : strings.fnYName,
+                        hintText: strings.fnAutomatic,
+                        isDense: true,
+                      ),
+                      onChanged: (v) => _apply(
+                        () => spec = horizontal
+                            ? spec.copyWith(xName: v.trim())
+                            : spec.copyWith(yName: v.trim()),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        if (!spec.threeD) ...[
+          toggle(strings.fnPoints, spec.points, (v) => spec.copyWith(points: v)),
+          toggle(strings.fnHoles, spec.holes, (v) => spec.copyWith(holes: v)),
+        ],
+        toggle(strings.fnThreeD, spec.threeD, (v) => spec.copyWith(threeD: v)),
+        const SizedBox(height: Spacing.sm),
+      ],
+    );
+  }
+}
+
+/// A field for one number, with a decimal point or comma. Reports null while what it holds is
+/// not a number.
+class NumberField extends StatefulWidget {
+  const NumberField({super.key, required this.label, required this.value, required this.onChanged});
+
+  final String label;
+  final double value;
+  final ValueChanged<double?> onChanged;
+
+  @override
+  State<NumberField> createState() => _NumberFieldState();
+}
+
+class _NumberFieldState extends State<NumberField> {
+  static String _show(double v) => v.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
+  late final field = TextEditingController(text: _show(widget.value));
+
+  @override
+  void dispose() {
+    field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: field,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\-−]'))],
+    decoration: InputDecoration(labelText: widget.label, isDense: true),
+    onChanged: (text) {
+      final v = double.tryParse(text.trim().replaceAll(',', '.').replaceAll('−', '-'));
+      widget.onChanged(v != null && v.isFinite ? v : null);
+    },
+  );
+}
+
+/// A statement typeset the way a graph writes it.
+class MathView extends StatelessWidget {
+  const MathView({super.key, required this.relation, required this.name, required this.color, this.size = 15});
+
+  final Relation relation;
+  final String name;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _MathPainter(relation, name, color, size),
+    size: _MathPainter(relation, name, color, size).measure(),
+  );
+}
+
+class _MathPainter extends CustomPainter {
+  const _MathPainter(this.relation, this.name, this.color, this.size);
+
+  final Relation relation;
+  final String name;
+  final Color color;
+  final double size;
+
+  Size measure() {
+    final recorder = ui.PictureRecorder();
+    final box = layoutRelation(Canvas(recorder), relation, name, color, size: size);
+    final measured = Size(box.width, box.height);
+    box.dispose();
+    recorder.endRecording().dispose();
+    return measured;
+  }
+
+  @override
+  void paint(Canvas canvas, Size area) {
+    final box = layoutRelation(canvas, relation, name, color, size: size);
+    box.paint(canvas, Offset.zero);
+    box.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_MathPainter old) =>
+      !identical(old.relation, relation) || old.name != name || old.color != color || old.size != size;
 }
 
 /// A curve's colour and pattern at a glance, as the page will show the colour.
@@ -274,142 +783,6 @@ class GraphStyleDot extends StatelessWidget {
   );
 }
 
-/// Asks which part of the plane the graph at [index] shows, and what is drawn besides the curves.
-Future<void> editGraphWindow({
-  required BuildContext context,
-  required CanvasController canvas,
-  required int index,
-}) async {
-  final nodes = canvas.page.geometry;
-  if (index >= nodes.length || nodes[index].graph == null) return;
-  final original = nodes[index];
-  final result = await showDialog<GraphSpec>(
-    context: context,
-    builder: (_) => _WindowDialog(spec: original.graph!),
-  );
-  if (result == null || _still(canvas, index, original) == null) return;
-  canvas.setGeometry([...canvas.page.geometry]..[index] = original.edit(graph: result));
-}
-
-class _WindowDialog extends StatefulWidget {
-  const _WindowDialog({required this.spec});
-
-  final GraphSpec spec;
-
-  @override
-  State<_WindowDialog> createState() => _WindowDialogState();
-}
-
-class _WindowDialogState extends State<_WindowDialog> {
-  static String _show(double v) => v.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
-
-  late final xMin = TextEditingController(text: _show(widget.spec.xMin));
-  late final xMax = TextEditingController(text: _show(widget.spec.xMax));
-  late final yMin = TextEditingController(text: _show(widget.spec.yMin));
-  late final yMax = TextEditingController(text: _show(widget.spec.yMax));
-  late bool grid = widget.spec.grid, numbers = widget.spec.numbers, legend = widget.spec.legend;
-
-  @override
-  void dispose() {
-    for (final field in [xMin, xMax, yMin, yMax]) {
-      field.dispose();
-    }
-    super.dispose();
-  }
-
-  static double? _read(TextEditingController field) =>
-      double.tryParse(field.text.trim().replaceAll(',', '.').replaceAll('−', '-'));
-
-  /// The spec as entered, or null while a range is not one.
-  GraphSpec? get _result {
-    final a = _read(xMin), b = _read(xMax), c = _read(yMin), d = _read(yMax);
-    if (a == null || b == null || c == null || d == null) return null;
-    if (!GraphSpec.validRange(a, b) || !GraphSpec.validRange(c, d)) return null;
-    return widget.spec.copyWith(
-      xMin: a,
-      xMax: b,
-      yMin: c,
-      yMax: d,
-      grid: grid,
-      numbers: numbers,
-      legend: legend,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = geometryStrings(context);
-    final result = _result;
-    Widget number(TextEditingController field, String label) => Expanded(
-      child: TextField(
-        controller: field,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\-−]'))],
-        decoration: InputDecoration(labelText: label, isDense: true),
-        onChanged: (_) => setState(() {}),
-      ),
-    );
-    Widget toggle(String label, bool value, ValueChanged<bool> onChanged) => SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      value: value,
-      onChanged: (v) => setState(() => onChanged(v)),
-      title: Text(label),
-    );
-    return AlertDialog(
-      title: Text(strings.fnWindow),
-      content: SizedBox(
-        width: 340,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  number(xMin, strings.fnXMin),
-                  const SizedBox(width: Spacing.md),
-                  number(xMax, strings.fnXMax),
-                ],
-              ),
-              const SizedBox(height: Spacing.md),
-              Row(
-                children: [
-                  number(yMin, strings.fnYMin),
-                  const SizedBox(width: Spacing.md),
-                  number(yMax, strings.fnYMax),
-                ],
-              ),
-              if (result == null)
-                Padding(
-                  padding: const EdgeInsets.only(top: Spacing.sm),
-                  child: Text(
-                    strings.fnRangeInvalid,
-                    style: context.text.bodySmall?.copyWith(color: context.colors.error),
-                  ),
-                ),
-              const SizedBox(height: Spacing.sm),
-              toggle(strings.fnGrid, grid, (v) => grid = v),
-              toggle(strings.fnNumbers, numbers, (v) => numbers = v),
-              toggle(strings.fnLegend, legend, (v) => legend = v),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-        ),
-        FilledButton(
-          onPressed: result == null ? null : () => Navigator.pop(context, result),
-          child: Text(MaterialLocalizations.of(context).okButtonLabel),
-        ),
-      ],
-    );
-  }
-}
-
 /// What handwriting recognition made of a written function, ready to be checked by the user.
 class FunctionReading {
   /// The text to start from: the best candidate that is a function, else the best one at all.
@@ -431,10 +804,22 @@ class FunctionReading {
       for (final c in candidates)
         if (c.trim().isNotEmpty && seen.add(c.trim())) c.trim(),
     ];
-    final valid = [
+    final readable = [
       for (final c in cleaned)
-        // A function of x: a bare number or word is more likely a misreading than a constant.
-        if (compileFunction(c) != null && c.toLowerCase().contains('x')) c,
+        // Something of x: a bare number or word is more likely a misreading than a constant, and
+        // so is a statement full of letters that would all become sliders.
+        if (readableStatement(c)) c,
+    ];
+    // A letter that would become a slider is more often a misread digit (a 2 taken for a z) than
+    // meant: readings without one come first.
+    bool bare(String c) => GraphProgram.of([c]).parameters.isEmpty;
+    final ordered = [...readable.where(bare), ...readable.where((c) => !bare(c))];
+    // Other readings are worth showing only if they are the same kind of statement as the
+    // best one: next to "f(x) = …", a "5(x) = …" is a misread name, not another function.
+    RelationKind? kind(String c) => GraphProgram.of([c]).relations.single?.kind;
+    final valid = [
+      for (final c in ordered)
+        if (kind(c) == kind(ordered.first)) c,
     ];
     if (cleaned.isEmpty) return const FunctionReading('', [], true);
     if (valid.isEmpty) return FunctionReading(cleaned.first, const [], true);
@@ -444,6 +829,15 @@ class FunctionReading {
       valid.first != cleaned.first || valid.length > 1,
     );
   }
+}
+
+/// Whether [text] is a statement a graph can draw that is plausibly what was written: it is
+/// understood, is about x, and has at most two other letters in it.
+bool readableStatement(String text) {
+  if (!text.toLowerCase().contains('x')) return false;
+  if (compileFunction(text) != null) return true;
+  final program = GraphProgram.of([text]);
+  return program.relations.single != null && program.parameters.length <= 2;
 }
 
 /// Shows what was read from handwriting, with the graph it would give, and lets the user correct
@@ -481,7 +875,9 @@ class _ReadingDialogState extends State<_ReadingDialog> {
     final strings = geometryStrings(context);
     final reading = widget.reading;
     final text = field.text.trim();
-    final valid = text.isNotEmpty && compileFunction(text) != null;
+    final program = GraphProgram.of([text]);
+    final relation = text.isEmpty ? null : program.relations.single;
+    final valid = relation != null;
     const preview = Size(300, 170);
     return AlertDialog(
       title: Text(strings.fnReadTitle),
@@ -513,17 +909,12 @@ class _ReadingDialogState extends State<_ReadingDialog> {
                   ),
                 ),
               const SizedBox(height: Spacing.md),
-              TextField(
+              // The reading written out as mathematics: a lost power or fraction shows at once.
+              MathField(
                 controller: field,
                 autofocus: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                inputFormatters: [LengthLimitingTextInputFormatter(80)],
-                decoration: InputDecoration(
-                  prefixText: 'f(x) = ',
-                  hintText: strings.fnExpressionHint,
-                  errorText: text.isNotEmpty && !valid ? strings.fnInvalid : null,
-                ),
+                hintText: strings.fnExpressionHint,
+                errorText: text.isNotEmpty && !valid ? strings.fnInvalid : null,
                 onChanged: (_) => setState(() {}),
               ),
               if (reading.others.isNotEmpty) ...[
@@ -622,13 +1013,18 @@ class FunctionsPopover extends StatelessWidget {
             spacing: Spacing.sm,
             runSpacing: Spacing.sm,
             children: [
-              for (final tool in GraphTool.values)
-                ChoiceChip(
-                  avatar: Icon(graphToolIcon(tool), size: 18),
-                  label: Text(graphToolLabel(strings, tool)),
-                  selected: canvas.graphTool == tool,
-                  onSelected: (_) => canvas.setGraphTool(tool),
-                ),
+              ChoiceChip(
+                avatar: Icon(graphToolIcon(GraphTool.edit), size: 18),
+                label: Text(graphToolLabel(strings, GraphTool.edit)),
+                selected: canvas.cursorActive,
+                onSelected: (_) => canvas.setGraphTool(GraphTool.edit),
+              ),
+              ChoiceChip(
+                avatar: Icon(graphToolIcon(GraphTool.create), size: 18),
+                label: Text(graphToolLabel(strings, GraphTool.create)),
+                selected: canvas.graphTool == GraphTool.create,
+                onSelected: (_) => canvas.setGraphTool(GraphTool.create),
+              ),
             ],
           ),
           const SizedBox(height: Spacing.md),

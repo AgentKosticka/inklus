@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../logic/canvas_controller.dart';
+import '../../logic/ink_memory.dart';
+import '../../logic/math_ink.dart';
 import '../../logic/pen_presets.dart';
 import '../../logic/sketch_to_geometry.dart';
 import '../../models/construction.dart';
@@ -18,6 +22,7 @@ import 'tool_popovers.dart';
 import 'function_graph_dialogs.dart';
 import 'geometry_popover.dart';
 import 'sketch_values_dialog.dart';
+import 'step_check_dialog.dart';
 import '../../l10n/l10n.dart';
 
 /// Loading bar of actions for the selection of the loop (or for gluing).
@@ -38,12 +43,19 @@ class SelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ControllerSelector<CanvasController, (int, int, bool, ToolType, bool, String?)>(
+    return ControllerSelector<CanvasController, (int, int, bool, ToolType, bool, String?, int)>(
       listenable: canvas,
-      selector: (c) =>
-          (c.selectionCount, c.selectedStrokes.length, c.hasClipboard, c.tool, c.hasSelectedGeometry, c.selectedGeometryLock),
+      selector: (c) => (
+        c.selectionCount,
+        c.selectedStrokes.length,
+        c.hasClipboard,
+        c.tool,
+        c.hasSelectedGeometry,
+        c.selectedGeometryLock,
+        c.selectedGraphs.length,
+      ),
       builder: (context, state) {
-        final (count, strokeCount, hasClipboard, tool, _, _) = state;
+        final (count, strokeCount, hasClipboard, tool, _, _, _) = state;
         final pasteOnly =
             count == 0 &&
             hasClipboard &&
@@ -117,13 +129,20 @@ class SelectionBar extends StatelessWidget {
           label: duplicate ? context.l10n.libDuplicate : context.l10n.selCopy,
           onTap: () => _copy(context, duplicate, false),
         ),
-    if (canvas.hasSelectedGeometry)
+    // Graphs are edited as graphs: one dialog for their functions, axes and background.
+    if (canvas.selectedGraphs.isNotEmpty)
+      FloatingBarAction(
+        icon: Icons.tune,
+        label: context.l10n.fnEditGraph,
+        onTap: () => editGraph(context: context, canvas: canvas, index: canvas.selectedGraphs.first),
+      ),
+    if (canvas.hasSelectedGeometry && canvas.selectedGraphs.isEmpty)
       FloatingBarAction(
         icon: canvas.selectedGeometryLock == null ? Icons.lock_outline : Icons.lock_open,
         label: canvas.selectedGeometryLock == null ? context.l10n.geoLockShape : context.l10n.geoUnlockShape,
         onTap: canvas.toggleGeometryLock,
       ),
-    if (canvas.hasSelectedGeometry)
+    if (canvas.hasSelectedGeometry && canvas.selectedGraphs.isEmpty)
       // One colour and pattern for every selected object, chosen under the button.
       Builder(
         builder: (anchor) => FloatingBarAction(
@@ -181,8 +200,14 @@ class SelectionBar extends StatelessWidget {
           label: context.l10n.fnFromInk,
           onTap: () => _convertToFunction(context),
         ),
+      if (OcrService.isSupported)
+        FloatingBarAction(
+          icon: Icons.fact_check_outlined,
+          label: context.l10n.selCheckSteps,
+          onTap: () => _checkSteps(context),
+        ),
     ],
-    if (canvas.hasSelectedGeometry)
+    if (canvas.hasSelectedGeometry && canvas.selectedGraphs.isEmpty)
       FloatingBarAction(
         icon: Icons.gesture,
         label: context.l10n.selToInk,
@@ -266,6 +291,13 @@ class SelectionBar extends StatelessWidget {
   static Future<List<String>> Function(List<Stroke> strokes) readLabel =
       OcrService.recognizeInkCandidates;
 
+  /// Reads a written formula with its fractions, powers and roots. Replaceable in tests.
+  static Future<MathReading> Function(List<Stroke> strokes) readMath = OcrService.recognizeMath;
+
+  /// Reads a written derivation line by line. Replaceable in tests.
+  static Future<List<MathReading>> Function(List<Stroke> strokes) readLines =
+      OcrService.recognizeMathLines;
+
   /// A rough figure becomes a construction: its corners points, its lines segments, what is
   /// written on it names, lengths and angles. A triangle with measurements is drawn to them; if
   /// they do not settle its shape the user decides whether the sketch may fill the gap.
@@ -328,15 +360,19 @@ class SelectionBar extends StatelessWidget {
     final strokes = canvas.selectedStrokes;
     if (strokes.isEmpty) return;
     final bounds = canvas.selectionBoundsAll;
-    var candidates = const <String>[];
-    await runWithLoading(context, () async => candidates = await readLabel(strokes));
+    var read = MathReading.empty;
+    await runWithLoading(context, () async => read = await readMath(strokes));
     if (!context.mounted) return;
     final text = await confirmFunctionReading(
       context: context,
       canvas: canvas,
-      reading: FunctionReading.from(candidates),
+      reading: FunctionReading.from(read.readings),
     );
     if (text == null) return;
+    // What was confirmed, corrected or not, is what these strokes say: the app remembers how
+    // this hand writes each symbol, and reads it that way the next time.
+    final memory = await InkMemory.load();
+    if (read.teach(memory, text) > 0) unawaited(memory.save());
     const size = GraphSpec.defaultSize;
     canvas.clearLassoSelection();
     canvas.addGraph(
@@ -347,6 +383,24 @@ class SelectionBar extends StatelessWidget {
           text,
           style: GeoStyle(color: strokes.first.colorValue, pattern: canvas.geoStyle.pattern),
         ),
+      ],
+    );
+  }
+
+  /// A written derivation is read line by line and every line is compared with the one above
+  /// it. Nothing on the page changes: the result is shown, and misread lines can be corrected
+  /// there.
+  Future<void> _checkSteps(BuildContext context) async {
+    final strokes = canvas.selectedStrokes;
+    if (strokes.isEmpty) return;
+    var lines = const <MathReading>[];
+    await runWithLoading(context, () async => lines = await readLines(strokes));
+    if (!context.mounted) return;
+    await showStepCheck(
+      context: context,
+      lines: [
+        for (final line in lines)
+          if (line.readings.isNotEmpty) line,
       ],
     );
   }

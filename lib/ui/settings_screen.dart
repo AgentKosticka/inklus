@@ -11,7 +11,10 @@ import '../services/low_power_mode.dart';
 import '../services/app_errors.dart';
 import '../services/error_log.dart';
 import '../services/import_service.dart';
+import '../services/model_downloads.dart';
+import '../services/ocr_service.dart';
 import '../services/storage_service.dart';
+import 'widgets/model_downloads_sheet.dart';
 import '../l10n/l10n.dart';
 import '../theme_controller.dart';
 import 'reminder_screen.dart';
@@ -156,6 +159,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: context.l10n.settingsSourceSubtitle,
                   onTap: () => _open(kSourceCodeUrl),
                 ),
+                if (OcrService.isSupported)
+                  SettingsTile(
+                    icon: Icons.download_outlined,
+                    title: context.l10n.mdlTitle,
+                    subtitle: '${context.l10n.mdlHandwriting} · ${context.l10n.mdlMath}',
+                    onTap: () async {
+                      await ModelDownloads.instance.load();
+                      if (context.mounted) await showModelDownloads(context);
+                    },
+                  ),
                 SettingsTile(
                   icon: Icons.bug_report_outlined,
                   title: context.l10n.settingsErrorLogTitle,

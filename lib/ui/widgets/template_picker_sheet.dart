@@ -62,6 +62,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
   late double _sheetWidth;
   late double _sheetHeight;
   late bool _infiniteFill;
+  late bool _scroll;
 
   @override
   void initState() {
@@ -73,7 +74,8 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     _sheetHeight = t.customHeight ?? PageTemplate.sheetHeight;
     // The current page mode is preserved by default: if it was infinite (e.g. blank), the chosen
     // template will be so as well.
-    _infiniteFill = !t.isFinite;
+    _infiniteFill = !t.isFinite && !t.scroll;
+    _scroll = t.scroll;
   }
 
   @override
@@ -346,6 +348,25 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               ),
             ],
 
+            // A long page: A4 wide, growing downwards.
+            if (PageTemplate.supportsScroll(current.type)) ...[
+              SwitchListTile(
+                title: Text(
+                  context.l10n.tplLongPage,
+                  style: context.text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(context.l10n.tplLongPageHint, style: context.text.labelSmall),
+                value: _scroll,
+                onChanged: (v) {
+                  setState(() => _scroll = v);
+                  final t = widget.controller.page.template;
+                  _apply(t.copyWith(scroll: v));
+                },
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ],
+
             // Loan size (for regular)
             if (isFiniteSheet && current.type != TemplateType.custom) ...[
               const SizedBox(height: Spacing.sm),
@@ -419,6 +440,9 @@ class _TemplateSheetState extends State<_TemplateSheet> {
           : type != TemplateType.sheet,
       customWidth: type == TemplateType.sheet || !_infiniteFill ? _sheetWidth : null,
       customHeight: type == TemplateType.sheet || !_infiniteFill ? _sheetHeight : null,
+      // The page stays a long page when its pattern changes, and keeps its length.
+      scroll: _scroll && PageTemplate.supportsScroll(type),
+      scrollLength: widget.controller.page.template.scrollLength,
     ));
   }
 

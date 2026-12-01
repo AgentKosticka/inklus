@@ -1,4 +1,3 @@
-import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -20,13 +19,6 @@ val hasReleaseKey = keystorePropertiesFile.exists()
 if (hasReleaseKey) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
-
-// light variant: `flutter build apk --dart-define=INKLUS_LITE=true` and put out the write
-// recognition (ML Kit, ~ 18 MB). It's read from dart-you define that Flutter passes to Gracle, to
-// have a single source (Dart uses the same).
-val isLite = (project.findProperty("dart-defines") as String?)
-    ?.split(",")
-    ?.any { String(Base64.getDecoder().decode(it)) == "INKLUS_LITE=true" } == true
 
 android {
     namespace = "com.inklus.inklus"
@@ -51,14 +43,6 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-    }
-
-    packaging {
-        jniLibs {
-            if (isLite) {
-                excludes += listOf("**/libmlkit_google_ocr_pipeline.so", "**/libdigitalink.so")
-            }
-        }
     }
 
     signingConfigs {

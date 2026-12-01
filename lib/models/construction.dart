@@ -774,11 +774,19 @@ List<GeoFigure?> resolveGeometry(List<Construction> nodes) {
 
 /// Pick a point before a coincident edge. Only visible linework (or a locked
 /// fill) captures a press while using a pen, so blank paper still accepts ink.
+///
+/// Where two points lie on top of each other (a crossing that has run into the point it was
+/// built from), the one that can be moved is picked: the other only follows.
+///
+/// [graphBodies]: the whole box of a graph counts even with [inline], for a finger that came to
+/// move things rather than to write.
 int? hitConstruction(List<Construction> nodes, Offset at, double reach,
-    {bool pointsOnly = false, bool inline = false}) {
+    {bool pointsOnly = false, bool inline = false, bool graphBodies = false}) {
   final figures = resolveGeometry(nodes);
   int? point, body, fill;
   var pointReach = reach, bodyReach = reach;
+  var pointFree = false;
+  final tie = reach * 0.12;
   for (var i = 0; i < figures.length; i++) {
     final f = figures[i];
     if (f == null) continue;
@@ -789,15 +797,24 @@ int? hitConstruction(List<Construction> nodes, Offset at, double reach,
       continue;
     }
     final distance = f.distance(at, sides: n.sides);
-    if (f.point && distance <= pointReach) {
-      point = i;
-      pointReach = distance;
-    } else if (!f.point && distance <= bodyReach) {
+    if (f.point) {
+      if (distance > reach) continue;
+      final free = n.kind == GeoKind.point;
+      final take = point == null ||
+          distance < pointReach - tie ||
+          (distance <= pointReach + tie &&
+              (free != pointFree ? free : distance <= pointReach));
+      if (take) {
+        point = i;
+        pointReach = distance;
+        pointFree = free;
+      }
+    } else if (distance <= bodyReach) {
       body = i;
       bodyReach = distance;
     } else if (n.locks.isNotEmpty && n.fill != 0 && f.contains(at, sides: n.sides)) {
       fill = i;
-    } else if (graph && !inline && f.contains(at)) {
+    } else if (graph && (!inline || graphBodies) && f.contains(at)) {
       // With a tool for objects in hand the whole box is the graph; while writing only its frame.
       fill = i;
     }

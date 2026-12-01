@@ -105,6 +105,384 @@ abstract class AppLocalizations {
     Locale('pt'),
   ];
 
+  /// No description provided for @mdlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting recognition'**
+  String get mdlTitle;
+
+  /// No description provided for @mdlIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Inklus reads handwriting on your device. Two downloads have started; you can cancel either one.'**
+  String get mdlIntro;
+
+  /// No description provided for @mdlHandwriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting as text'**
+  String get mdlHandwriting;
+
+  /// No description provided for @mdlHandwritingSource.
+  ///
+  /// In en, this message translates to:
+  /// **'About 20 MB, from Google'**
+  String get mdlHandwritingSource;
+
+  /// No description provided for @mdlHandwritingLose.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, handwriting cannot be turned into text or searched, and names and measurements written on a sketch are not read.'**
+  String get mdlHandwritingLose;
+
+  /// No description provided for @mdlMath.
+  ///
+  /// In en, this message translates to:
+  /// **'Written formulas'**
+  String get mdlMath;
+
+  /// No description provided for @mdlMathSource.
+  ///
+  /// In en, this message translates to:
+  /// **'32 MB, from the Inklus page on GitHub'**
+  String get mdlMathSource;
+
+  /// No description provided for @mdlMathLose.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, fractions, roots, limits and other written formulas are read by a simpler method that makes more mistakes.'**
+  String get mdlMathLose;
+
+  /// No description provided for @mdlCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get mdlCancel;
+
+  /// No description provided for @mdlRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get mdlRemove;
+
+  /// No description provided for @mdlDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get mdlDownload;
+
+  /// No description provided for @mdlDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get mdlDownloading;
+
+  /// No description provided for @mdlReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get mdlReady;
+
+  /// No description provided for @mdlFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The download did not finish. Check the connection and try again.'**
+  String get mdlFailed;
+
+  /// No description provided for @mdlDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded'**
+  String get mdlDeclined;
+
+  /// No description provided for @selCheckSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Check steps'**
+  String get selCheckSteps;
+
+  /// No description provided for @chkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step check'**
+  String get chkTitle;
+
+  /// No description provided for @chkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each line is compared with the one above it. If a line was misread, correct it here.'**
+  String get chkHint;
+
+  /// No description provided for @chkStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting point'**
+  String get chkStart;
+
+  /// No description provided for @chkFollows.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows from the line above'**
+  String get chkFollows;
+
+  /// No description provided for @chkDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Not equal to the line above'**
+  String get chkDiffers;
+
+  /// No description provided for @chkLoses.
+  ///
+  /// In en, this message translates to:
+  /// **'Loses a solution of the line above'**
+  String get chkLoses;
+
+  /// No description provided for @chkGains.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a solution the line above does not have'**
+  String get chkGains;
+
+  /// No description provided for @chkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be read as a formula'**
+  String get chkUnread;
+
+  /// No description provided for @chkUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be checked'**
+  String get chkUnknown;
+
+  /// No description provided for @chkNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing could be read from the selection.'**
+  String get chkNothing;
+
+  /// No description provided for @zoomLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock zoom'**
+  String get zoomLock;
+
+  /// No description provided for @zoomUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock zoom'**
+  String get zoomUnlock;
+
+  /// No description provided for @tplLongPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Long page (A4 width)'**
+  String get tplLongPage;
+
+  /// No description provided for @tplLongPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Grows downwards as you reach its end'**
+  String get tplLongPageHint;
+
+  /// No description provided for @fnAxisVariables.
+  ///
+  /// In en, this message translates to:
+  /// **'On the axes (the rest are sliders)'**
+  String get fnAxisVariables;
+
+  /// No description provided for @fnCursorLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor left'**
+  String get fnCursorLeft;
+
+  /// No description provided for @fnCursorRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor right'**
+  String get fnCursorRight;
+
+  /// No description provided for @fnEditGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit graph'**
+  String get fnEditGraph;
+
+  /// No description provided for @fnTabFunctions.
+  ///
+  /// In en, this message translates to:
+  /// **'Functions'**
+  String get fnTabFunctions;
+
+  /// No description provided for @fnTabAxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Axes and style'**
+  String get fnTabAxes;
+
+  /// No description provided for @fnDerivative.
+  ///
+  /// In en, this message translates to:
+  /// **'Show derivative'**
+  String get fnDerivative;
+
+  /// No description provided for @fnArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Shade area (integral)'**
+  String get fnArea;
+
+  /// No description provided for @fnAreaFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from'**
+  String get fnAreaFrom;
+
+  /// No description provided for @fnAreaTo.
+  ///
+  /// In en, this message translates to:
+  /// **'to'**
+  String get fnAreaTo;
+
+  /// No description provided for @fnParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameters'**
+  String get fnParameters;
+
+  /// No description provided for @fnParamRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Slider range'**
+  String get fnParamRange;
+
+  /// No description provided for @fnParamMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest'**
+  String get fnParamMin;
+
+  /// No description provided for @fnParamMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest'**
+  String get fnParamMax;
+
+  /// No description provided for @fnAxisNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Axis names'**
+  String get fnAxisNames;
+
+  /// No description provided for @fnXName.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal axis'**
+  String get fnXName;
+
+  /// No description provided for @fnYName.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical axis'**
+  String get fnYName;
+
+  /// No description provided for @fnAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'automatic'**
+  String get fnAutomatic;
+
+  /// No description provided for @fnPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark zeros, extremes and intersections'**
+  String get fnPoints;
+
+  /// No description provided for @fnHoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark gaps (empty points)'**
+  String get fnHoles;
+
+  /// No description provided for @fnBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get fnBackground;
+
+  /// No description provided for @fnNoBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get fnNoBackground;
+
+  /// No description provided for @fnFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit curves'**
+  String get fnFit;
+
+  /// No description provided for @fnEqualScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Equal scale'**
+  String get fnEqualScale;
+
+  /// No description provided for @fnResetView.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get fnResetView;
+
+  /// No description provided for @fnThreeD.
+  ///
+  /// In en, this message translates to:
+  /// **'3D view (two inputs)'**
+  String get fnThreeD;
+
+  /// No description provided for @fnZMin.
+  ///
+  /// In en, this message translates to:
+  /// **'z from'**
+  String get fnZMin;
+
+  /// No description provided for @fnZMax.
+  ///
+  /// In en, this message translates to:
+  /// **'z to'**
+  String get fnZMax;
+
+  /// No description provided for @fnOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for this function'**
+  String get fnOptions;
+
+  /// No description provided for @geoShowSides.
+  ///
+  /// In en, this message translates to:
+  /// **'Show side lengths'**
+  String get geoShowSides;
+
+  /// No description provided for @geoHideSides.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide side lengths'**
+  String get geoHideSides;
+
+  /// No description provided for @ctxSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get ctxSelectAll;
+
+  /// No description provided for @ctxOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get ctxOptions;
+
   /// No description provided for @fnTools.
   ///
   /// In en, this message translates to:
@@ -114,7 +492,7 @@ abstract class AppLocalizations {
   /// No description provided for @fnEdit.
   ///
   /// In en, this message translates to:
-  /// **'Select and edit graphs'**
+  /// **'Select and move'**
   String get fnEdit;
 
   /// No description provided for @fnNewGraph.
@@ -132,7 +510,7 @@ abstract class AppLocalizations {
   /// No description provided for @fnEditHint.
   ///
   /// In en, this message translates to:
-  /// **'Drag a graph to move it, a corner to resize it. Tap it for options.'**
+  /// **'Tap to select, drag to move, hold for options. Two fingers on a selected object scale and turn it; two fingers inside a graph move its view.'**
   String get fnEditHint;
 
   /// No description provided for @fnEditFunctions.
@@ -174,7 +552,7 @@ abstract class AppLocalizations {
   /// No description provided for @fnExpressionHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. 2x^2 - 3 or sin(x)'**
+  /// **'e.g. y = 2x, f(x) = a sin(x), y < x^2'**
   String get fnExpressionHint;
 
   /// No description provided for @fnInvalid.
@@ -186,7 +564,7 @@ abstract class AppLocalizations {
   /// No description provided for @fnSyntaxHelp.
   ///
   /// In en, this message translates to:
-  /// **'Use x as the variable. You can use + - * / ^, brackets, |x|, sqrt, sin, cos, tan, ln, log, exp, pi and e.'**
+  /// **'Write f(x) = …, y = …, x = 2, or an inequality such as y ≤ x^2. Other letters become sliders. You can use + - * / ^, |x|, sqrt, root(n, x), sin, cos, tan, ln, log_2(x), exp, Re, Im, f\'(x), d/dx, int(f, a, b), lim(f, x->a), sum(k, 1, n, f), pi, e and i.'**
   String get fnSyntaxHelp;
 
   /// No description provided for @fnXMin.
@@ -618,7 +996,7 @@ abstract class AppLocalizations {
   /// No description provided for @geoEdit.
   ///
   /// In en, this message translates to:
-  /// **'Select and edit'**
+  /// **'Select and move'**
   String get geoEdit;
 
   /// No description provided for @geoLockShape.
@@ -3876,7 +4254,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuTwoFingerUndo.
   ///
   /// In en, this message translates to:
-  /// **'Undo with a two-finger tap'**
+  /// **'Undo with a two-finger tap, redo with three'**
   String get menuTwoFingerUndo;
 
   /// No description provided for @menuStrictPalm.

@@ -25,9 +25,8 @@ void main() {
       (name: 'app-release.apk', url: 'https://github.com/x/app-release.apk'),
       (name: 'inklus-lite-arm64-v8a.apk', url: 'https://github.com/x/lite.apk'),
     ];
-    expect(UpdateService.assetFor(assets, android: true, lite: false), 'https://github.com/x/app-release.apk');
-    expect(UpdateService.assetFor(assets, android: true, lite: true), 'https://github.com/x/lite.apk');
-    expect(UpdateService.assetFor(assets, android: false, lite: false), isNull);
+    expect(UpdateService.assetFor(assets, android: true), 'https://github.com/x/app-release.apk');
+    expect(UpdateService.assetFor(assets, android: false), isNull);
   });
 
   http.Client fake(String tag, {String host = 'github.com'}) => MockClient((req) async => http.Response(

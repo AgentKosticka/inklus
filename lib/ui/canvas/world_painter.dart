@@ -55,10 +55,17 @@ void paintWorld(
   // General fund (omitted if omitTemplate) ---- The paper SIEMpRE remains with its own color (white
   // / kPaperColorLight). The "desk" around the leaf only gets dark in dark mode.
   if (!omitTemplate && paintDesk) {
+    final onDesk = template.isFinite || template.scroll;
     final bg = isDark
-        ? (template.isFinite ? kDeskColorDark : kPaperColorLight)
-        : (template.isFinite ? kDeskColorLight : kPaperColorLight);
+        ? (onDesk ? kDeskColorDark : kPaperColorLight)
+        : (onDesk ? kDeskColorLight : kPaperColorLight);
     canvas.drawRect(visibleWorldRect, Paint()..color = bg);
+  }
+  // A long page: its paper, as long as it has grown.
+  final strip = template.strip;
+  if (!omitTemplate && strip != null) {
+    canvas.drawRect(strip.shift(const Offset(0, 3)).inflate(1), Paint()..color = const Color(0x22000000));
+    canvas.drawRect(strip, Paint()..color = kPaperColorLight);
   }
 
   // ---- Template + contents: cut to the sheet if finite ---- For finite templates, TODO (template
@@ -84,6 +91,8 @@ void paintWorld(
   );
   if (template.isFinite && !omitTemplate) {
     canvas.clipRect(sheetRect);
+  } else if (strip != null && !omitTemplate) {
+    canvas.clipRect(strip);
   }
 
   if (!omitTemplate) {
@@ -110,7 +119,7 @@ void paintWorld(
           isDark: isDark,
           // On finite sheet the margin goes with the left edge of the leaf (focused on the origin)
           // and with an infinite canvas with respect to the origin.
-          marginOriginX: template.isFinite ? sheetRect.left : 0,
+          marginOriginX: template.isFinite ? sheetRect.left : (strip?.left ?? 0),
           viewScale: viewScale,
         );
         break;
