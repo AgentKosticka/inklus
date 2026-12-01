@@ -2,6 +2,42 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.5.0] — 2026-12-01
+
+**Added**
+- **Function graphs.** A graph is a small coordinate system on the page. Write `f(x) = …`, `y = …`, `x = 2`, an inequality such as `y ≤ x²`, or a curve like `x² + y² = 4`; functions may carry any name (`f1`, `g`) and any variable, and may call each other (`g(x) = f(x) + 1`, `f'(x)`). Other letters become sliders, in the editor and in the graph itself. Zeros, extremes and intersections are marked, and a tap on one shows its coordinates (`(π/2 + 2kπ, 1)` for a function that repeats). Gaps of one point are drawn as empty circles, and the statements are typeset in the corner.
+- **More mathematics in graphs:** logarithms with any base, roots of any index, fractional powers of negative numbers, `Re`/`Im`, derivatives, integrals, limits and sums, with the derivative or the area under a curve shown on request. A basic 3D view draws functions of two variables as surfaces; which letters are axes and which are sliders can be chosen.
+- **One editor for a graph:** its functions, their styles, sliders, axes, range, background and the 3D switch in a single dialog, with the page following every change. Formulas are shown as mathematics while they are typed.
+- **Two fingers inside a graph** move and zoom what it shows; side by side they stretch only the horizontal axis, one above the other only the vertical.
+- **Written formulas are read.** Lasso a handwritten formula to turn it into a graph. A downloaded formula model reads the whole layout (fractions in fractions, roots, limits); a second reader takes the strokes apart, and the two are combined. The app remembers how you write each symbol from every reading you confirm or correct, on the device only.
+- **Check steps.** Lasso a derivation: every line is compared with the one above it. A wrong step is named where it happens, with the solution it loses or adds, or the values for which two expressions differ. It finds wrong steps by trying values; it does not prove right ones.
+- **A long page:** A4 wide, growing downwards as its end is reached (Templates → Long page).
+- **Notes open where they were left:** the same page, zoom and position.
+- **Hold for a menu.** Holding a finger or the pen on an empty place offers Paste (there) and Select all; holding an object opens its menu.
+- **Zoom lock**, on the zoom control: two fingers then only move the page.
+- **Three-finger tap to redo**, with the two-finger undo gesture (still off unless switched on).
+- Regular polygons are built from real points and segments that stay regular and move as one; their side lengths can be shown together.
+- Greek letters in formulas, typed or by name (`theta`, `alpha`).
+
+**Changed**
+- **One app, two downloads.** There is no light variant any more. Handwriting recognition is fetched when the app is first opened, in two parts: reading handwriting as text (from Google), and reading formulas (32 MB, from the Inklus releases on GitHub, checked against a fingerprint built into the app). Each can be cancelled, with what is lost without it said first, and fetched again from Settings.
+- **One cursor** for geometry and graphs: tap to select, drag to move, hold for the menu.
+- **The pen writes, everywhere.** A pen stroke that starts on a point, a line or inside a graph is ink; a pen tap on an object selects it, a pen hold opens its menu. The pen still drags a graph's slider.
+- **A finger moves what is selected.** While writing, a finger that lands on an object scrolls the page unless the object is selected; tap it first. Two fingers on a selection scale and turn it, each only once it is clearly meant, so a twist does not resize.
+- **Turning shows its angle** and snaps to 0° and every 45°.
+- **Two fingers scroll without zooming** until they have clearly spread or closed, and a pinch that ends near 100% or the size at which the page fits settles there.
+- **A flick lets the page run on**; any touch stops it.
+- A lasso or a carried selection held at the edge of the screen scrolls the page under it.
+- The clipboard belongs to the app, not to one note: what is copied in one notebook can be pasted in another, and lands in view.
+- A tap no longer opens an object's menu; holding it does.
+
+**Fixed**
+- **Graphs are drawn once.** A graph used to be worked out again on every repaint of the page; it is now kept as a picture until it changes. Dragging a graph on a 90 Hz tablet runs at 90 frames a second.
+- What a resting hand dragged or scrolled is put back when the pen lands.
+- A pen whose press opened a menu no longer counts as resting on the page, which had blocked all finger input afterwards.
+- Of two points in the same place, the one that can be moved is picked.
+- The empty-library message scrolls on a low window instead of running over its edge.
+
 ## [2.4.0] — 2026-11-30
 
 **Added**
