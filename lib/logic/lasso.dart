@@ -105,6 +105,24 @@ bool _strokeIntersectsLasso(
   return false;
 }
 
+/// Whether the loop picks up the box with the corners [frame] (in order around it): it goes
+/// around one of its corners or across one of its sides. The object need not be inside whole. A
+/// loop drawn wholly inside the box does not take it: that is how what is written on a graph or
+/// a picture is picked up without it.
+bool lassoTakesFrame(List<Offset> frame, List<Offset> loop) {
+  if (loop.length < 3) return false;
+  for (final corner in frame) {
+    if (pointInPolygon(corner, loop)) return true;
+  }
+  for (var i = 0; i < loop.length; i++) {
+    final a = loop[i], b = loop[(i + 1) % loop.length];
+    for (var k = 0; k < frame.length; k++) {
+      if (segmentsIntersect(a, b, frame[k], frame[(k + 1) % frame.length])) return true;
+    }
+  }
+  return false;
+}
+
 /// Whether the loop crosses the actual segment or circumference.
 bool curveCrossesLasso(GeoFigure f, List<Offset> loop) {
   for (var i = 0, j = loop.length - 1; i < loop.length; j = i++) {

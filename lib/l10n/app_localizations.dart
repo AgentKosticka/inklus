@@ -4664,6 +4664,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This sheet has its own layout, so it is always a single sheet.'**
   String get extentFixedHint;
+
+  /// No description provided for @captureFunctionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle a written function with the pen'**
+  String get captureFunctionHint;
+
+  /// No description provided for @captureGeometryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle a sketch with the pen'**
+  String get captureGeometryHint;
+
+  /// No description provided for @captureNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing written inside the loop'**
+  String get captureNothing;
+
+  /// No description provided for @fnAddFromInk.
+  ///
+  /// In en, this message translates to:
+  /// **'From handwriting'**
+  String get fnAddFromInk;
+
+  /// No description provided for @fnGraphFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This graph has no room for another function'**
+  String get fnGraphFull;
+
+  /// No description provided for @fnLockGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock view'**
+  String get fnLockGraph;
+
+  /// No description provided for @fnUnlockGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock view'**
+  String get fnUnlockGraph;
+
+  /// No description provided for @fnLockParam.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock value'**
+  String get fnLockParam;
+
+  /// No description provided for @fnUnlockParam.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock value'**
+  String get fnUnlockParam;
 }
 
 class _AppLocalizationsDelegate

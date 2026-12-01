@@ -14,6 +14,7 @@ import 'package:flutter/gestures.dart'
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../services/ocr_service.dart';
 
 import '../../constants.dart';
 import '../../l10n/l10n.dart';
@@ -168,7 +169,11 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       tool == null &&
       graphTool == null &&
       nodes.isNotEmpty &&
-      _inkTools.contains(c.tool) &&
+      // Whatever the pen does (write, erase, lasso), a finger's tap on an object is the same.
+      (_inkTools.contains(c.tool) ||
+          c.tool == ToolType.lasso ||
+          c.tool == ToolType.eraser ||
+          c.tool == ToolType.bucket) &&
       !c.laserMode;
 
   final touches = <int, Offset>{};
@@ -277,6 +282,8 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       tool: eraser ? ToolType.eraser : c.tool,
     );
     inkHold?.cancel();
+    // With the eraser or the lasso a press already means something: it is not waited on.
+    if (eraser || !_inkTools.contains(c.tool)) return;
     final pointer = e.pointer;
     inkHold = Timer(_holdTime, () {
       if (!mounted || inkPointer != pointer || inkMoved) return;
@@ -362,7 +369,13 @@ class _ConstructionToolsState extends State<ConstructionTools> {
             graphSliderAt(spec, at, 10 / c.scale) != null ||
             pointOfInterestAt(spec, at, 10 / c.scale) != null;
       }
-      if (e is PointerUpEvent && !inkMoved && quick && onObject && !navigating) {
+      // The eraser erases what it touches and the bucket fills it, a tap included.
+      if (e is PointerUpEvent &&
+          !inkMoved &&
+          quick &&
+          onObject &&
+          !navigating &&
+          (_inkTools.contains(c.tool) || c.tool == ToolType.lasso)) {
         c.cancelStroke();
         tap(p, e.position);
       } else if (e is PointerUpEvent) {
@@ -1559,7 +1572,17 @@ class _ConstructionToolsState extends State<ConstructionTools> {
             top: Spacing.sm,
             child: Center(child: _appear(-1, _graphBar(context, graphs))),
           ),
-        if (active != null || graphs != null)
+        if (c.inkCapture != null)
+          Positioned(
+            left: Spacing.sm,
+            right: Spacing.sm,
+            bottom: Spacing.md,
+            child: SafeArea(
+              top: false,
+              child: Center(child: _appear(1, _captureBar(context))),
+            ),
+          )
+        else if (active != null || graphs != null)
           Positioned(
             left: Spacing.sm,
             right: Spacing.sm,
@@ -1635,6 +1658,15 @@ class _ConstructionToolsState extends State<ConstructionTools> {
                 selected: true,
                 onTap: () {},
               ),
+            // Lasso and "to geometry" in one: circle a sketch, it becomes a construction.
+            _ModeButton(
+              icon: const Icon(Icons.gesture),
+              label: strings.selToGeometry,
+              selected: c.inkCapture == InkCapture.geometry,
+              onTap: () => c.inkCapture == InkCapture.geometry
+                  ? c.endInkCapture()
+                  : c.beginInkCapture(InkCapture.geometry),
+            ),
             divider(),
             if (active == GeoTool.polygon) ...[
               IconButton(
@@ -1735,6 +1767,16 @@ class _ConstructionToolsState extends State<ConstructionTools> {
                 selected: t == GraphTool.edit ? c.cursorActive : t == active,
                 onTap: () => c.setGraphTool(t),
               ),
+            // Lasso and "to function graph" in one: circle a written function, it is read.
+            if (OcrService.isSupported)
+              _ModeButton(
+                icon: const Icon(Icons.gesture),
+                label: strings.fnFromInk,
+                selected: c.inkCapture == InkCapture.function,
+                onTap: () => c.inkCapture == InkCapture.function
+                    ? c.endInkCapture()
+                    : c.beginInkCapture(InkCapture.function),
+              ),
             divider(),
             // The style the next curve is drawn in.
             Builder(
@@ -1774,6 +1816,35 @@ class _ConstructionToolsState extends State<ConstructionTools> {
       ),
     );
   }
+
+  /// What the lasso is waiting for, and the way out of it: it may have been asked for from a
+  /// dialog that is gone, with no bar on screen to turn it off.
+  Widget _captureBar(BuildContext context) => _surface(
+    context,
+    Padding(
+      padding: const EdgeInsets.only(left: Spacing.lg, right: Spacing.xs),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.gesture, color: context.colors.primary, size: 20),
+          const SizedBox(width: Spacing.md),
+          Flexible(
+            child: Text(
+              c.inkCapture == InkCapture.geometry ? strings.captureGeometryHint : strings.captureFunctionHint,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodyMedium,
+            ),
+          ),
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).cancelButtonLabel,
+            icon: Icon(Icons.close, color: context.colors.onSurfaceVariant),
+            onPressed: c.endInkCapture,
+          ),
+        ],
+      ),
+    ),
+  );
 
   /// What the next tap does. Information only: every control lives in the geometry bar.
   Widget _hintBar(BuildContext context, Widget icon) => _surface(

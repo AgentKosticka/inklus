@@ -759,5 +759,14 @@
   "extentWideHint": "Aussi haute qu’un A4. S’étend vers la droite quand vous écrivez.",
   "extentInfinite": "Infinie",
   "extentInfiniteHint": "Sans bords, dans toutes les directions.",
-  "extentFixedHint": "Cette feuille a sa propre mise en page : c’est toujours une feuille simple."
+  "extentFixedHint": "Cette feuille a sa propre mise en page : c’est toujours une feuille simple.",
+  "captureFunctionHint": "Entourez une fonction écrite avec le stylet",
+  "captureGeometryHint": "Entourez un croquis avec le stylet",
+  "captureNothing": "Rien d’écrit dans le lasso",
+  "fnAddFromInk": "Depuis l’écriture",
+  "fnGraphFull": "Ce graphique n’a plus de place pour une autre fonction",
+  "fnLockGraph": "Verrouiller la vue",
+  "fnUnlockGraph": "Déverrouiller la vue",
+  "fnLockParam": "Verrouiller la valeur",
+  "fnUnlockParam": "Déverrouiller la valeur"
 }

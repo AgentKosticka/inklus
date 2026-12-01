@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../constants.dart';
 import '../../logic/function_plot.dart';
+import '../../logic/math_expr.dart' show RelationKind;
 import '../../models/construction.dart';
 import '../../models/function_graph.dart';
 import 'dark_canvas.dart';
@@ -71,7 +72,11 @@ class GraphSlider {
 /// is too small to hold them.
 List<GraphSlider> graphSliders(GraphSpec spec) {
   final w = spec.size.width, h = spec.size.height;
-  final names = plotGraph(spec).parameters;
+  // A locked parameter is a number, not something to slide.
+  final names = [
+    for (final name in plotGraph(spec).parameters)
+      if (!(spec.params[name]?.locked ?? false)) name,
+  ];
   if (names.isEmpty || w < 150 || h < 110) return const [];
   final width = math.min(120.0, w * 0.42);
   final shown = names.take(math.max(1, ((h - 60) / 18).floor())).toList();
@@ -398,7 +403,14 @@ void _paintLegend(Canvas canvas, GraphSpec spec, GraphPlot plot, Color paper) {
     final relation = plotted.relation;
     final label = relation == null
         ? layoutPlain(canvas, '? ${function.expression.trim()}', color, size: 12)
-        : layoutRelation(canvas, relation, plotted.name, color, size: 13);
+        : layoutRelation(
+            canvas,
+            relation,
+            plotted.name,
+            color,
+            size: 13,
+            inputs: spec.threeD && relation.kind == RelationKind.explicit ? graphProgram(spec).inputs[k] : null,
+          );
     if (top + label.height > h - 4) {
       label.dispose();
       break;
@@ -420,7 +432,49 @@ void _paintLegend(Canvas canvas, GraphSpec spec, GraphPlot plot, Color paper) {
   }
 }
 
+/// The parameters whose value is locked, along the bottom of the box on the right: `a = 2`
+/// with a lock in front, nothing to take hold of.
+void _paintLocked(Canvas canvas, GraphSpec spec, Color ink, Color paper) {
+  final w = spec.size.width, h = spec.size.height;
+  if (w < 150 || h < 110) return;
+  final names = [
+    for (final name in plotGraph(spec).parameters)
+      if (spec.params[name]?.locked ?? false) name,
+  ];
+  var bottom = h - 6.0;
+  for (final name in names.reversed.take(math.max(1, ((h - 60) / 18).floor()))) {
+    final value = _text(canvas, '$name = ${formatValue(spec.params[name]!.value)}', ink, size: 10.5);
+    final lock = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(Icons.lock.codePoint),
+        style: TextStyle(
+          color: inkOn(canvas, ink.withValues(alpha: 0.7)),
+          fontSize: 10,
+          fontFamily: Icons.lock.fontFamily,
+          package: Icons.lock.fontPackage,
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    final width = lock.width + 3 + value.width, height = math.max(lock.height, value.height);
+    final left = w - 8 - width, top = bottom - height;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(left - 4, top - 2, width + 8, height + 4),
+        const Radius.circular(4),
+      ),
+      Paint()..color = paper.withValues(alpha: 0.85),
+    );
+    lock.paint(canvas, Offset(left, top + (height - lock.height) / 2));
+    value.paint(canvas, Offset(left + lock.width + 3, top + (height - value.height) / 2));
+    lock.dispose();
+    value.dispose();
+    bottom = top - 5;
+  }
+}
+
 void _paintSliders(Canvas canvas, GraphSpec spec, Color ink, Color paper) {
+  _paintLocked(canvas, spec, ink, paper);
   final sliders = graphSliders(spec);
   if (sliders.isEmpty) return;
   for (final s in sliders) {

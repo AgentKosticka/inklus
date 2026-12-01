@@ -2590,4 +2590,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get extentFixedHint =>
       'This sheet has its own layout, so it is always a single sheet.';
+
+  @override
+  String get captureFunctionHint => 'Circle a written function with the pen';
+
+  @override
+  String get captureGeometryHint => 'Circle a sketch with the pen';
+
+  @override
+  String get captureNothing => 'Nothing written inside the loop';
+
+  @override
+  String get fnAddFromInk => 'From handwriting';
+
+  @override
+  String get fnGraphFull => 'This graph has no room for another function';
+
+  @override
+  String get fnLockGraph => 'Lock view';
+
+  @override
+  String get fnUnlockGraph => 'Unlock view';
+
+  @override
+  String get fnLockParam => 'Lock value';
+
+  @override
+  String get fnUnlockParam => 'Unlock value';
 }

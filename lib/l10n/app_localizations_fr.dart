@@ -2618,4 +2618,33 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get extentFixedHint =>
       'Cette feuille a sa propre mise en page : c’est toujours une feuille simple.';
+
+  @override
+  String get captureFunctionHint =>
+      'Entourez une fonction écrite avec le stylet';
+
+  @override
+  String get captureGeometryHint => 'Entourez un croquis avec le stylet';
+
+  @override
+  String get captureNothing => 'Rien d’écrit dans le lasso';
+
+  @override
+  String get fnAddFromInk => 'Depuis l’écriture';
+
+  @override
+  String get fnGraphFull =>
+      'Ce graphique n’a plus de place pour une autre fonction';
+
+  @override
+  String get fnLockGraph => 'Verrouiller la vue';
+
+  @override
+  String get fnUnlockGraph => 'Déverrouiller la vue';
+
+  @override
+  String get fnLockParam => 'Verrouiller la valeur';
+
+  @override
+  String get fnUnlockParam => 'Déverrouiller la valeur';
 }

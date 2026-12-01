@@ -2600,4 +2600,31 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get extentFixedHint =>
       'Esta hoja tiene su propio diseño, así que siempre es una hoja única.';
+
+  @override
+  String get captureFunctionHint => 'Rodea con el lápiz una función escrita';
+
+  @override
+  String get captureGeometryHint => 'Rodea con el lápiz un boceto';
+
+  @override
+  String get captureNothing => 'No hay nada escrito dentro del lazo';
+
+  @override
+  String get fnAddFromInk => 'Desde escritura';
+
+  @override
+  String get fnGraphFull => 'En esta gráfica no cabe otra función';
+
+  @override
+  String get fnLockGraph => 'Bloquear vista';
+
+  @override
+  String get fnUnlockGraph => 'Desbloquear vista';
+
+  @override
+  String get fnLockParam => 'Bloquear valor';
+
+  @override
+  String get fnUnlockParam => 'Desbloquear valor';
 }

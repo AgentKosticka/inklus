@@ -2605,4 +2605,33 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get extentFixedHint =>
       'Dieses Blatt hat ein eigenes Layout und ist daher immer ein Einzelblatt.';
+
+  @override
+  String get captureFunctionHint =>
+      'Eine geschriebene Funktion mit dem Stift umkreisen';
+
+  @override
+  String get captureGeometryHint => 'Eine Skizze mit dem Stift umkreisen';
+
+  @override
+  String get captureNothing => 'Nichts Geschriebenes in der Schlinge';
+
+  @override
+  String get fnAddFromInk => 'Aus Handschrift';
+
+  @override
+  String get fnGraphFull =>
+      'In diesem Graphen ist kein Platz für eine weitere Funktion';
+
+  @override
+  String get fnLockGraph => 'Ansicht sperren';
+
+  @override
+  String get fnUnlockGraph => 'Ansicht entsperren';
+
+  @override
+  String get fnLockParam => 'Wert sperren';
+
+  @override
+  String get fnUnlockParam => 'Wert entsperren';
 }

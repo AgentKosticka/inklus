@@ -1280,5 +1280,14 @@
   "extentWideHint": "As high as A4. Grows to the right as you write.",
   "extentInfinite": "Infinite",
   "extentInfiniteHint": "No edges in any direction.",
-  "extentFixedHint": "This sheet has its own layout, so it is always a single sheet."
+  "extentFixedHint": "This sheet has its own layout, so it is always a single sheet.",
+  "captureFunctionHint": "Circle a written function with the pen",
+  "captureGeometryHint": "Circle a sketch with the pen",
+  "captureNothing": "Nothing written inside the loop",
+  "fnAddFromInk": "From handwriting",
+  "fnGraphFull": "This graph has no room for another function",
+  "fnLockGraph": "Lock view",
+  "fnUnlockGraph": "Unlock view",
+  "fnLockParam": "Lock value",
+  "fnUnlockParam": "Unlock value"
 }

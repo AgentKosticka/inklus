@@ -286,6 +286,9 @@ final binaryFunctions = <String, double Function(double, double)>{
 const _calculus = {'int', 'integral', 'lim', 'diff', 'deriv', 'sum', 'prod'};
 const _constants = {'pi', 'inf', 'e', 'i'};
 
+/// The names that are followed by what they are of, in brackets: `sqrt(…)`, `max(…, …)`.
+final Set<String> bracketedNames = {...unaryFunctions.keys, ...binaryFunctions.keys, ..._calculus};
+
 /// Longest first, so `sinh` is not read as `sin` times `h`.
 final _names = [...unaryFunctions.keys, ...binaryFunctions.keys, ..._calculus, ..._constants]
   ..sort((a, b) => b.length.compareTo(a.length));
@@ -351,6 +354,51 @@ Relation? parseForDisplay(String text, {Set<String> functions = const {}}) {
   if (text.trim().isEmpty) return null;
   final whole = parseRelation(text, functions: functions);
   if (whole != null) return whole;
+  // Brackets with nothing in them yet (`abs()` just after its name was typed) get a place to be
+  // filled in. That lies inside the text, so what was read is moved back to where it was typed.
+  if (text.contains('()')) {
+    final cuts = <int>[];
+    final filled = StringBuffer();
+    for (var k = 0; k < text.length; k++) {
+      filled.write(text[k]);
+      if (text[k] == '(' && k + 1 < text.length && text[k + 1] == ')') {
+        filled.write(placeholder);
+        cuts.add(k + 1);
+      }
+    }
+    final relation = parseForDisplay(filled.toString(), functions: functions);
+    if (relation == null) return null;
+    int back(int at) {
+      if (at < 0) return at;
+      var shift = 0;
+      // The n-th place added sits at cuts[n] + n of the filled text.
+      for (var n = 0; n < cuts.length; n++) {
+        if (at > cuts[n] + n) shift++;
+      }
+      return at - shift;
+    }
+
+    Expr moved(Expr e) => Expr(
+      e.op,
+      value: e.value,
+      name: e.name,
+      args: [for (final a in e.args) moved(a)],
+      order: e.order,
+      start: back(e.start),
+      end: back(e.end),
+    );
+    final left = relation.left;
+    return Relation(
+      name: relation.name,
+      inputs: relation.inputs,
+      output: relation.output,
+      comparison: relation.comparison,
+      kind: relation.kind,
+      expr: moved(relation.expr),
+      left: left == null ? null : moved(left),
+      right: moved(relation.right),
+    );
+  }
   var open = 0, bars = 0;
   for (final ch in text.split('')) {
     if (ch == '(') open++;

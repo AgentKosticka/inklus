@@ -241,6 +241,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
     };
     _controller.onSaveError = (_) => _snack(_l10n.saveFailed);
+    _controller.onInkCaptured = (kind, graph) {
+      if (mounted) SelectionBar.inkCaptured(context, _controller, _snack, kind, graph);
+    };
     _loadNightMode();
     _loadPagesPanelPref();
     if (widget.initialPage > 0) _controller.goToPage(widget.initialPage);

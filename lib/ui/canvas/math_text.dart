@@ -552,9 +552,12 @@ MathBox layoutRelation(
   String name,
   Color color, {
   double size = 12,
+  List<String>? inputs,
 }) {
   final t = _Typesetter(inkOn(canvas, color), color);
   final left = relation.left;
+  // What the function is drawn over: in a view of space both letters on the axes, f(x, y).
+  final over = inputs ?? relation.inputs;
   final sign = t.text(' ${_comparisons[relation.comparison]} ', size);
   if (left != null) {
     return _Row([
@@ -568,9 +571,9 @@ MathBox layoutRelation(
     t.identifier(name, size),
     _Fence(
       _Row([
-        for (var k = 0; k < relation.inputs.length; k++) ...[
+        for (var k = 0; k < over.length; k++) ...[
           if (k > 0) t.text(', ', size),
-          t.identifier(relation.inputs[k], size),
+          t.identifier(over[k], size),
         ],
       ]),
       size,
@@ -592,7 +595,17 @@ MathBox layoutTyped(Canvas canvas, Relation relation, Color color, {double size 
   final t = _Typesetter(inkOn(canvas, color), color);
   final sign = t.text(' ${_comparisons[relation.comparison]} ', size);
   final left = relation.left, name = relation.name;
-  if (left != null) return _Row([t.build(left, size), sign, t.build(relation.right, size)]);
+  if (left != null) {
+    // In the order it was typed: `2x = y` is read as y = 2x, and still shown as it was written,
+    // or the cursor would run through the text one way and through the formula the other.
+    int first(Expr e) => e.nodes.where((n) => n.start >= 0).fold(1 << 30, (a, n) => math.min(a, n.start));
+    if (first(relation.right) < first(left)) {
+      const turned = {'<': '>', '>': '<', '<=': '>=', '>=': '<=', '=': '='};
+      final back = t.text(' ${_comparisons[turned[relation.comparison]]} ', size);
+      return _Row([t.build(relation.right, size), back, t.build(left, size)]);
+    }
+    return _Row([t.build(left, size), sign, t.build(relation.right, size)]);
+  }
   if (name == null) return t.build(relation.right, size);
   return _Row([
     t.identifier(name, size),

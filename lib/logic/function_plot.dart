@@ -24,6 +24,7 @@ class PointOfInterest {
 
 /// One face of a surface, already projected into the box.
 class SurfaceFace {
+  /// Four, or what is left of them where the surface is cut off: three or more.
   final List<Offset> corners;
 
   /// Larger is further from the eye.
@@ -592,6 +593,43 @@ GraphPlot _plot(GraphSpec spec) {
     };
   }
 
+  /// The statement [k] solved for y, when y stands in it only as a multiple of itself (2y = 4x,
+  /// 4x² − 3x = 2y): it is a function of x like any other, with points worth marking.
+  double Function(double)? solved(int k) {
+    final c = program._compiled[k];
+    if (c == null || c.relation.kind != RelationKind.implicit) return null;
+    double side(double x, double y) {
+      env.env[c.slot] = x;
+      env.env[c.other] = y;
+      return c.value(env.env);
+    }
+
+    var checked = false;
+    for (final t in const [0.13, 0.41, 0.77]) {
+      final x = spec.xMin + t * xRange;
+      final at0 = side(x, 0), at1 = side(x, 1), at2 = side(x, 2), far = side(x, -3.5);
+      if (!at0.isFinite || !at1.isFinite || !at2.isFinite || !far.isFinite) continue;
+      final slope = at1 - at0;
+      final tolerance = 1e-9 * math.max(1.0, at0.abs() + slope.abs());
+      if (slope.abs() <= tolerance) return null;
+      if ((at2 - at0 - 2 * slope).abs() > tolerance || (far - at0 + 3.5 * slope).abs() > 4 * tolerance) {
+        return null;
+      }
+      checked = true;
+    }
+    if (!checked) return null;
+    return (x) {
+      final at0 = side(x, 0), slope = side(x, 1) - at0;
+      return slope == 0 ? double.nan : -at0 / slope;
+    };
+  }
+
+  /// Every other statement that is a function of x, for where [k] crosses it.
+  List<double Function(double)?> others(int k) => [
+    for (var j = 0; j < spec.functions.length; j++)
+      if (j != k) plain(j) ?? solved(j),
+  ];
+
   final plotted = <PlottedFunction>[];
   for (var k = 0; k < spec.functions.length; k++) {
     final c = program._compiled[k];
@@ -648,14 +686,10 @@ GraphPlot _plot(GraphSpec spec) {
             ];
           }
         }
-        if (!draft && !r.isInequality) {
-          if (spec.holes) holes = _holes(r.expr, f, spec, program, c.slot);
-          if (spec.points) {
-            points = _points(k, r, f, spec, program, [
-              for (var j = 0; j < spec.functions.length; j++)
-                if (j != k && program.relations[j]?.isInequality == false) plain(j),
-            ]);
-          }
+        // The edge of an inequality has its turning points and crossings like any curve.
+        if (!draft) {
+          if (spec.holes && !r.isInequality) holes = _holes(r.expr, f, spec, program, c.slot);
+          if (spec.points) points = _points(k, r, f, spec, program, others(k));
         }
       case RelationKind.inverse:
         double g(double y) {
@@ -677,6 +711,10 @@ GraphPlot _plot(GraphSpec spec) {
         }
       case RelationKind.implicit:
         (runs, region) = _implicit(c, spec, env, draft);
+        if (!draft && spec.points) {
+          final f = solved(k);
+          if (f != null) points = _points(k, r, f, spec, program, others(k));
+        }
     }
     plotted.add(
       PlottedFunction(
@@ -955,10 +993,43 @@ List<List<Offset>> _chain(List<(Offset, Offset)> segments) {
   final cp = math.cos(spec.pitch), sp = math.sin(spec.pitch);
   final rx = x * cy - y * sy, ry = x * sy + y * cy;
   final size = math.min(spec.size.width, spec.size.height) * 0.3;
-  return (
-    Offset(spec.size.width / 2 + rx * size, spec.size.height / 2 - (z * cp + ry * sp) * size),
-    ry * cp - z * sp,
-  );
+  return (Offset(spec.size.width / 2 + rx * size, spec.size.height / 2 - (z * cp + ry * sp) * size), ry * cp - z * sp);
+}
+
+/// A point of a surface, in graph units.
+typedef _SpacePoint = (double, double, double);
+
+/// The part of [shape] at or below [level] ([side] 1) or at or above it ([side] -1). Where an
+/// edge crosses the level is searched on the surface itself, [height], in [steps] halvings: a
+/// steep surface does not cross where a straight line between the two ends would.
+List<_SpacePoint> _cutAt(
+  List<_SpacePoint> shape,
+  double level,
+  int side,
+  double Function(double x, double y) height,
+  int steps,
+) {
+  final kept = <_SpacePoint>[];
+  for (var m = 0; m < shape.length; m++) {
+    final a = shape[m], b = shape[(m + 1) % shape.length];
+    final aIn = (a.$3 - level) * side <= 0, bIn = (b.$3 - level) * side <= 0;
+    if (aIn) kept.add(a);
+    if (aIn == bIn) continue;
+    // Always from the end that is kept, so both cells of an edge find one place.
+    var lo = aIn ? a : b, hi = aIn ? b : a;
+    for (var step = steps; step > 0; step--) {
+      final x = (lo.$1 + hi.$1) / 2, y = (lo.$2 + hi.$2) / 2;
+      final v = height(x, y);
+      if (v.isFinite && (v - level) * side <= 0) {
+        lo = (x, y, v);
+      } else {
+        hi = (x, y, v.isFinite ? v : hi.$3);
+      }
+    }
+    final t = ((level - lo.$3) / (hi.$3 - lo.$3)).clamp(0.0, 1.0);
+    kept.add((lo.$1 + (hi.$1 - lo.$1) * t, lo.$2 + (hi.$2 - lo.$2) * t, level));
+  }
+  return kept;
 }
 
 (List<SurfaceFace>, List<SpaceAxis>) _space(GraphSpec spec, GraphProgram program, bool draft) {
@@ -978,6 +1049,13 @@ List<List<Offset>> _chain(List<(Offset, Offset)> segments) {
         heights[j * (n + 1) + i] = c.value(env.env);
       }
     }
+    double height(double x, double y) {
+      env.env[c.slot] = x;
+      env.env[c.other] = y;
+      return c.value(env.env);
+    }
+
+    final xRange = spec.xMax - spec.xMin, yRange = spec.yMax - spec.yMin;
     for (var j = 0; j < n; j++) {
       for (var i = 0; i < n; i++) {
         final z = [
@@ -986,26 +1064,90 @@ List<List<Offset>> _chain(List<(Offset, Offset)> segments) {
           heights[(j + 1) * (n + 1) + i + 1],
           heights[(j + 1) * (n + 1) + i],
         ];
-        if (z.any((v) => !v.isFinite)) continue;
-        // Faces wholly above or below what the vertical axis shows are left out.
-        if (z.every((v) => v > spec.zMax) || z.every((v) => v < spec.zMin)) continue;
+        final defined = z.where((v) => v.isFinite).length;
+        if (defined == 0) continue;
         const di = [0, 1, 1, 0], dj = [0, 0, 1, 1];
+        final x = [for (var m = 0; m < 4; m++) spec.xMin + xRange * (i + di[m]) / n];
+        final y = [for (var m = 0; m < 4; m++) spec.yMin + yRange * (j + dj[m]) / n];
+
+        // The part of the cell where the function has a value: where it stops having one between
+        // two corners, the edge is followed up to that place rather than dropping the whole cell.
+        // Always searched from the corner with a value, so both cells of an edge find one place.
+        _SpacePoint last(int from, int to) {
+          var lo = (x[from], y[from], z[from]);
+          var hx = x[to], hy = y[to];
+          // Towards a pole the surface leaves the box first: followed to there, so that it ends
+          // where it really does and not in a wall at the pole.
+          final inside = z[from] >= spec.zMin && z[from] <= spec.zMax;
+          // The side of the box it left through, when that is what stopped the search.
+          double? through;
+          for (var step = draft ? 4 : 10; step > 0; step--) {
+            final mx = (lo.$1 + hx) / 2, my = (lo.$2 + hy) / 2;
+            final v = height(mx, my);
+            if (v.isFinite && (!inside || (v >= spec.zMin && v <= spec.zMax))) {
+              lo = (mx, my, v);
+            } else {
+              hx = mx;
+              hy = my;
+              through = v.isNaN ? null : (v > spec.zMax ? spec.zMax : spec.zMin);
+            }
+          }
+          // That close to a pole the height found is still far from the side: the side it is.
+          return through == null ? lo : (lo.$1, lo.$2, through);
+        }
+
+        var shape = <_SpacePoint>[];
+        for (var m = 0; m < 4; m++) {
+          final next = (m + 1) % 4;
+          if (z[m].isFinite) shape.add((x[m], y[m], z[m]));
+          if (defined < 4 && z[m].isFinite != z[next].isFinite) {
+            shape.add(z[m].isFinite ? last(m, next) : last(next, m));
+          }
+        }
+
+        var low = double.infinity, high = double.negativeInfinity;
+        for (final p in shape) {
+          low = math.min(low, p.$3);
+          high = math.max(high, p.$3);
+        }
+        // Faces wholly above or below what the vertical axis shows are left out.
+        if (low > spec.zMax || high < spec.zMin) continue;
+        // From above the box to below it within one cell, and the middle is not in between: the
+        // function jumps there (1/x), and a wall would join what does not belong together.
+        if (defined == 4 && high > spec.zMax && low < spec.zMin) {
+          final middle = height((x[0] + x[2]) / 2, (y[0] + y[2]) / 2);
+          if (!(middle >= low && middle <= high)) continue;
+        }
+        // Cut where the surface leaves the box, straight along the top and the bottom.
+        if (high > spec.zMax) shape = _cutAt(shape, spec.zMax, 1, height, draft ? 2 : 6);
+        if (low < spec.zMin) shape = _cutAt(shape, spec.zMin, -1, height, draft ? 2 : 6);
+        if (shape.length < 3) continue;
+
         final corners = <Offset>[];
         var depth = 0.0;
-        for (var m = 0; m < 4; m++) {
-          final (at, far) = _project(
-            spec,
-            (i + di[m]) / n * 2 - 1,
-            (j + dj[m]) / n * 2 - 1,
-            (z[m].clamp(spec.zMin, spec.zMax) - spec.zMin) / zRange * 2 - 1,
-          );
+        // The way the face is turned, from all of its corners.
+        var nx = 0.0, ny = 0.0, nz = 0.0;
+        final scaled = [
+          for (final p in shape)
+            (
+              (p.$1 - spec.xMin) / xRange * 2 - 1,
+              (p.$2 - spec.yMin) / yRange * 2 - 1,
+              (p.$3 - spec.zMin) / zRange * 2 - 1,
+            ),
+        ];
+        for (var m = 0; m < scaled.length; m++) {
+          final p = scaled[m], q = scaled[(m + 1) % scaled.length];
+          final (at, far) = _project(spec, p.$1, p.$2, p.$3);
           corners.add(at);
-          depth += far / 4;
+          depth += far / scaled.length;
+          nx += (p.$2 - q.$2) * (p.$3 + q.$3);
+          ny += (p.$3 - q.$3) * (p.$1 + q.$1);
+          nz += (p.$1 - q.$1) * (p.$2 + q.$2);
         }
+        final length = math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (!(length > 0) || !length.isFinite) continue;
         // Lit from above and a little from the side, by the slope of the face.
-        final sx = (z[1] - z[0] + z[2] - z[3]) / zRange * n / 2;
-        final sy = (z[3] - z[0] + z[2] - z[1]) / zRange * n / 2;
-        final light = (1 - 0.35 * sx + 0.2 * sy) / math.sqrt(1 + sx * sx + sy * sy);
+        final light = (nz + 0.35 * nx - 0.2 * ny) / length;
         faces.add(SurfaceFace(corners, depth, light.clamp(0.0, 1.4) / 1.4, k));
       }
     }

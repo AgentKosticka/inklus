@@ -192,13 +192,13 @@ class SelectionBar extends StatelessWidget {
       FloatingBarAction(
         icon: Icons.polyline_outlined,
         label: context.l10n.selToGeometry,
-        onTap: () => _convertToGeometry(context),
+        onTap: () => convertToGeometry(context, canvas, onMessage),
       ),
       if (OcrService.isSupported)
         FloatingBarAction(
           icon: Icons.functions,
           label: context.l10n.fnFromInk,
-          onTap: () => _convertToFunction(context),
+          onTap: () => convertToFunction(context, canvas, onMessage),
         ),
       if (OcrService.isSupported)
         FloatingBarAction(
@@ -301,12 +301,18 @@ class SelectionBar extends StatelessWidget {
   /// A rough figure becomes a construction: its corners points, its lines segments, what is
   /// written on it names, lengths and angles. A triangle with measurements is drawn to them; if
   /// they do not settle its shape the user decides whether the sketch may fill the gap.
-  Future<void> _convertToGeometry(BuildContext context) async {
+  ///
+  /// True when the sketch was replaced by a construction.
+  static Future<bool> convertToGeometry(
+    BuildContext context,
+    CanvasController canvas,
+    ValueChanged<String> onMessage,
+  ) async {
     final l10n = context.l10n;
     final shape = analyseSketch(canvas.selectedStrokes);
     if (shape == null) {
       onMessage(l10n.sketchNoShape);
-      return;
+      return false;
     }
     if (shape.labels.isNotEmpty) {
       // The first reading may have to fetch the handwriting model: show that work is going on.
@@ -318,7 +324,7 @@ class SelectionBar extends StatelessWidget {
         }
       });
     }
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     SketchOutcome build(
       bool guess, [
       Map<int, double?> lengths = const {},
@@ -342,49 +348,102 @@ class SelectionBar extends StatelessWidget {
         first: outcome,
         build: (lengths, angles, guess) => build(guess, lengths, angles),
       );
-      if (completed == null) return;
+      if (completed == null) return false;
       outcome = completed;
     }
     if (outcome.problem != null || outcome.geometry.isEmpty) {
       onMessage(outcome.problem != null ? l10n.sketchImpossible : l10n.sketchNoShape);
-      return;
+      return false;
     }
     canvas.replaceStrokesWithGeometry(outcome.consumed, outcome.geometry);
+    return true;
   }
 
   /// A written equation becomes a graph next to it. Handwriting is easy to misread (a 2 for a z,
   /// a lost exponent), so the reading is never plotted as it comes: it is shown with the curve
   /// it would give, flagged when the recogniser was not sure, and the user confirms or fixes it.
   /// The handwriting stays where it is.
-  Future<void> _convertToFunction(BuildContext context) async {
+  ///
+  /// With [intoGraph] the function is added to that graph instead of getting one of its own.
+  /// True when a function was put on the page.
+  static Future<bool> convertToFunction(
+    BuildContext context,
+    CanvasController canvas,
+    ValueChanged<String> onMessage, {
+    int? intoGraph,
+  }) async {
     final strokes = canvas.selectedStrokes;
-    if (strokes.isEmpty) return;
-    final bounds = canvas.selectionBoundsAll;
+    if (strokes.isEmpty) return false;
+    final l10n = context.l10n;
+    // Where the writing is, whatever else the loop took with it.
+    final bounds = strokes.map((s) => s.pointBounds).reduce((a, b) => a.expandToInclude(b));
     var read = MathReading.empty;
     await runWithLoading(context, () async => read = await readMath(strokes));
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     final text = await confirmFunctionReading(
       context: context,
       canvas: canvas,
       reading: FunctionReading.from(read.readings),
     );
-    if (text == null) return;
+    if (text == null) return false;
     // What was confirmed, corrected or not, is what these strokes say: the app remembers how
     // this hand writes each symbol, and reads it that way the next time.
     final memory = await InkMemory.load();
     if (read.teach(memory, text) > 0) unawaited(memory.save());
-    const size = GraphSpec.defaultSize;
+    // The curve takes the colour the equation was written in.
+    final written = GeoStyle(color: strokes.first.colorValue, pattern: canvas.geoStyle.pattern);
     canvas.clearLassoSelection();
+    if (intoGraph != null) {
+      final nodes = canvas.page.geometry;
+      final spec = intoGraph < nodes.length ? nodes[intoGraph].graph : null;
+      if (spec == null) return false;
+      if (spec.functions.length >= GraphSpec.maxFunctions) {
+        onMessage(l10n.fnGraphFull);
+        return false;
+      }
+      final taken = spec.functions.any((f) => f.style.color == written.color);
+      canvas.setGeometry(
+        [...nodes]
+          ..[intoGraph] = nodes[intoGraph].edit(
+            graph: spec.copyWith(
+              functions: [
+                ...spec.functions,
+                GraphFunction(text, style: taken ? canvas.nextFunctionStyle(spec.functions) : written),
+              ],
+            ),
+          ),
+      );
+      return true;
+    }
+    const size = GraphSpec.defaultSize;
     canvas.addGraph(
       Rect.fromLTWH(bounds.left, bounds.bottom + 16, size.width, size.height),
-      functions: [
-        // The curve takes the colour the equation was written in.
-        GraphFunction(
-          text,
-          style: GeoStyle(color: strokes.first.colorValue, pattern: canvas.geoStyle.pattern),
-        ),
-      ],
+      functions: [GraphFunction(text, style: written)],
     );
+    return true;
+  }
+
+  /// A loop was closed with the lasso that converts at once ([CanvasController.beginInkCapture]).
+  static Future<void> inkCaptured(
+    BuildContext context,
+    CanvasController canvas,
+    ValueChanged<String> onMessage,
+    InkCapture kind,
+    int? graph,
+  ) async {
+    if (canvas.selectedStrokes.isEmpty) {
+      onMessage(context.l10n.captureNothing);
+      canvas.inkCaptureHandled(converted: false);
+      return;
+    }
+    final converted = kind == InkCapture.geometry
+        ? await convertToGeometry(context, canvas, onMessage)
+        : await convertToFunction(context, canvas, onMessage, intoGraph: graph);
+    canvas.inkCaptureHandled(converted: converted);
+    // Back to the editor the function was asked for from, with it added.
+    if (converted && graph != null && context.mounted) {
+      await editGraph(context: context, canvas: canvas, index: graph);
+    }
   }
 
   /// A written derivation is read line by line and every line is compared with the one above

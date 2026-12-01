@@ -78,12 +78,19 @@ class GraphFunction {
 /// A letter of a statement that is not its variable: a number the user sets with a slider.
 class GraphParam {
   final double value, min, max;
-  const GraphParam({this.value = 1, this.min = -5, this.max = 5});
 
-  GraphParam copyWith({double? value, double? min, double? max}) =>
-      GraphParam(value: value ?? this.value, min: min ?? this.min, max: max ?? this.max);
+  /// The value is settled: the graph shows it as `a = 2` with a lock instead of a slider.
+  final bool locked;
+  const GraphParam({this.value = 1, this.min = -5, this.max = 5, this.locked = false});
 
-  Map<String, dynamic> toJson() => {'value': value, 'min': min, 'max': max};
+  GraphParam copyWith({double? value, double? min, double? max, bool? locked}) => GraphParam(
+    value: value ?? this.value,
+    min: min ?? this.min,
+    max: max ?? this.max,
+    locked: locked ?? this.locked,
+  );
+
+  Map<String, dynamic> toJson() => {'value': value, 'min': min, 'max': max, if (locked) 'locked': true};
 
   factory GraphParam.fromJson(Map<String, dynamic> j) {
     double number(String key, double fallback) {
@@ -93,7 +100,7 @@ class GraphParam {
 
     var lo = number('min', -5), hi = number('max', 5);
     if (!(hi > lo)) (lo, hi) = (-5, 5);
-    return GraphParam(value: number('value', 1).clamp(lo, hi), min: lo, max: hi);
+    return GraphParam(value: number('value', 1).clamp(lo, hi), min: lo, max: hi, locked: j['locked'] == true);
   }
 }
 
@@ -147,6 +154,9 @@ class GraphSpec {
   final bool threeD;
   final double yaw, pitch, zMin, zMax;
 
+  /// What the box shows stays as it is: two fingers inside it move the page, not its view.
+  final bool locked;
+
   const GraphSpec({
     this.size = defaultSize,
     this.xMin = -5,
@@ -171,6 +181,7 @@ class GraphSpec {
     this.pitch = 0.45,
     this.zMin = -4,
     this.zMax = 4,
+    this.locked = false,
   });
 
   GraphSpec copyWith({
@@ -197,6 +208,7 @@ class GraphSpec {
     double? pitch,
     double? zMin,
     double? zMax,
+    bool? locked,
   }) => GraphSpec(
     size: size ?? this.size,
     xMin: xMin ?? this.xMin,
@@ -221,6 +233,7 @@ class GraphSpec {
     pitch: pitch ?? this.pitch,
     zMin: zMin ?? this.zMin,
     zMax: zMax ?? this.zMax,
+    locked: locked ?? this.locked,
   );
 
   /// Whether [lo]..[hi] is a range an axis can show.
@@ -279,6 +292,7 @@ class GraphSpec {
     if (threeD) 'pitch': pitch,
     if (threeD || zMin != -4) 'zMin': zMin,
     if (threeD || zMax != 4) 'zMax': zMax,
+    if (locked) 'locked': true,
   };
 
   factory GraphSpec.fromJson(Map<String, dynamic> j) {
@@ -348,6 +362,7 @@ class GraphSpec {
       pitch: number('pitch', 0.45).clamp(-1.5, 1.5),
       zMin: zMin,
       zMax: zMax,
+      locked: j['locked'] == true,
     );
   }
 }

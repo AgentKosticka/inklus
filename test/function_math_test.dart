@@ -278,6 +278,36 @@ void main() {
       expect(pointOfInterestAt(spec, const Offset(5, 5), 10), isNull);
     });
 
+    test('a surface is cut where it leaves the box or its domain, not dropped by the cell', () {
+      for (final statement in ['x^2 + y^2', 'sqrt(9 - x^2 - y^2)', '1/(x y)', 'ln(x) + y']) {
+        final faces = plotGraph(graph([statement], threeD: true)).faces;
+        // Cells on the rim keep the part of them that is on the surface.
+        expect(faces.any((f) => f.corners.length != 4), isTrue, reason: statement);
+        for (final f in faces) {
+          expect(f.corners.length, greaterThanOrEqualTo(3));
+          expect(f.light.isFinite && f.depth.isFinite, isTrue, reason: statement);
+          expect(f.corners.every((c) => c.dx.isFinite && c.dy.isFinite), isTrue, reason: statement);
+        }
+      }
+      // Poles between the points that are sampled: nothing there breaks what is drawn.
+      for (final statement in ['1/(x y)', '1/x + y', 'tan(x) + y']) {
+        final spec = graph([statement], threeD: true).copyWith(xMin: -4.9, xMax: 5.1, yMin: -3.9, yMax: 4.1);
+        final faces = plotGraph(spec).faces;
+        expect(faces, isNotEmpty);
+        for (final f in faces) {
+          expect(f.corners.length, greaterThanOrEqualTo(3));
+          expect(f.light.isFinite && f.depth.isFinite, isTrue, reason: statement);
+          expect(f.corners.every((c) => c.dx.isFinite && c.dy.isFinite), isTrue, reason: statement);
+        }
+      }
+      // The rim of a bowl cut by the top of the box is level: its highest corners share one height.
+      final bowl = plotGraph(graph(['x^2 + y^2'], threeD: true).copyWith(yaw: 0, pitch: 0)).faces;
+      final top = bowl.expand((f) => f.corners).map((c) => c.dy).reduce(math.min);
+      final rim = bowl.where((f) => f.corners.length != 4).expand((f) => f.corners).where((c) => c.dy < top + 0.5);
+      expect(rim.length, greaterThan(20));
+      expect(rim.every((c) => (c.dy - top).abs() < 1e-6), isTrue);
+    });
+
     test('a view of space has faces', () {
       final plot = plotGraph(graph(['z = x^2 - y^2'], threeD: true));
       expect(plot.faces, isNotEmpty);

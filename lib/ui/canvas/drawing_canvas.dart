@@ -808,7 +808,8 @@ class _DrawingCanvasState extends State<DrawingCanvas> with SingleTickerProvider
     final at = [for (final p in _fingerAt.values) _world(p)];
     final nodes = c.page.geometry;
     final graph = c.hitsRuler(at[0]) ? null : hitGraph(nodes, at[0], 0);
-    if (graph != null && hitGraph(nodes, at[1], 0) == graph) {
+    // (A graph whose view is locked is part of the page: two fingers on it move the page.)
+    if (graph != null && hitGraph(nodes, at[1], 0) == graph && !nodes[graph].graph!.locked) {
       // Both inside one graph: they move and zoom what it shows.
       _two = _TwoFinger.graph;
       _twoGraph = graph;
@@ -1455,7 +1456,6 @@ class _DrawingCanvasState extends State<DrawingCanvas> with SingleTickerProvider
     if (c.tool == ToolType.select) {
       _handleSelectDown(event.localPosition, world, event.pointer);
     } else if (!c.fingerDrawingEnabled &&
-        c.tool != ToolType.lasso &&
         c.hasLassoSelection &&
         c.selectedImageId == null &&
         _grabSelection(world, event.pointer)) {
@@ -1606,8 +1606,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> with SingleTickerProvider
         if (!handled &&
             !c.fingerDrawingEnabled &&
             c.hasLassoSelection &&
-            c.tool != ToolType.select &&
-            c.tool != ToolType.lasso) {
+            c.tool != ToolType.select) {
           // A tap beside what is selected lets go of it.
           c.clearLassoSelection();
           handled = true;

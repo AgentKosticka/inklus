@@ -9,6 +9,7 @@ import '../../logic/function_parser.dart';
 import '../../logic/function_plot.dart';
 import '../../models/construction.dart';
 import '../../models/function_graph.dart';
+import '../../services/ocr_service.dart';
 import '../canvas/geometry_visuals.dart';
 import '../canvas/graph_painter.dart';
 import '../canvas/math_text.dart';
@@ -49,6 +50,9 @@ Future<void> showGraphMenu({
     items: [
       item('edit', Icons.tune, strings.fnEditGraph),
       item('fit', Icons.fit_screen_outlined, strings.fnFit),
+      original.graph!.locked
+          ? item('lock', Icons.lock_open, strings.fnUnlockGraph)
+          : item('lock', Icons.lock_outline, strings.fnLockGraph),
       item('delete', Icons.delete_outline, strings.libDelete),
     ],
   );
@@ -59,6 +63,9 @@ Future<void> showGraphMenu({
       await editGraph(context: context, canvas: canvas, index: index);
     case 'fit':
       canvas.setGeometry([...now]..[index] = original.edit(graph: fitGraph(original.graph!)));
+    case 'lock':
+      final spec = original.graph!;
+      canvas.setGeometry([...now]..[index] = original.edit(graph: spec.copyWith(locked: !spec.locked)));
     case 'delete':
       canvas.setGeometry(deleteConstructions(now, {index}));
   }
@@ -76,20 +83,27 @@ Future<void> editGraph({
   final before = canvas.page.geometry;
   if (index < 0 || index >= before.length || before[index].graph == null) return;
   final live = ValueNotifier<List<Construction>>(before);
-  final confirmed = await showDialog<bool>(
+  final result = await showDialog<Object>(
     context: context,
     builder: (_) => _GraphDialog(canvas: canvas, index: index, before: before, live: live, tab: tab),
   );
+  // Closed to circle a written function: what was changed so far stands, as with OK.
+  final fromInk = result == _fromInk;
+  final confirmed = result == true || fromInk;
   final applied = live.value;
   live.dispose();
   // Something else changed the page meanwhile: leave it alone.
   if (!identical(canvas.page.geometry, applied)) return;
-  if (confirmed == true) {
+  if (confirmed) {
     if (!identical(applied, before)) canvas.setGeometry(applied, before: before);
   } else if (!identical(applied, before)) {
     canvas.setGeometry(before, preview: true);
   }
+  if (fromInk) canvas.beginInkCapture(InkCapture.function, graph: index);
 }
+
+/// What the graph editor closes with to have a function read from handwriting.
+const _fromInk = 'ink';
 
 /// Asks for the functions of the graph at [index]: the graph editor, opened on its statements.
 Future<void> editGraphFunctions({
@@ -244,10 +258,24 @@ class _GraphDialogState extends State<_GraphDialog> {
       children: [
         for (var k = 0; k < rows.length; k++) _row(context, k, program),
         if (rows.length < GraphSpec.maxFunctions)
-          TextButton.icon(
-            onPressed: () => setState(_add),
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(strings.fnAddFunction),
+          Wrap(
+            children: [
+              TextButton.icon(
+                onPressed: () => setState(_add),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(strings.fnAddFunction),
+              ),
+              // The editor steps aside, a written function is circled on the page and read, and
+              // the editor comes back with it.
+              if (OcrService.isSupported)
+                TextButton.icon(
+                  onPressed: _anyBad || _texts.where((t) => t.isNotEmpty).length >= GraphSpec.maxFunctions
+                      ? null
+                      : () => Navigator.pop(context, _fromInk),
+                  icon: const Icon(Icons.gesture, size: 18),
+                  label: Text(strings.fnAddFromInk),
+                ),
+            ],
           ),
         // Which letters run along the axes; every other one is a number set with a slider.
         if (program.variables.length > 1) ...[
@@ -426,12 +454,22 @@ class _GraphDialogState extends State<_GraphDialog> {
             value: p.value.clamp(p.min, p.max),
             min: p.min,
             max: p.max,
-            onChanged: (v) {
-              // To a hundredth of the range: numbers a person would set.
-              final step = (p.max - p.min) / 100;
-              set(p.copyWith(value: (p.min + ((v - p.min) / step).roundToDouble() * step).clamp(p.min, p.max)));
-            },
+            // Locked: the value stands, here as on the graph.
+            onChanged: p.locked
+                ? null
+                : (v) {
+                    // To a hundredth of the range: numbers a person would set.
+                    final step = (p.max - p.min) / 100;
+                    set(p.copyWith(value: (p.min + ((v - p.min) / step).roundToDouble() * step).clamp(p.min, p.max)));
+                  },
           ),
+        ),
+        IconButton(
+          tooltip: p.locked ? strings.fnUnlockParam : strings.fnLockParam,
+          isSelected: p.locked,
+          icon: const Icon(Icons.lock_open_outlined, size: 18),
+          selectedIcon: const Icon(Icons.lock, size: 18),
+          onPressed: () => set(p.copyWith(locked: !p.locked)),
         ),
         Builder(
           builder: (anchor) => IconButton(
@@ -673,6 +711,7 @@ class _GraphDialogState extends State<_GraphDialog> {
           toggle(strings.fnHoles, spec.holes, (v) => spec.copyWith(holes: v)),
         ],
         toggle(strings.fnThreeD, spec.threeD, (v) => spec.copyWith(threeD: v)),
+        toggle(strings.fnLockGraph, spec.locked, (v) => spec.copyWith(locked: v)),
         const SizedBox(height: Spacing.sm),
       ],
     );

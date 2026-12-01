@@ -675,8 +675,66 @@ class CanvasController extends _CanvasCore
   /// One of the two bars that sit above the page is up.
   bool get overlayBarOpen => _geoBarOpen || _graphBarOpen;
 
+  /// Puts the lasso in hand to turn what it circles into [kind] at once: one step instead of
+  /// lasso, then the action of the selection. The bar it was picked from stays. With [graph],
+  /// the function that is read is added to that graph.
+  void beginInkCapture(InkCapture kind, {int? graph}) {
+    commitEditingText();
+    if (hasLassoSelection) clearLassoSelection();
+    _selectedImageId = null;
+    if (overlayToolActive) toolRevision++;
+    _geoTool = null;
+    _graphTool = null;
+    if (_tool != ToolType.lasso && _tool != ToolType.select) _toolBeforeLasso = _tool;
+    _selectToolIsLasso = false;
+    _tool = ToolType.lasso;
+    _inkCapture = kind;
+    _inkCaptureGraph = graph;
+    _notifyToolContext();
+    _notifyBottomBarContext();
+    notifyListeners();
+  }
+
+  /// Gives the page back to the tool that was in hand before [beginInkCapture].
+  void endInkCapture() {
+    if (_inkCapture == null) return;
+    _dropInkCapture();
+    if (hasLassoSelection) clearLassoSelection();
+    _notifyToolContext();
+    _notifyBottomBarContext();
+    notifyListeners();
+  }
+
+  void _dropInkCapture() {
+    if (_inkCapture == null) return;
+    _inkCapture = null;
+    _inkCaptureGraph = null;
+    if (_tool == ToolType.lasso) _tool = _toolBeforeLasso;
+  }
+
+  /// What was circled has been dealt with. The lasso stays for the next piece of writing when
+  /// nothing came of this one, or when tools are kept ([geoKeepTool]); a function meant for one
+  /// graph is a single errand.
+  void inkCaptureHandled({required bool converted}) {
+    if (_inkCapture == null) return;
+    if (converted && (!_geoKeepTool || _inkCaptureGraph != null)) {
+      endInkCapture();
+      return;
+    }
+    if (hasLassoSelection) clearLassoSelection();
+    _selectToolIsLasso = false;
+    _tool = ToolType.lasso;
+    _notifyToolContext();
+    _notifyBottomBarContext();
+    notifyListeners();
+  }
+
   void closeFunctions() {
-    if (!_graphBarOpen && _graphTool == null) return;
+    _dropInkCapture();
+    if (!_graphBarOpen && _graphTool == null) {
+      notifyListeners();
+      return;
+    }
     final cursor = _graphBarOpen && cursorActive;
     _graphBarOpen = false;
     if (_graphTool != null || cursor) toolRevision++;
@@ -693,6 +751,7 @@ class CanvasController extends _CanvasCore
       return;
     }
     if (tool != null) {
+      _dropInkCapture();
       _graphBarOpen = true;
       _geoBarOpen = false;
       commitEditingText();
@@ -836,7 +895,11 @@ class CanvasController extends _CanvasCore
   bool get geoBarOpen => _geoBarOpen;
 
   void closeGeometry() {
-    if (!_geoBarOpen && _geoTool == null) return;
+    _dropInkCapture();
+    if (!_geoBarOpen && _geoTool == null) {
+      notifyListeners();
+      return;
+    }
     _geoBarOpen = false;
     if (_geoTool != null) toolRevision++;
     _geoTool = null;
@@ -847,6 +910,7 @@ class CanvasController extends _CanvasCore
   void setGeoTool(GeoTool? tool) {
     if (_geoTool == tool && (tool == null || _geoBarOpen)) return;
     if (tool != null) {
+      _dropInkCapture();
       _geoBarOpen = true;
       _graphBarOpen = false;
       _graphTool = null;
@@ -980,7 +1044,14 @@ class CanvasController extends _CanvasCore
   }
 
   void setTool(ToolType tool) {
-    if (_tool == tool && _geoTool == null && _graphTool == null) return;
+    final capturing = _inkCapture != null;
+    // Picking a tool by hand ends the errand the lasso was on.
+    _inkCapture = null;
+    _inkCaptureGraph = null;
+    if (_tool == tool && _geoTool == null && _graphTool == null) {
+      if (capturing) notifyListeners();
+      return;
+    }
     if (overlayToolActive) toolRevision++;
     _geoTool = null;
     _graphTool = null;

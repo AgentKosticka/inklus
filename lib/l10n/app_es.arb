@@ -1310,5 +1310,14 @@
   "extentWideHint": "Tan alta como un A4. Crece hacia la derecha al escribir.",
   "extentInfinite": "Infinita",
   "extentInfiniteHint": "Sin bordes en ninguna dirección.",
-  "extentFixedHint": "Esta hoja tiene su propio diseño, así que siempre es una hoja única."
+  "extentFixedHint": "Esta hoja tiene su propio diseño, así que siempre es una hoja única.",
+  "captureFunctionHint": "Rodea con el lápiz una función escrita",
+  "captureGeometryHint": "Rodea con el lápiz un boceto",
+  "captureNothing": "No hay nada escrito dentro del lazo",
+  "fnAddFromInk": "Desde escritura",
+  "fnGraphFull": "En esta gráfica no cabe otra función",
+  "fnLockGraph": "Bloquear vista",
+  "fnUnlockGraph": "Desbloquear vista",
+  "fnLockParam": "Bloquear valor",
+  "fnUnlockParam": "Desbloquear valor"
 }

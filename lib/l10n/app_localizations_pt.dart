@@ -2599,4 +2599,31 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get extentFixedHint =>
       'Esta folha tem o seu próprio layout, por isso é sempre uma folha única.';
+
+  @override
+  String get captureFunctionHint => 'Circule uma função escrita com a caneta';
+
+  @override
+  String get captureGeometryHint => 'Circule um esboço com a caneta';
+
+  @override
+  String get captureNothing => 'Nada escrito dentro do laço';
+
+  @override
+  String get fnAddFromInk => 'A partir da escrita';
+
+  @override
+  String get fnGraphFull => 'Este gráfico não tem espaço para outra função';
+
+  @override
+  String get fnLockGraph => 'Bloquear vista';
+
+  @override
+  String get fnUnlockGraph => 'Desbloquear vista';
+
+  @override
+  String get fnLockParam => 'Bloquear valor';
+
+  @override
+  String get fnUnlockParam => 'Desbloquear valor';
 }

@@ -759,5 +759,14 @@
   "extentWideHint": "So hoch wie A4. Wächst beim Schreiben nach rechts.",
   "extentInfinite": "Unendlich",
   "extentInfiniteHint": "Ohne Ränder in jede Richtung.",
-  "extentFixedHint": "Dieses Blatt hat ein eigenes Layout und ist daher immer ein Einzelblatt."
+  "extentFixedHint": "Dieses Blatt hat ein eigenes Layout und ist daher immer ein Einzelblatt.",
+  "captureFunctionHint": "Eine geschriebene Funktion mit dem Stift umkreisen",
+  "captureGeometryHint": "Eine Skizze mit dem Stift umkreisen",
+  "captureNothing": "Nichts Geschriebenes in der Schlinge",
+  "fnAddFromInk": "Aus Handschrift",
+  "fnGraphFull": "In diesem Graphen ist kein Platz für eine weitere Funktion",
+  "fnLockGraph": "Ansicht sperren",
+  "fnUnlockGraph": "Ansicht entsperren",
+  "fnLockParam": "Wert sperren",
+  "fnUnlockParam": "Wert entsperren"
 }

@@ -759,5 +759,14 @@
   "extentWideHint": "Tão alta como um A4. Cresce para a direita ao escrever.",
   "extentInfinite": "Infinita",
   "extentInfiniteHint": "Sem margens em nenhuma direção.",
-  "extentFixedHint": "Esta folha tem o seu próprio layout, por isso é sempre uma folha única."
+  "extentFixedHint": "Esta folha tem o seu próprio layout, por isso é sempre uma folha única.",
+  "captureFunctionHint": "Circule uma função escrita com a caneta",
+  "captureGeometryHint": "Circule um esboço com a caneta",
+  "captureNothing": "Nada escrito dentro do laço",
+  "fnAddFromInk": "A partir da escrita",
+  "fnGraphFull": "Este gráfico não tem espaço para outra função",
+  "fnLockGraph": "Bloquear vista",
+  "fnUnlockGraph": "Desbloquear vista",
+  "fnLockParam": "Bloquear valor",
+  "fnUnlockParam": "Desbloquear valor"
 }

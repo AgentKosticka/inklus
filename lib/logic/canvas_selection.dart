@@ -3,7 +3,21 @@ part of 'canvas_controller.dart';
 
 /// Selection of [CanvasController]: link (strokes, images and text), clipboard, move / scale /
 /// rotate and select by touch.
+/// What handwriting that is being circled is turned into as soon as the loop closes.
+enum InkCapture { function, geometry }
+
 mixin _CanvasSelection on _CanvasCore {
+  /// The lasso is in hand to turn what it circles into a graph or a construction at once (see
+  /// [CanvasController.beginInkCapture]), and the graph the function is to be added to, if any.
+  InkCapture? _inkCapture;
+  int? _inkCaptureGraph;
+  InkCapture? get inkCapture => _inkCapture;
+  int? get inkCaptureGraph => _inkCaptureGraph;
+
+  /// A loop was closed while [inkCapture] is on. The strokes it took are the selection; none
+  /// when it went around nothing written.
+  void Function(InkCapture kind, int? graph)? onInkCaptured;
+
   // ---- Loan selection -- --
   List<Offset> _lassoPath = [];
   Set<int> _selectedGeometry = {};
@@ -235,10 +249,10 @@ mixin _CanvasSelection on _CanvasCore {
       final node = page.geometry[i];
       final box = f != null && f.kind == GeoKind.graph ? f.box : null;
       if ((f != null && f.point && pointInPolygon(f.p, lassoPolygon)) ||
-          // A graph is picked up by a loop around its whole box.
+          // A graph is picked up by a loop that takes in any part of its frame.
           (box != null &&
-              [box.topLeft, box.topRight, box.bottomLeft, box.bottomRight]
-                  .every((corner) => pointInPolygon(corner, lassoPolygon))) ||
+              lassoBounds.overlaps(box) &&
+              lassoTakesFrame([box.topLeft, box.topRight, box.bottomRight, box.bottomLeft], lassoPolygon)) ||
           (node.parents.isNotEmpty && node.parents.every(_selectedGeometry.contains))) {
         _selectedGeometry.add(i);
       }
@@ -274,24 +288,36 @@ mixin _CanvasSelection on _CanvasCore {
       return isStrokeInLasso(stroke, lassoPolygon, lassoBounds);
     }).toList();
 
-    // Images and text boxes: they come in if your centre is inside the loop (hidden or blocked
-    // layers are ignored).
+    // Pictures and text boxes come in when the loop takes in any part of their frame, or their
+    // middle (hidden or blocked layers are ignored).
     bool selectable(int layer) => _isLayerVisible(layer) && !_isLayerLocked(layer);
+    bool taken(Offset centre, List<Offset> frame) =>
+        pointInPolygon(centre, lassoPolygon) || lassoTakesFrame(frame, lassoPolygon);
     _selectedImageIds = {
       for (final i in page.images)
-        if (selectable(i.layerIndex) && !i.locked && pointInPolygon(Offset(i.x, i.y), lassoPolygon)) i.id,
+        if (selectable(i.layerIndex) && !i.locked && taken(Offset(i.x, i.y), i.corners)) i.id,
     };
     _selectedTextIds = {
       for (final t in page.textItems)
-        if (selectable(t.layerIndex) && pointInPolygon(Offset(t.x, t.y), lassoPolygon)) t.id,
+        if (selectable(t.layerIndex) &&
+            taken(Offset(t.x, t.y), [t.rect.topLeft, t.rect.topRight, t.rect.bottomRight, t.rect.bottomLeft]))
+          t.id,
     };
 
     _lassoPath = [];
+    final capture = _inkCapture;
+    if (capture != null) {
+      // Only what was written is wanted: a graph or a picture the loop ran over stays out of it.
+      _selectedGeometry = {};
+      _selectedImageIds = {};
+      _selectedTextIds = {};
+    }
     // Auto-shift to select tool to be able to move / resize.
     _holdSelection();
     _notifyToolContext();
     _notifyBottomBarContext();
     notifyListeners();
+    if (capture != null) onInkCaptured?.call(capture, _inkCaptureGraph);
   }
 
   /// Select all visible and unlocked from the page (Ctrl + A).

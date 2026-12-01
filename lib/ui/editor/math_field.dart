@@ -5,10 +5,251 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../logic/latex_math.dart';
 import '../../logic/math_expr.dart';
 import '../canvas/geometry_visuals.dart';
 import '../canvas/math_text.dart';
 import '../theme/tokens.dart';
+
+/// What was last copied out of a function field: as it went to the clipboard, and as it was
+/// typed. Pasted back into a field it is the typed text again, whatever LaTeX can carry of it.
+(String, String)? _lastCopied;
+
+/// [clipboard] as the text a function field holds.
+String mathFromClipboard(String clipboard) {
+  final copied = _lastCopied;
+  if (copied != null && clipboard.trim() == copied.$1) return copied.$2;
+  return pastedMath(clipboard);
+}
+
+/// Puts [text] on the clipboard as LaTeX, when it is a statement; as it is otherwise.
+Future<void> copyMath(String text, {Set<String> functions = const {}}) async {
+  final latex = mathToLatex(text, functions: functions) ?? text;
+  _lastCopied = (latex, text);
+  await Clipboard.setData(ClipboardData(text: latex));
+}
+
+/// The elements a formula is typed in, as `(from, to)` places in [text]: a function name with
+/// its opening bracket (`abs(`), a sign written with two characters (`<=`), or one character.
+/// The cursor rests only between elements and deleting takes a whole one, since what is seen is
+/// the formula, in which `abs` or `≤` is one thing.
+List<(int, int)> mathElements(String text) {
+  final lower = text.toLowerCase();
+  final out = <(int, int)>[];
+  var i = 0;
+  while (i < text.length) {
+    var end = i + 1;
+    final two = i + 2 <= text.length ? text.substring(i, i + 2) : '';
+    if (two == '<=' || two == '>=' || two == '->') {
+      end = i + 2;
+    } else if (MathInputFormatter._letter.hasMatch(text[i])) {
+      for (final name in MathInputFormatter._wholeNames) {
+        if (!lower.startsWith(name, i)) continue;
+        end = i + name.length;
+        if (end < text.length && text[end] == '(' && bracketedNames.contains(name)) end++;
+        break;
+      }
+    }
+    out.add((i, end));
+    i = end;
+  }
+  return out;
+}
+
+/// The place the cursor may rest that is nearest to [offset] ([toward] 0), the next one to its
+/// left (-1) or to its right (1).
+int mathStop(String text, int offset, {int toward = 0}) {
+  final at = offset.clamp(0, text.length);
+  for (final (from, to) in mathElements(text)) {
+    if (at < from || at > to) continue;
+    if (toward < 0) {
+      if (at > from) return from;
+      continue;
+    }
+    if (toward > 0) {
+      if (at < to) return to;
+      continue;
+    }
+    if (at == from || at == to) return at;
+    return at - from <= to - at ? from : to;
+  }
+  if (toward < 0) {
+    var best = 0;
+    for (final (from, _) in mathElements(text)) {
+      if (from < at) best = from;
+    }
+    return best;
+  }
+  return toward > 0 ? text.length : at;
+}
+
+/// Where the bracket that closes the one at [open] is, or -1.
+int _closing(String text, int open) {
+  var depth = 0;
+  for (var k = open; k < text.length; k++) {
+    if (text[k] == '(') depth++;
+    if (text[k] == ')' && --depth == 0) return k;
+  }
+  return -1;
+}
+
+/// Where the bracket that the one at [close] closes is, or -1.
+int _opening(String text, int close) {
+  var depth = 0;
+  for (var k = close; k >= 0; k--) {
+    if (text[k] == ')') depth++;
+    if (text[k] == '(' && --depth == 0) return k;
+  }
+  return -1;
+}
+
+/// What typing in a function field does beyond putting letters in:
+///
+/// * the name of a function gets its brackets at once, with the cursor between them: `abs`
+///   becomes `abs(|)`. What the function is of is then plain to see, and `abs x - 4` cannot be
+///   meant as one thing and read as another;
+/// * a `(` typed out of habit right after that is not doubled, a `)` typed at one that is
+///   already there steps over it, and deleting the `(` of an empty pair takes the `)` with it;
+/// * LaTeX that is pasted in is converted to what the field holds.
+class MathInputFormatter extends TextInputFormatter {
+  /// Where the `(` stands that was just put in for the user, while nothing else has happened.
+  int? _fresh;
+
+  static final _names = bracketedNames.toList()..sort((a, b) => b.length.compareTo(a.length));
+  static final _run = RegExp(r'[a-zA-Z][a-zA-Z0-9]*$');
+  static final _letter = RegExp(r'^[a-zA-Z]$');
+
+  /// A logarithm with its base behind an underscore, at the end of what is typed: `log_2`.
+  static final _subscript = RegExp(r'log_[0-9a-zA-Z]+$');
+
+  /// Every name that is one element of a formula, longest first.
+  static final _wholeNames = [...bracketedNames, 'pi', 'inf']..sort((a, b) => b.length.compareTo(a.length));
+  static final _wordChar = RegExp(r'^[a-zA-Z0-9]$');
+
+  /// The longest function name [before] ends with, or null.
+  static String? nameEnding(String before) {
+    final run = _run.firstMatch(before)?[0]?.toLowerCase();
+    if (run == null) return null;
+    for (final name in _names) {
+      if (run.endsWith(name)) return name;
+    }
+    return null;
+  }
+
+  static bool _balanced(String text) => '('.allMatches(text).length == ')'.allMatches(text).length;
+
+  static TextEditingValue _value(String text, int cursor) =>
+      TextEditingValue(text: text, selection: TextSelection.collapsed(offset: cursor));
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final old = oldValue.text, now = newValue.text;
+    if (old == now) return newValue;
+    final fresh = _fresh;
+    _fresh = null;
+    var pre = 0;
+    while (pre < old.length && pre < now.length && old[pre] == now[pre]) {
+      pre++;
+    }
+    var suf = 0;
+    while (suf < old.length - pre && suf < now.length - pre && old[old.length - 1 - suf] == now[now.length - 1 - suf]) {
+      suf++;
+    }
+    // One character typed or deleted at the cursor: where is known, even among equal neighbours.
+    final was = oldValue.selection, isNow = newValue.selection;
+    if (was.isValid && was.isCollapsed && isNow.isValid && isNow.isCollapsed) {
+      final o = was.extentOffset.clamp(0, old.length), n = isNow.extentOffset.clamp(0, now.length);
+      if (now.length == old.length + 1 && n == o + 1 && now.substring(0, o) == old.substring(0, o) && now.substring(n) == old.substring(o)) {
+        pre = o;
+        suf = old.length - o;
+      } else if (now.length == old.length - 1) {
+        if (o > 0 && n == o - 1 && old.substring(0, o - 1) + old.substring(o) == now) {
+          pre = o - 1;
+          suf = old.length - o;
+        } else if (n == o && o < old.length && old.substring(0, o) + old.substring(o + 1) == now) {
+          pre = o;
+          suf = old.length - o - 1;
+        }
+      }
+    }
+    final inserted = now.substring(pre, now.length - suf);
+    final removed = old.substring(pre, old.length - suf);
+
+    if (inserted.length > 1) {
+      if (!looksLikeLatex(inserted)) return newValue;
+      final converted = mathFromClipboard(inserted);
+      return _value('${now.substring(0, pre)}$converted${now.substring(now.length - suf)}', pre + converted.length);
+    }
+
+    if (inserted.isEmpty) {
+      if (removed.length != 1 || !oldValue.selection.isCollapsed) return newValue;
+      // A closing bracket is not taken away from what it closes: the cursor steps inside.
+      if (removed == ')' && _opening(old, pre) >= 0 && oldValue.selection.extentOffset == pre + 1) {
+        return _value(old, pre);
+      }
+      // Deleting takes the whole element: `abs(` with the bracket that closes it, `<=` at once.
+      for (final (from, to) in mathElements(old)) {
+        if (pre < from || pre >= to) continue;
+        var text = old.substring(0, from) + old.substring(to);
+        if (old[to - 1] == '(') {
+          final close = _closing(old, to - 1);
+          if (close >= 0) text = old.substring(0, from) + old.substring(to, close) + old.substring(close + 1);
+        }
+        return _value(text, from);
+      }
+      return newValue;
+    }
+
+    if (removed.isNotEmpty) return newValue;
+    final c = inserted, before = now.substring(0, pre + 1), after = now.substring(pre + 1);
+    final inPair = pre > 0 && pre < old.length && old[pre - 1] == '(' && old[pre] == ')';
+    if (c == '(' && inPair && fresh == pre - 1) return oldValue;
+    // `log(|)` and an underscore: the base comes first, `log_|`, and the brackets after it.
+    if (c == '_' && inPair && fresh == pre - 1) {
+      return _value('${old.substring(0, pre - 1)}_${old.substring(pre + 1)}', pre);
+    }
+    if (c == ')' && after.startsWith(')') && _balanced(old)) return _value(old, pre + 1);
+    if (!_wordChar.hasMatch(c)) return newValue;
+    if (inPair && fresh == pre - 1) {
+      // `sin(|)` and an h: the name was not finished, `sinh(|)`.
+      final head = old.substring(0, pre - 1);
+      // `log_1(|)` and a 0: the base was not finished either.
+      if (_subscript.hasMatch(head) && RegExp(r'^\d$').hasMatch(c)) {
+        _fresh = pre;
+        return _value('$head$c()${old.substring(pre + 1)}', pre + 1);
+      }
+      final shorter = nameEnding(head)?.length ?? 0, longer = nameEnding('$head$c')?.length ?? 0;
+      if (longer > shorter) {
+        _fresh = pre;
+        return _value('$head$c()${old.substring(pre + 1)}', pre + 1);
+      }
+      return newValue;
+    }
+    // The base of `log_` is typed: now its brackets.
+    if (_subscript.hasMatch(before) && (after.isEmpty || after[0] != '(')) {
+      _fresh = pre + 1;
+      return _value('$before()$after', pre + 2);
+    }
+    // `cos(e|)` and a c: what was typed is the longer name, `cosec(|)`.
+    if (after.startsWith(')')) {
+      final open = _opening(now, pre + 1);
+      final content = open < 0 ? '' : now.substring(open + 1, pre);
+      if (content.isNotEmpty && RegExp(r'^[a-zA-Z]+$').hasMatch(content)) {
+        final head = now.substring(0, open);
+        final name = nameEnding('$head$content$c');
+        if (name != null && nameEnding(head) != null && name.length > content.length + 1) {
+          _fresh = open + content.length + 1;
+          return _value('$head$content$c()${now.substring(pre + 2)}', open + content.length + 2);
+        }
+      }
+    }
+    if (nameEnding(before) == null) return newValue;
+    // In the middle of a word, or in front of brackets that are there already: left alone.
+    if (after.isNotEmpty && (after[0] == '(' || _wordChar.hasMatch(after[0]))) return newValue;
+    _fresh = pre + 1;
+    return _value('$before()$after', pre + 2);
+  }
+}
 
 /// A field for a formula that shows it as mathematics while it is typed: `sqrt` becomes a root
 /// sign with the cursor under it, `/` a fraction, `^` a raised power, the way a graphing
@@ -46,6 +287,7 @@ class MathField extends StatefulWidget {
 class _MathFieldState extends State<MathField> {
   final focus = FocusNode();
   final scroll = ScrollController();
+  final formatter = MathInputFormatter();
   Timer? blink;
   bool caretOn = true;
 
@@ -77,8 +319,25 @@ class _MathFieldState extends State<MathField> {
     super.dispose();
   }
 
+  int _lastOffset = 0;
+
   void _changed() {
     if (!mounted) return;
+    // However the cursor got where it is (a key, an arrow of a keyboard), it rests between two
+    // elements of the formula, never inside the name of a function.
+    final selection = widget.controller.selection;
+    if (selection.isValid && selection.isCollapsed) {
+      final at = selection.extentOffset.clamp(0, text.length);
+      // Where it is may be a resting place already: only from inside an element is it moved on.
+      final stop = mathStop(text, at) == at
+          ? at
+          : mathStop(text, at, toward: at < _lastOffset ? -1 : (at > _lastOffset ? 1 : 0));
+      _lastOffset = stop;
+      if (stop != at) {
+        widget.controller.selection = TextSelection.collapsed(offset: stop);
+        return;
+      }
+    }
     // The cursor shows at once after every key, then goes back to blinking.
     setState(() => caretOn = true);
   }
@@ -102,8 +361,75 @@ class _MathFieldState extends State<MathField> {
   }
 
   void _moveTo(int at) {
-    widget.controller.selection = TextSelection.collapsed(offset: at.clamp(0, text.length));
-    if (!focus.hasFocus) focus.requestFocus();
+    final stop = mathStop(text, at);
+    _lastOffset = stop;
+    widget.controller.selection = TextSelection.collapsed(offset: stop);
+    _showKeyboard();
+  }
+
+  /// Takes the focus, and asks for the keyboard even when the field has the focus already: a
+  /// keyboard that went away (the pen was used, or it was dismissed) comes back at a tap, as it
+  /// does in any text field.
+  void _showKeyboard() {
+    if (!focus.hasFocus) {
+      focus.requestFocus();
+      return;
+    }
+    focus.context?.findAncestorStateOfType<EditableTextState>()?.requestKeyboard();
+  }
+
+  /// Replaces what is selected (or puts in at the cursor) and tells who listens, as typing does.
+  void _replace(int from, int to, String put) {
+    var next = '${text.substring(0, from)}$put${text.substring(to)}';
+    var cursor = from + put.length;
+    if (next.length > maxStatementLength) {
+      next = next.substring(0, maxStatementLength);
+      cursor = cursor.clamp(0, next.length);
+    }
+    widget.controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: cursor),
+    );
+    widget.onChanged?.call(next);
+  }
+
+  Future<void> _copy({bool cut = false}) async {
+    if (text.trim().isEmpty) return;
+    await copyMath(text.trim(), functions: widget.functions);
+    if (cut) _replace(0, text.length, '');
+  }
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final clip = data?.text;
+    if (clip == null || clip.trim().isEmpty || !mounted) return;
+    final at = offset;
+    _replace(at, at, mathFromClipboard(clip));
+    _showKeyboard();
+  }
+
+  /// Held: copy, cut and paste. The formula is copied whole, as LaTeX.
+  Future<void> _menu(Offset global) async {
+    final labels = MaterialLocalizations.of(context);
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final picked = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(global & Size.zero, Offset.zero & overlay.size),
+      items: [
+        PopupMenuItem(value: 'copy', enabled: text.trim().isNotEmpty, child: Text(labels.copyButtonLabel)),
+        PopupMenuItem(value: 'cut', enabled: text.trim().isNotEmpty, child: Text(labels.cutButtonLabel)),
+        PopupMenuItem(value: 'paste', child: Text(labels.pasteButtonLabel)),
+      ],
+    );
+    if (!mounted) return;
+    switch (picked) {
+      case 'copy':
+        await _copy();
+      case 'cut':
+        await _copy(cut: true);
+      case 'paste':
+        await _paste();
+    }
   }
 
   /// The formula as it is shown, and where its cursor is; laid out at the origin.
@@ -176,6 +502,8 @@ class _MathFieldState extends State<MathField> {
                   here.plain?.dispose();
                   _moveTo(at ?? text.length);
                 },
+                onLongPressStart: (e) => _menu(e.globalPosition),
+                onSecondaryTapUp: (e) => _menu(e.globalPosition),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 44),
                   padding: _pad,
@@ -208,6 +536,7 @@ class _MathFieldState extends State<MathField> {
                               textInputAction: TextInputAction.done,
                               keyboardType: TextInputType.visiblePassword,
                               inputFormatters: [
+                                formatter,
                                 LengthLimitingTextInputFormatter(maxStatementLength),
                               ],
                               decoration: const InputDecoration.collapsed(hintText: ''),
@@ -244,13 +573,13 @@ class _MathFieldState extends State<MathField> {
               tooltip: strings.fnCursorLeft,
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.chevron_left),
-              onPressed: offset > 0 ? () => _moveTo(offset - 1) : null,
+              onPressed: offset > 0 ? () => _moveTo(mathStop(text, offset, toward: -1)) : null,
             ),
             IconButton(
               tooltip: strings.fnCursorRight,
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.chevron_right),
-              onPressed: offset < text.length ? () => _moveTo(offset + 1) : null,
+              onPressed: offset < text.length ? () => _moveTo(mathStop(text, offset, toward: 1)) : null,
             ),
           ],
         ),
