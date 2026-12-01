@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:ffi' show Abi;
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -20,12 +21,24 @@ void main() {
     expect(UpdateService.isNewer('2.0.0-beta', '1.10.1'), isTrue);
   });
 
-  test('select the variant\'s APK and select the page at a desk', () {
+  test('an update is the APK built for this device; the one for every device only as a fallback', () {
     final assets = [
       (name: 'app-release.apk', url: 'https://github.com/x/app-release.apk'),
-      (name: 'inklus-lite-arm64-v8a.apk', url: 'https://github.com/x/lite.apk'),
+      (name: 'app-arm64-v8a-release.apk', url: 'https://github.com/x/arm64.apk'),
+      (name: 'app-armeabi-v7a-release.apk', url: 'https://github.com/x/arm.apk'),
+      (name: 'app-x86_64-release.apk', url: 'https://github.com/x/x64.apk'),
     ];
-    expect(UpdateService.assetFor(assets, android: true), 'https://github.com/x/app-release.apk');
+    expect(UpdateService.assetFor(assets, android: true, abi: Abi.androidArm64), 'https://github.com/x/arm64.apk');
+    expect(UpdateService.assetFor(assets, android: true, abi: Abi.androidArm), 'https://github.com/x/arm.apk');
+    expect(UpdateService.assetFor(assets, android: true, abi: Abi.androidX64), 'https://github.com/x/x64.apk');
+    // A processor without an APK of its own, or a release without the separate ones.
+    expect(UpdateService.assetFor(assets, android: true, abi: Abi.androidRiscv64), 'https://github.com/x/app-release.apk');
+    expect(
+      UpdateService.assetFor(assets.take(1).toList(), android: true, abi: Abi.androidArm64),
+      'https://github.com/x/app-release.apk',
+    );
+    expect(UpdateService.assetFor(const [], android: true, abi: Abi.androidArm64), isNull);
+    // On a desktop the release page is shown instead.
     expect(UpdateService.assetFor(assets, android: false), isNull);
   });
 

@@ -1643,7 +1643,18 @@ class _DrawingCanvasState extends State<DrawingCanvas> with SingleTickerProvider
       return;
     }
     if (_movingStrokes) {
+      // A press on a selected object that went nowhere was a tap: its menu.
+      final c = widget.controller;
+      final tapped = _pressedSelected && _strokeMoveDelta.distance * c.scale < 6;
+      _pressedSelected = false;
       _commitStrokeMove();
+      if (tapped && c.hasSelectedGeometry) {
+        final world = _world(event.localPosition);
+        final hit = hitConstruction(c.page.geometry, world, 16 / c.scale);
+        if (hit != null && c.selectedGeometryIndices.contains(hit)) {
+          c.showObjectMenu?.call(hit, world, event.position);
+        }
+      }
       return;
     }
     if (_movingImage || _resizingImage || _rotatingImage) {
@@ -1824,6 +1835,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> with SingleTickerProvider
 
   void _handleSelectDown(Offset local, Offset world, int pointer) {
     _drawingPointer = pointer;
+    _pressedSelected = false;
     final controller = widget.controller;
     final selectedId = controller.selectedImageId;
 
@@ -1866,6 +1878,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> with SingleTickerProvider
   /// or anywhere inside it to move it. False when the press is beside it.
   bool _grabSelection(Offset world, int pointer) {
     final controller = widget.controller;
+    _pressedSelected = false;
     final selectedStrokes = controller.selectedStrokes;
     final handleWorld = 30 / controller.scale;
     final bounds = controller.selectionBoundsAll;
@@ -1880,6 +1893,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> with SingleTickerProvider
     // A press on selected geometry grabs it even near a resize handle.
     if (bounds.contains(world) && controller.hitsSelectedGeometry(world, 8 / controller.scale)) {
       take();
+      _pressedSelected = true;
       _movingStrokes = true;
       _strokeMoveStartWorld = world;
       _strokesBeforeMove = List<Stroke>.from(selectedStrokes);
@@ -1909,6 +1923,10 @@ class _DrawingCanvasState extends State<DrawingCanvas> with SingleTickerProvider
     }
     return false;
   }
+
+  /// The press in progress landed on an object that was selected before it: lifted without
+  /// moving, it is a tap on a selected object, which opens the object's menu.
+  bool _pressedSelected = false;
 
   /// The turn of the selection since its handle was taken: as dragged, and as applied (snapped).
   double _turnRaw = 0, _turnApplied = 0;

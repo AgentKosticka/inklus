@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:ffi' show Abi;
 import 'dart:convert';
 import 'dart:io';
 
@@ -49,12 +50,25 @@ abstract final class UpdateService {
 
   /// Reprint file that corresponds to this installation.
   @visibleForTesting
-  static String? assetFor(List<({String name, String url})> assets, {required bool android}) {
+  static String? assetFor(
+    List<({String name, String url})> assets, {
+    required bool android,
+    Abi? abi,
+  }) {
     if (!android) return null; // Desktop uses the release page for AppImage, DEB, and tar downloads.
-    // One app for everyone: what used to be the light variant updates to it too.
-    const wanted = 'app-release.apk';
-    for (final a in assets) {
-      if (a.name == wanted) return a.url;
+    // The APK built for this device's processor: the one for every processor carries each
+    // native library several times over and is more than twice the size. That one is only the
+    // fallback, for a processor no separate APK is built for.
+    final own = switch (abi ?? Abi.current()) {
+      Abi.androidArm64 => 'app-arm64-v8a-release.apk',
+      Abi.androidArm => 'app-armeabi-v7a-release.apk',
+      Abi.androidX64 => 'app-x86_64-release.apk',
+      _ => null,
+    };
+    for (final wanted in [?own, 'app-release.apk']) {
+      for (final a in assets) {
+        if (a.name == wanted) return a.url;
+      }
     }
     return null;
   }

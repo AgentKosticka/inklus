@@ -346,6 +346,59 @@ void main() {
     await tester.runAsync(c.flush);
   });
 
+  testWidgets('a tap on an object that is already selected opens its menu', (tester) async {
+    await pump(tester);
+    c.setGeometry(const [Construction(GeoKind.point, position: Offset(400, 300), label: 'A')]);
+    c.addGraph(const Rect.fromLTWH(450, 100, 300, 240), functions: const [GraphFunction('x')]);
+    await tester.pump();
+    // While writing, with a finger: the first tap selects, the second opens the menu.
+    await tester.tapAt(const Offset(400, 300));
+    await tester.pump();
+    expect(c.selectedGeometryIndices, {0});
+    expect(find.text('Rename'), findsNothing);
+    await tester.tapAt(const Offset(400, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsOneWidget);
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(c.page.geometry[0].position, const Offset(400, 300), reason: 'nothing moved');
+
+    // The same for a graph, with its own menu.
+    await tester.tapAt(const Offset(600, 300));
+    await tester.pump();
+    expect(c.selectedGraphs, [1]);
+    await tester.tapAt(const Offset(600, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit graph'), findsOneWidget);
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+
+    // With the selection tool and the pen.
+    c.setTool(ToolType.select);
+    c.clearLassoSelection();
+    await tester.pump();
+    var pen = await tester.startGesture(const Offset(400, 300), kind: PointerDeviceKind.stylus);
+    await pen.up();
+    await tester.pumpAndSettle();
+    expect(c.selectedGeometryIndices, {0});
+    expect(find.text('Rename'), findsNothing);
+    pen = await tester.startGesture(const Offset(400, 300), kind: PointerDeviceKind.stylus);
+    await pen.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsOneWidget);
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    // A drag of what is selected still just moves it.
+    pen = await tester.startGesture(const Offset(400, 300), kind: PointerDeviceKind.stylus);
+    await pen.moveBy(const Offset(30, 0));
+    await pen.moveBy(const Offset(30, 0));
+    await pen.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsNothing);
+    expect(c.page.geometry[0].position, const Offset(460, 300));
+    await tester.runAsync(c.flush);
+  });
+
   testWidgets('holding an empty place offers paste, with a finger and with the pen', (tester) async {
     await pump(tester);
     for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.stylus]) {

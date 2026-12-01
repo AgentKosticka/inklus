@@ -184,6 +184,9 @@ class _ConstructionToolsState extends State<ConstructionTools> {
     super.initState();
     widget.fingersDown?.addListener(_fingersChanged);
     c.penLanded.addListener(_penLanded);
+    c.showObjectMenu = (i, p, global) {
+      if (mounted) objectMenu(i, p, global);
+    };
   }
 
   /// What kind of pointer is dragging.
@@ -1023,6 +1026,11 @@ class _ConstructionToolsState extends State<ConstructionTools> {
           );
           return;
         }
+      }
+      // A tap selects; a tap on what is already selected opens its menu.
+      if (c.selectedGeometryIndices.contains(i)) {
+        await objectMenu(i, p, global);
+        return;
       }
       c.selectGeometryAt(p);
       return;

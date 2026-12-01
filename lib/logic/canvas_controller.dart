@@ -330,6 +330,10 @@ class CanvasController extends _CanvasCore
         .catchError((_) => false);
   }
 
+  /// Opens the menu of the construction object [index], which was touched at [world] ([global]
+  /// on screen). Set by the layer that owns those menus, for the others to ask.
+  void Function(int index, Offset world, Offset global)? showObjectMenu;
+
   /// Lets the page run on after a flick at [velocity] (screen units a second). Set by the
   /// canvas, which owns the clock; used by every layer that scrolls the page.
   void Function(Offset velocity)? onFling;
