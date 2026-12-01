@@ -627,11 +627,12 @@ void main() {
     await done;
     expect(identical(c.page.geometry, before), isTrue);
 
-    final again = editGraph(context: context, canvas: c, index: 0, tab: 1);
+    // Plane or space is chosen where the letters are put on the axes.
+    final again = editGraph(context: context, canvas: c, index: 0);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('3D view (two inputs)'));
+    await tester.ensureVisible(find.text('3D'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('3D view (two inputs)'));
+    await tester.tap(find.text('3D'));
     await tester.pump();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();

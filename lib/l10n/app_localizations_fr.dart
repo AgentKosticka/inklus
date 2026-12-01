@@ -2647,4 +2647,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fnUnlockParam => 'Déverrouiller la valeur';
+
+  @override
+  String get fnAxesDragHint =>
+      'Faites glisser une lettre sur un axe ou touchez un axe. Les autres sont des curseurs.';
 }

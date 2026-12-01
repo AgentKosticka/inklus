@@ -17,6 +17,7 @@ import '../theme/dark_page.dart';
 import '../theme/inklus_colors.dart';
 import '../theme/tokens.dart';
 import 'anchored_popover.dart';
+import 'axes_board.dart';
 import 'geometry_popover.dart';
 import 'math_field.dart';
 
@@ -249,6 +250,26 @@ class _GraphDialogState extends State<_GraphDialog> {
 
   // ---------------------------------------------------------------- functions
 
+  /// The two letters on the axes that are chosen: across and up on a plane, the floor in space.
+  List<String> _axisLetters(GraphProgram program) {
+    if (spec.threeD) {
+      final floor = program.axes;
+      return [floor.first, floor.length > 1 ? floor[1] : (floor.first == 'y' ? 'x' : 'y')];
+    }
+    final across = spec.axes.isNotEmpty ? spec.axes[0] : program.axes.first;
+    var up = spec.axes.length > 1 ? spec.axes[1] : program.vertical;
+    if (up == across) up = across == 'y' ? 'x' : 'y';
+    return [across, up];
+  }
+
+  /// What a surface gives, which stands on the upright axis in space.
+  String _surfaceOutput(GraphProgram program) {
+    for (final r in program.relations) {
+      if (r != null && r.kind == RelationKind.explicit) return r.output ?? 'z';
+    }
+    return 'z';
+  }
+
   Widget _functionsTab(BuildContext context) {
     final strings = geometryStrings(context);
     final program = _program;
@@ -277,30 +298,32 @@ class _GraphDialogState extends State<_GraphDialog> {
                 ),
             ],
           ),
-        // Which letters run along the axes; every other one is a number set with a slider.
-        if (program.variables.length > 1) ...[
+        // Which letters run along the axes, on a plane or in space; every other one is a number
+        // set with a slider.
+        if (program.variables.isNotEmpty) ...[
           const SizedBox(height: Spacing.sm),
-          Text(strings.fnAxisVariables, style: context.text.titleSmall),
-          const SizedBox(height: Spacing.xs),
-          Wrap(
-            spacing: Spacing.sm,
-            children: [
-              for (final letter in program.variables)
-                FilterChip(
-                  label: Text(letter),
-                  selected: program.axes.contains(letter),
-                  onSelected: (on) => _apply(() {
-                    final wanted = spec.threeD ? 2 : 1;
-                    final axes = [...program.axes]..remove(letter);
-                    if (on) axes.add(letter);
-                    // The newest choice stays; the oldest makes room for it.
-                    while (axes.length > wanted) {
-                      axes.removeAt(0);
-                    }
-                    if (axes.isNotEmpty) spec = spec.copyWith(axes: axes);
-                  }),
-                ),
-            ],
+          Builder(
+            builder: (context) {
+              final slots = _axisLetters(program);
+              return AxesBoard(
+                title: strings.fnAxisVariables,
+                hint: strings.fnAxesDragHint,
+                threeD: spec.threeD,
+                // The letters keep their axes only where there are as many: starting afresh.
+                onThreeD: (on) => _apply(() => spec = spec.copyWith(threeD: on, axes: const [])),
+                slots: slots,
+                letters: {...program.variables, ...slots}.toList()..sort(),
+                fixed: spec.threeD ? _surfaceOutput(program) : null,
+                onAssign: (slot, letter) => _apply(() {
+                  final axes = [...slots];
+                  final other = 1 - slot;
+                  // A letter that comes from the other axis changes places with this one.
+                  if (axes[other] == letter) axes[other] = axes[slot];
+                  axes[slot] = letter;
+                  spec = spec.copyWith(axes: axes);
+                }),
+              );
+            },
           ),
         ],
         if (program.parameters.isNotEmpty) ...[
@@ -442,7 +465,8 @@ class _GraphDialogState extends State<_GraphDialog> {
   Widget _slider(BuildContext context, String name) {
     final strings = geometryStrings(context);
     final p = spec.params[name] ?? const GraphParam();
-    void set(GraphParam next) => _apply(() => spec = spec.copyWith(params: {...spec.params, name: next}));
+    void set(GraphParam next) =>
+        _apply(() => spec = carryPins(spec, spec.copyWith(params: {...spec.params, name: next})));
     return Row(
       children: [
         SizedBox(
@@ -710,7 +734,6 @@ class _GraphDialogState extends State<_GraphDialog> {
           toggle(strings.fnPoints, spec.points, (v) => spec.copyWith(points: v)),
           toggle(strings.fnHoles, spec.holes, (v) => spec.copyWith(holes: v)),
         ],
-        toggle(strings.fnThreeD, spec.threeD, (v) => spec.copyWith(threeD: v)),
         toggle(strings.fnLockGraph, spec.locked, (v) => spec.copyWith(locked: v)),
         const SizedBox(height: Spacing.sm),
       ],

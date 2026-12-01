@@ -2626,4 +2626,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fnUnlockParam => 'Desbloquear valor';
+
+  @override
+  String get fnAxesDragHint =>
+      'Arraste uma letra para um eixo ou toque num eixo. As restantes são controlos deslizantes.';
 }

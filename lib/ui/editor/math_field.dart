@@ -40,7 +40,7 @@ List<(int, int)> mathElements(String text) {
   while (i < text.length) {
     var end = i + 1;
     final two = i + 2 <= text.length ? text.substring(i, i + 2) : '';
-    if (two == '<=' || two == '>=' || two == '->') {
+    if (two == '<=' || two == '>=' || two == '->' || two == '^(') {
       end = i + 2;
     } else if (MathInputFormatter._letter.hasMatch(text[i])) {
       for (final name in MathInputFormatter._wholeNames) {
@@ -82,6 +82,13 @@ int mathStop(String text, int offset, {int toward = 0}) {
   }
   return toward > 0 ? text.length : at;
 }
+
+/// [text] with every power that is a bare number or letter put in brackets: `x^2` → `x^(2)`.
+/// The meaning is the same; the cursor gets a place behind the power.
+String bracketPowers(String text) => text.replaceAllMapped(
+  RegExp(r'\^(-?(?:[0-9]+(?:[.,][0-9]+)?|[a-zA-Zα-ω](?![a-zA-Z(])))'),
+  (m) => '^(${m[1]})',
+);
 
 /// Where the bracket that closes the one at [open] is, or -1.
 int _closing(String text, int open) {
@@ -209,6 +216,12 @@ class MathInputFormatter extends TextInputFormatter {
       return _value('${old.substring(0, pre - 1)}_${old.substring(pre + 1)}', pre);
     }
     if (c == ')' && after.startsWith(')') && _balanced(old)) return _value(old, pre + 1);
+    // A power is a place of its own, as in a formula: `^` opens it, `)` leaves it. Inside it and
+    // behind it are then two places for the cursor, where `x^2` has only one.
+    if (c == '^' && !after.startsWith('(')) {
+      _fresh = pre + 1;
+      return _value('$before()$after', pre + 2);
+    }
     if (!_wordChar.hasMatch(c)) return newValue;
     if (inPair && fresh == pre - 1) {
       // `sin(|)` and an h: the name was not finished, `sinh(|)`.
@@ -297,6 +310,10 @@ class _MathFieldState extends State<MathField> {
   @override
   void initState() {
     super.initState();
+    // Powers written without brackets (`x^2`, as read from handwriting or typed before) get
+    // them, so that every power has a place inside it and a place behind it.
+    final bracketed = bracketPowers(widget.controller.text);
+    if (bracketed != widget.controller.text) widget.controller.text = bracketed;
     widget.controller.addListener(_changed);
     focus.addListener(_focusChanged);
   }
@@ -365,6 +382,26 @@ class _MathFieldState extends State<MathField> {
     _lastOffset = stop;
     widget.controller.selection = TextSelection.collapsed(offset: stop);
     _showKeyboard();
+  }
+
+  /// The place the cursor may rest that is drawn nearest to [p]: every one of them is tried, so
+  /// a tap goes where the cursor would be seen, behind a power as well as inside it.
+  int _placeAt(MathBox box, Offset p) {
+    var best = text.length;
+    var nearest = double.infinity;
+    final stops = {0, for (final (_, to) in mathElements(text)) to};
+    for (final stop in stops) {
+      final r = MathCaret.rectFor(box, stop, text: text);
+      if (r == null) continue;
+      final dx = (p.dx - r.center.dx).abs();
+      final dy = p.dy < r.top ? r.top - p.dy : (p.dy > r.bottom ? p.dy - r.bottom : 0.0);
+      final distance = dx + dy * 2;
+      if (distance < nearest) {
+        nearest = distance;
+        best = stop;
+      }
+    }
+    return best;
   }
 
   /// Takes the focus, and asks for the keyboard even when the field has the focus already: a
@@ -440,7 +477,7 @@ class _MathFieldState extends State<MathField> {
       final box = layoutTyped(Canvas(recorder), relation, color, size: _size);
       recorder.endRecording().dispose();
       final caret =
-          MathCaret.rectFor(box, offset) ?? Rect.fromLTWH(box.width, 0, 1.5, box.height);
+          MathCaret.rectFor(box, offset, text: text) ?? Rect.fromLTWH(box.width, 0, 1.5, box.height);
       return (box: box, plain: null, size: Size(box.width, box.height), caret: caret);
     }
     // Not a formula as it stands: shown as it was typed, so nothing typed is ever hidden.
@@ -496,11 +533,11 @@ class _MathFieldState extends State<MathField> {
                   final local =
                       e.localPosition - Offset(_pad.left - (scroll.hasClients ? scroll.offset : 0), _pad.top);
                   final at = here.box != null
-                      ? MathCaret.offsetAt(here.box!, local)
+                      ? _placeAt(here.box!, local)
                       : here.plain!.getPositionForOffset(local).offset;
                   here.box?.dispose();
                   here.plain?.dispose();
-                  _moveTo(at ?? text.length);
+                  _moveTo(at);
                 },
                 onLongPressStart: (e) => _menu(e.globalPosition),
                 onSecondaryTapUp: (e) => _menu(e.globalPosition),
@@ -623,7 +660,7 @@ class _FieldPainter extends CustomPainter {
       final box = layoutTyped(canvas, relation, color, size: size);
       final top = (area.height - box.height) / 2;
       box.paint(canvas, Offset(0, top));
-      cursor = (MathCaret.rectFor(box, offset) ?? Rect.fromLTWH(box.width, 0, 1.5, box.height))
+      cursor = (MathCaret.rectFor(box, offset, text: text) ?? Rect.fromLTWH(box.width, 0, 1.5, box.height))
           .shift(Offset(0, top));
       box.dispose();
     } else {

@@ -14,6 +14,8 @@ import 'package:inklus/services/image_service.dart';
 import 'package:inklus/services/storage_service.dart';
 import 'package:inklus/ui/canvas/drawing_canvas.dart';
 import 'package:inklus/ui/canvas/graph_painter.dart';
+import 'package:inklus/ui/editor/axes_board.dart';
+import 'package:inklus/ui/editor/function_graph_dialogs.dart';
 import 'package:inklus/ui/editor/math_field.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,7 +56,7 @@ void main() {
       expect(typed('logx'), 'log(x|)');
       expect(typed('cosecx'), 'cosec(x|)');
       expect(typed('integral'), 'integral(|)');
-      expect(typed('cos(e^x'), 'cos(e^x|)');
+      expect(typed('cos(e^x'), 'cos(e^(x|))');
     });
 
     test('brackets typed out of habit are not doubled', () {
@@ -91,6 +93,15 @@ void main() {
       expect(mathStop('abs(x)', 0, toward: 1), 4);
       expect(mathStop('abs(x)', 3), 4);
       expect(mathStop('x<=2', 3, toward: -1), 1);
+    });
+
+    test('a power is a place of its own', () {
+      expect(typed('x^2)+1'), 'x^(2)+1|');
+      expect(typed('^'), '^(|)');
+      expect(parseForDisplay('^()'), isNotNull);
+      expect(parseForDisplay('2+^()'), isNotNull);
+      expect(bracketPowers('x^2+y^-3+e^x+2^sin(x)'), 'x^(2)+y^(-3)+e^(x)+2^sin(x)');
+      expect(mathElements('y^(2)'), [(0, 1), (1, 3), (3, 4), (4, 5)]);
     });
 
     test('empty brackets are shown as a place to fill in', () {
@@ -133,14 +144,57 @@ void main() {
       final edge = plotGraph(graph(['y>=x^2-2', 'y<x']));
       expect(edge.functions[0].points.any((p) => p.kind == PointKind.minimum), isTrue);
       expect(edge.functions[0].points.any((p) => p.kind == PointKind.crossing), isTrue);
-      // A circle has no single y for an x: nothing is made up for it.
-      expect(plotGraph(graph(['x^2+y^2=4'])).functions.single.points, isEmpty);
+      // A circle has no single y for an x: it is marked where it crosses the axes, and where a
+      // function crosses it.
+      final circle = plotGraph(graph(['x^2+y^2=a^2', 'x']).copyWith(params: {'a': const GraphParam(value: 2)}));
+      final marks = circle.functions[0].points;
+      expect([for (final p in marks) if (p.kind == PointKind.zero) p.x.round()]..sort(), [-2, 2]);
+      expect([for (final p in marks) if (p.kind == PointKind.intercept) p.y.round()]..sort(), [-2, 2]);
+      expect(marks.where((p) => p.kind == PointKind.crossing), hasLength(2));
     });
 
     test('in a view of space a surface is a function of both letters on its axes', () {
       final program = GraphProgram.of(const ['x^2 + y^2'], threeD: true);
       expect(program.inputs.single, ['x', 'y']);
       expect(GraphProgram.of(const ['x^2 + y^2']).inputs.single, ['x']);
+    });
+
+    test('with both axes chosen a statement is a relation between those two letters', () {
+      // As typed, x² − y² = a is read as a function a of x; over x and y it is a curve, a slides.
+      final loose = GraphProgram.of(const ['x^2-y^2=a']);
+      expect(loose.relations.single!.kind, RelationKind.explicit);
+      final plane = GraphProgram.of(const ['x^2-y^2=a'], axes: const ['x', 'y']);
+      expect(plane.relations.single!.kind, RelationKind.implicit);
+      expect(plane.parameters, ['a']);
+      final spec = graph(['x^2-y^2=a']).copyWith(axes: const ['x', 'y'], params: {'a': const GraphParam(value: 1)});
+      final plot = plotGraph(spec);
+      expect(plot.functions.single.runs, isNotEmpty);
+      expect((plot.xName, plot.yName), ('x', 'y'));
+      expect([for (final p in plot.functions.single.points) if (p.kind == PointKind.zero) p.x.round()]..sort(), [-1, 1]);
+      // y = 2x stays a function over x and y.
+      expect(GraphProgram.of(const ['y=2x'], axes: const ['x', 'y']).relations.single!.kind, RelationKind.explicit);
+    });
+
+    test('a shown coordinate follows its point while a parameter is slid, and points stay marked', () {
+      var spec = graph(['x^2+a']).copyWith(params: {'a': const GraphParam(value: 1)});
+      final low = plotGraph(spec).functions.single.points.firstWhere((p) => p.kind == PointKind.minimum);
+      spec = togglePin(spec, low);
+      final slid = carryPins(spec, spec.copyWith(params: {'a': const GraphParam(value: 2)}));
+      expect(slid.pins.single.dy, closeTo(2, 1e-6));
+      graphDraft = true;
+      addTearDown(() => graphDraft = false);
+      final moving = plotGraph(slid.copyWith(params: {'a': const GraphParam(value: 2.5)}));
+      expect(moving.functions.single.points, isNotEmpty);
+    });
+
+    test('sliding a parameter works out only the curves it is in', () {
+      final spec = graph(['a x^2', 'sin(x)', 'f(x)+1']).copyWith(params: {'a': const GraphParam(value: 1)});
+      final before = plotGraph(spec).functions;
+      final after = plotGraph(spec.copyWith(params: {'a': const GraphParam(value: 2)})).functions;
+      expect(identical(after[1].runs, before[1].runs), isTrue, reason: 'sin(x) has no a in it');
+      expect(identical(after[0].runs, before[0].runs), isFalse);
+      // The third calls the first: it changes with a as well.
+      expect(identical(after[2].runs, before[2].runs), isFalse);
     });
 
     test('a locked parameter has no slider and survives saving', () {
@@ -262,6 +316,40 @@ void main() {
       expect(c.tool, ToolType.lasso);
       c.setTool(ToolType.eraser);
       expect(c.inkCapture, isNull);
+      await settle(tester);
+    });
+
+    testWidgets('a letter dragged onto an axis of the editor puts it there', (tester) async {
+      await pump(tester);
+      c.addGraph(const Rect.fromLTWH(100, 100, 300, 240), functions: const [GraphFunction('x^2-y^2=a')]);
+      await tester.pump();
+      final done = editGraph(context: tester.element(find.byType(DrawingCanvas)), canvas: c, index: 0);
+      await tester.pumpAndSettle();
+      // As typed it is a of x: a stands on the upright axis, y is left over.
+      final board = find.byType(AxesBoard);
+      Finder tile(String letter) => find.descendant(of: board, matching: find.text(letter));
+      expect(tile('a'), findsOneWidget);
+      await tester.ensureVisible(tile('y'));
+      await tester.pumpAndSettle();
+      final from = tester.getCenter(tile('y')), to = tester.getCenter(tile('a'));
+      final finger = await tester.startGesture(from);
+      for (var k = 1; k <= 8; k++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await finger.moveTo(Offset.lerp(from, to, k / 8)!);
+      }
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(c.page.geometry.single.graph!.axes, ['x', 'y']);
+      expect(graphProgram(c.page.geometry.single.graph!).parameters, ['a']);
+      await tester.ensureVisible(find.text('3D'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3D'));
+      await tester.pumpAndSettle();
+      expect(c.page.geometry.single.graph!.threeD, isTrue);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await done;
       await settle(tester);
     });
 

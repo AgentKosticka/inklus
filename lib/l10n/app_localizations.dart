@@ -4718,6 +4718,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock value'**
   String get fnUnlockParam;
+
+  /// No description provided for @fnAxesDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a letter onto an axis, or tap an axis. The rest are sliders.'**
+  String get fnAxesDragHint;
 }
 
 class _AppLocalizationsDelegate

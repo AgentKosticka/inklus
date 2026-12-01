@@ -768,5 +768,6 @@
   "fnLockGraph": "Ansicht sperren",
   "fnUnlockGraph": "Ansicht entsperren",
   "fnLockParam": "Wert sperren",
-  "fnUnlockParam": "Wert entsperren"
+  "fnUnlockParam": "Wert entsperren",
+  "fnAxesDragHint": "Ziehe einen Buchstaben auf eine Achse oder tippe eine Achse an. Die übrigen sind Regler."
 }

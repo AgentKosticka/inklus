@@ -104,8 +104,11 @@ GraphSpec slideParameter(GraphSpec spec, GraphSlider slider, double x) {
   // To a hundredth of the range, so the number shown is one a person would set.
   final step = (p.max - p.min) / 100;
   final value = (p.min + (t * 100).roundToDouble() * step);
-  return spec.copyWith(
-    params: {...spec.params, slider.name: p.copyWith(value: value.clamp(p.min, p.max))},
+  return carryPins(
+    spec,
+    spec.copyWith(
+      params: {...spec.params, slider.name: p.copyWith(value: value.clamp(p.min, p.max))},
+    ),
   );
 }
 

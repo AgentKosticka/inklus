@@ -354,26 +354,35 @@ Relation? parseForDisplay(String text, {Set<String> functions = const {}}) {
   if (text.trim().isEmpty) return null;
   final whole = parseRelation(text, functions: functions);
   if (whole != null) return whole;
-  // Brackets with nothing in them yet (`abs()` just after its name was typed) get a place to be
-  // filled in. That lies inside the text, so what was read is moved back to where it was typed.
-  if (text.contains('()')) {
-    final cuts = <int>[];
-    final filled = StringBuffer();
-    for (var k = 0; k < text.length; k++) {
-      filled.write(text[k]);
-      if (text[k] == '(' && k + 1 < text.length && text[k + 1] == ')') {
+  // Brackets with nothing in them yet (`abs()` just after its name was typed), and a power or a
+  // division that has nothing in front of it (`^` typed first), get a place to be filled in.
+  // That lies inside the text, so what was read is moved back to where it was typed.
+  final cuts = <int>[];
+  final filled = StringBuffer();
+  for (var k = 0; k < text.length; k++) {
+    final ch = text[k];
+    if (ch == '^' || ch == '/') {
+      final before = filled.isEmpty ? '' : filled.toString()[filled.length - 1];
+      if (before.isEmpty || '+-*/^(=<>,'.contains(before)) {
+        cuts.add(filled.length);
         filled.write(placeholder);
-        cuts.add(k + 1);
       }
     }
+    filled.write(ch);
+    if (ch == '(' && k + 1 < text.length && text[k + 1] == ')') {
+      cuts.add(filled.length);
+      filled.write(placeholder);
+    }
+  }
+  if (cuts.isNotEmpty) {
     final relation = parseForDisplay(filled.toString(), functions: functions);
     if (relation == null) return null;
     int back(int at) {
       if (at < 0) return at;
       var shift = 0;
-      // The n-th place added sits at cuts[n] + n of the filled text.
-      for (var n = 0; n < cuts.length; n++) {
-        if (at > cuts[n] + n) shift++;
+      // Every place added in front of [at] pushed it one further.
+      for (final cut in cuts) {
+        if (at > cut) shift++;
       }
       return at - shift;
     }

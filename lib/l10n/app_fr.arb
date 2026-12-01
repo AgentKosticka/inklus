@@ -768,5 +768,6 @@
   "fnLockGraph": "Verrouiller la vue",
   "fnUnlockGraph": "Déverrouiller la vue",
   "fnLockParam": "Verrouiller la valeur",
-  "fnUnlockParam": "Déverrouiller la valeur"
+  "fnUnlockParam": "Déverrouiller la valeur",
+  "fnAxesDragHint": "Faites glisser une lettre sur un axe ou touchez un axe. Les autres sont des curseurs."
 }

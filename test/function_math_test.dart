@@ -180,7 +180,8 @@ void main() {
       expect(plot.faces, isNotEmpty);
       // On a plane z is a slider.
       expect(GraphProgram.of(const ['y = 3x + z']).parameters, ['z']);
-      expect(GraphProgram.of(const ['y = 3x + z']).variables, ['x', 'z']);
+      // What it gives is a letter too: it can be put on an axis of the plane.
+      expect(GraphProgram.of(const ['y = 3x + z']).variables, ['x', 'y', 'z']);
     });
 
     test('the letters on the axes can be chosen; the rest are sliders', () {

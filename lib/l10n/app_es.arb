@@ -1319,5 +1319,6 @@
   "fnLockGraph": "Bloquear vista",
   "fnUnlockGraph": "Desbloquear vista",
   "fnLockParam": "Bloquear valor",
-  "fnUnlockParam": "Desbloquear valor"
+  "fnUnlockParam": "Desbloquear valor",
+  "fnAxesDragHint": "Arrastra una letra a un eje o toca un eje. Las demás son deslizadores."
 }

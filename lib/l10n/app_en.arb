@@ -1289,5 +1289,6 @@
   "fnLockGraph": "Lock view",
   "fnUnlockGraph": "Unlock view",
   "fnLockParam": "Lock value",
-  "fnUnlockParam": "Unlock value"
+  "fnUnlockParam": "Unlock value",
+  "fnAxesDragHint": "Drag a letter onto an axis, or tap an axis. The rest are sliders."
 }

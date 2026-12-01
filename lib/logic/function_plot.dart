@@ -126,6 +126,19 @@ int graphPlotCount = 0;
 
 final _plots = Expando<GraphPlot>();
 
+/// The curve of one statement as it was worked out for one window and one set of values.
+class _Curve {
+  const _Curve(this.runs, this.region, this.derivative, this.area, this.areaValue, this.holes, this.draft);
+  final List<List<Offset>> runs, region, derivative, area;
+  final double? areaValue;
+  final List<Offset> holes;
+  final bool draft;
+}
+
+/// Curves by what they were made from (see `curveKey`), the most recently used last. Kept in
+/// memory only: nothing of it is stored with the note.
+final _curves = <String, _Curve>{};
+
 /// The plot of [spec], sampled once: a spec never changes, moving a graph keeps its spec.
 GraphPlot plotGraph(GraphSpec spec) {
   final known = _plots[spec];
@@ -263,6 +276,36 @@ class GraphProgram {
     return r.inputs.length > 1 ? r.inputs : [r.inputs.first, second(r.inputs.first)];
   }
 
+  /// [r] as a relation between the letters [h] (across) and [v] (up).
+  static Relation _onPlane(Relation r, String h, String v) {
+    final left = r.left;
+    // `f(x) = …` and a bare expression: its value goes up the vertical axis.
+    if (left == null) return r;
+    if (r.kind == RelationKind.explicit && r.output == v && !freeVariables(r.expr, const {}).contains(v)) {
+      return r;
+    }
+    if (r.kind == RelationKind.inverse && h == 'x' && v == 'y') return r;
+    return Relation(
+      name: r.name,
+      inputs: [h, v],
+      comparison: r.comparison,
+      kind: RelationKind.implicit,
+      expr: Expr(Op.sub, args: [left, r.right]),
+      left: left,
+      right: r.right,
+    );
+  }
+
+  /// The letter that goes up a plane when nothing was chosen: what the first statement gives.
+  String get vertical {
+    for (final r in relations) {
+      if (r == null) continue;
+      if (r.kind == RelationKind.implicit) return r.inputs.length > 1 ? r.inputs[1] : 'y';
+      return r.output ?? 'y';
+    }
+    return 'y';
+  }
+
   static final _cache = <String, GraphProgram>{};
 
   factory GraphProgram.of(
@@ -303,9 +346,17 @@ class GraphProgram {
         if (first[k]?.kind == RelationKind.explicit) names[k],
     };
     final relations = [for (final e in expressions) parseRelation(e, functions: callable)];
-    final inputs = [
-      for (final r in relations) r == null ? const <String>[] : _axesOf(r, threeD, chosen),
-    ];
+    // Both axes of a plane were chosen: every statement is read as a relation between those two
+    // letters, whatever it calls them. `x² − y² = a` over x and y is a curve with a to slide,
+    // not a function a of x.
+    final plane = !threeD && chosen.length >= 2;
+    if (plane) {
+      for (var k = 0; k < relations.length; k++) {
+        final r = relations[k];
+        if (r != null) relations[k] = _onPlane(r, chosen[0], chosen[1]);
+      }
+    }
+    final inputs = [for (final r in relations) r == null ? const <String>[] : _axesOf(r, threeD, chosen)];
     final definitions = <String, FunctionDef>{
       for (var k = 0; k < relations.length; k++)
         if (relations[k] case final r? when r.kind == RelationKind.explicit)
@@ -322,8 +373,9 @@ class GraphProgram {
       }
       try {
         final explicit = r.kind == RelationKind.explicit;
-        final variable = r.kind == RelationKind.implicit ? 'x' : inputs[k].first;
-        final other = explicit && inputs[k].length > 1 ? inputs[k][1] : 'y';
+        final onPlane = plane && r.kind == RelationKind.implicit;
+        final variable = r.kind == RelationKind.implicit ? (onPlane ? chosen[0] : 'x') : inputs[k].first;
+        final other = explicit && inputs[k].length > 1 ? inputs[k][1] : (onPlane ? chosen[1] : 'y');
         final f = r.usesComplex
             ? program.compileComplex(r.expr, variable: variable)
             : program.compile(r.expr, variable: variable);
@@ -335,8 +387,12 @@ class GraphProgram {
             ..addAll(free)
             ..addAll(inputs[k]);
         } else {
-          parameters.addAll(r.parameters());
+          final free = freeVariables(r.expr, const {});
+          parameters.addAll(onPlane ? free.difference({chosen[0], chosen[1]}) : r.parameters());
+          variables.addAll(free);
         }
+        // What a statement gives is a letter that can go on an axis too.
+        if (r.output case final output? when !threeD) variables.add(output);
       } on FormatException {
         // Calls itself, or something that is not there: not understood.
         relations[k] = null;
@@ -555,8 +611,12 @@ GraphPlot _plot(GraphSpec spec) {
   final first = program.relations.whereType<Relation>().firstOrNull;
   final firstIndex = first == null ? 0 : program.relations.indexOf(first);
   final along = first == null ? const ['x'] : program.inputs[firstIndex];
-  final xName = first == null || first.kind != RelationKind.explicit ? 'x' : along.first;
-  final yName = first == null || first.kind != RelationKind.explicit
+  final alongName = first == null || first.kind != RelationKind.explicit ? 'x' : along.first;
+  final onPlane = !spec.threeD && spec.axes.length >= 2;
+  final xName = onPlane ? spec.axes[0] : alongName;
+  final yName = onPlane
+      ? spec.axes[1]
+      : first == null || first.kind != RelationKind.explicit
       ? 'y'
       : (first.output ?? '${program.names[firstIndex]}(${along.join(', ')})');
 
@@ -579,7 +639,9 @@ GraphPlot _plot(GraphSpec spec) {
     );
   }
 
-  final samples = ((draft ? w : w * 2).round()).clamp(64, draft ? 500 : 1600);
+  // Four samples to a unit of the page when at rest: the page is zoomed into, and a curve drawn
+  // from fewer shows its corners.
+  final samples = ((draft ? w * 1.5 : w * 4).round()).clamp(draft ? 64 : 256, draft ? 800 : 3200);
   double toY(double value) => (spec.yMax - value) / yRange * h;
   double toX(double value) => (value - spec.xMin) / xRange * w;
 
@@ -630,6 +692,33 @@ GraphPlot _plot(GraphSpec spec) {
       if (j != k) plain(j) ?? solved(j),
   ];
 
+  /// Every letter the statement [k] depends on, through the functions it calls too.
+  Set<String> uses(int k, Set<int> seen) {
+    final r = program.relations[k];
+    if (r == null || !seen.add(k)) return const {};
+    final letters = {...freeVariables(r.expr, const {})};
+    for (final n in r.expr.nodes) {
+      if (n.op != Op.user) continue;
+      final called = program.names.indexOf(n.name);
+      if (called >= 0) letters.addAll(uses(called, seen));
+    }
+    return letters;
+  }
+
+  final window =
+      '$w,$h,${spec.xMin},${spec.xMax},${spec.yMin},${spec.yMax},${spec.holes},${spec.axes.join()},'
+      '${[for (final f in spec.functions) f.expression].join('\u0000')}';
+
+  /// Everything the curve of statement [k] is made from: the window, the statements, how it is
+  /// shown, and the values of the parameters it depends on (and of no others).
+  String curveKey(int k) {
+    final f = spec.functions[k];
+    final letters = uses(k, {});
+    return '$window\u0000$k,${f.derivative},${f.area},${f.areaFrom},${f.areaTo},'
+        '${[for (final name in program.parameters)
+          if (letters.contains(name)) '$name=${spec.params[name]?.value ?? 1}'].join(',')}';
+  }
+
   final plotted = <PlottedFunction>[];
   for (var k = 0; k < spec.functions.length; k++) {
     final c = program._compiled[k];
@@ -646,75 +735,105 @@ GraphPlot _plot(GraphSpec spec) {
     var holes = const <Offset>[];
     var points = const <PointOfInterest>[];
     double? areaValue;
-    switch (r.kind) {
-      case RelationKind.explicit:
-        final f = plain(k)!;
-        runs = _sample((px) => toY(f(spec.xMin + px / w * xRange)), w, h, samples);
-        if (r.isInequality) {
-          final edge = r.comparison.startsWith('<') ? 3 * h : -2 * h;
-          region = [
-            for (final run in runs) [...run, Offset(run.last.dx, edge), Offset(run.first.dx, edge)],
-          ];
-        }
-        if (settings.derivative && !r.isInequality) {
-          final d = env.derivativeOf(c.value, c.slot);
-          derivative = _sample((px) {
-            env.env[c.slot] = spec.xMin + px / w * xRange;
-            return toY(d(env.env));
-          }, w, h, samples ~/ 2);
-        }
-        if (settings.area && !r.isInequality) {
-          final from = math.min(settings.areaFrom, settings.areaTo);
-          final to = math.max(settings.areaFrom, settings.areaTo);
-          areaValue = env.integrate(c.value, c.slot, settings.areaFrom, settings.areaTo);
-          final zero = toY(0).clamp(-2 * h, 3 * h);
-          final lo = toX(from).clamp(0.0, w), hi = toX(to).clamp(0.0, w);
-          if (hi - lo > 0.5) {
-            final inside = _sample(
-              (t) => toY(f(spec.xMin + (lo + t) / w * xRange)),
-              hi - lo,
-              h,
-              ((hi - lo) / 2).round().clamp(8, 400),
-            );
-            area = [
-              for (final run in inside)
-                [
-                  Offset(lo + run.first.dx, zero),
-                  for (final p in run) Offset(lo + p.dx, p.dy),
-                  Offset(lo + run.last.dx, zero),
-                ],
+    // A curve that was worked out for this window and these values is not worked out again:
+    // while one parameter is slid, only the statements it is in are sampled anew, and the
+    // others keep the full detail they had at rest.
+    final key = curveKey(k);
+    final kept = _curves.remove('0$key') ?? (draft ? _curves.remove('1$key') : null);
+    if (kept != null) {
+      _curves[kept.draft ? '1$key' : '0$key'] = kept;
+      runs = kept.runs;
+      region = kept.region;
+      derivative = kept.derivative;
+      area = kept.area;
+      areaValue = kept.areaValue;
+      holes = kept.holes;
+    }
+    if (kept == null) {
+      switch (r.kind) {
+        case RelationKind.explicit:
+          final f = plain(k)!;
+          runs = _sample((px) => toY(f(spec.xMin + px / w * xRange)), w, h, samples);
+          if (r.isInequality) {
+            final edge = r.comparison.startsWith('<') ? 3 * h : -2 * h;
+            region = [
+              for (final run in runs) [...run, Offset(run.last.dx, edge), Offset(run.first.dx, edge)],
             ];
           }
-        }
-        // The edge of an inequality has its turning points and crossings like any curve.
-        if (!draft) {
-          if (spec.holes && !r.isInequality) holes = _holes(r.expr, f, spec, program, c.slot);
-          if (spec.points) points = _points(k, r, f, spec, program, others(k));
-        }
-      case RelationKind.inverse:
-        double g(double y) {
-          env.env[c.slot] = y;
-          return c.value(env.env);
-        }
-        final sideways = _sample(
-          (py) => toX(g(spec.yMax - py / h * yRange)),
-          h,
-          w,
-          (samples * h / w).round().clamp(64, 1600),
-        );
-        runs = _swapped(sideways);
-        if (r.isInequality) {
-          final edge = r.comparison.startsWith('<') ? -2 * w : 3 * w;
-          region = [
-            for (final run in runs) [...run, Offset(edge, run.last.dy), Offset(edge, run.first.dy)],
-          ];
-        }
-      case RelationKind.implicit:
-        (runs, region) = _implicit(c, spec, env, draft);
-        if (!draft && spec.points) {
+          if (settings.derivative && !r.isInequality) {
+            final d = env.derivativeOf(c.value, c.slot);
+            derivative = _sample(
+              (px) {
+                env.env[c.slot] = spec.xMin + px / w * xRange;
+                return toY(d(env.env));
+              },
+              w,
+              h,
+              samples ~/ 2,
+            );
+          }
+          if (settings.area && !r.isInequality) {
+            final from = math.min(settings.areaFrom, settings.areaTo);
+            final to = math.max(settings.areaFrom, settings.areaTo);
+            areaValue = env.integrate(c.value, c.slot, settings.areaFrom, settings.areaTo);
+            final zero = toY(0).clamp(-2 * h, 3 * h);
+            final lo = toX(from).clamp(0.0, w), hi = toX(to).clamp(0.0, w);
+            if (hi - lo > 0.5) {
+              final inside = _sample(
+                (t) => toY(f(spec.xMin + (lo + t) / w * xRange)),
+                hi - lo,
+                h,
+                ((hi - lo) / 2).round().clamp(8, 400),
+              );
+              area = [
+                for (final run in inside)
+                  [
+                    Offset(lo + run.first.dx, zero),
+                    for (final p in run) Offset(lo + p.dx, p.dy),
+                    Offset(lo + run.last.dx, zero),
+                  ],
+              ];
+            }
+          }
+          if (spec.holes && !r.isInequality && !draft) holes = _holes(r.expr, f, spec, program, c.slot);
+        case RelationKind.inverse:
+          double g(double y) {
+            env.env[c.slot] = y;
+            return c.value(env.env);
+          }
+          final sideways = _sample(
+            (py) => toX(g(spec.yMax - py / h * yRange)),
+            h,
+            w,
+            (samples * h / w).round().clamp(64, 1600),
+          );
+          runs = _swapped(sideways);
+          if (r.isInequality) {
+            final edge = r.comparison.startsWith('<') ? -2 * w : 3 * w;
+            region = [
+              for (final run in runs) [...run, Offset(edge, run.last.dy), Offset(edge, run.first.dy)],
+            ];
+          }
+        case RelationKind.implicit:
+          (runs, region) = _implicit(c, spec, env, draft);
+      }
+      if (_curves.length >= 160) _curves.remove(_curves.keys.first);
+      _curves[draft ? '1$key' : '0$key'] = _Curve(runs, region, derivative, area, areaValue, holes, draft);
+    }
+    // What is worth reading off depends on the other curves too, and is quick to find. The edge
+    // of an inequality has its turning points and crossings like any curve. They are found while
+    // the graph is being changed as well, so that they move with it instead of going away
+    // until it rests.
+    if (spec.points) {
+      switch (r.kind) {
+        case RelationKind.explicit:
+          points = _points(k, r, plain(k)!, spec, program, others(k));
+        case RelationKind.implicit:
           final f = solved(k);
-          if (f != null) points = _points(k, r, f, spec, program, others(k));
-        }
+          points = f != null ? _points(k, r, f, spec, program, others(k)) : _curvePoints(c, spec, env, others(k));
+        case RelationKind.inverse:
+          break;
+      }
     }
     plotted.add(
       PlottedFunction(
@@ -740,6 +859,64 @@ GraphPlot _plot(GraphSpec spec) {
     yName: yName,
     draft: draft,
   );
+}
+
+/// The points worth reading off a curve that is not a function of x (a circle, x² − y² = a):
+/// where it crosses the two axes, and where it crosses the functions in [others].
+List<PointOfInterest> _curvePoints(_Compiled c, GraphSpec spec, Program env, List<double Function(double)?> others) {
+  double side(double x, double y) {
+    env.env[c.slot] = x;
+    env.env[c.other] = y;
+    return c.value(env.env);
+  }
+
+  const steps = 360;
+  final dx = (spec.xMax - spec.xMin) / steps, dy = (spec.yMax - spec.yMin) / steps;
+  final found = <PointOfInterest>[];
+  void add(double x, double y, PointKind kind) {
+    if (!x.isFinite || !y.isFinite || found.length >= 60) return;
+    if (y < spec.yMin || y > spec.yMax || x < spec.xMin || x > spec.xMax) return;
+    if (found.any((p) => (p.x - x).abs() < dx / 4 && (p.y - y).abs() < dy / 4)) return;
+    // A zero that is only nearly one reads as zero.
+    double tidy(double v, double step) => v.abs() < step * 1e-6 ? 0 : v;
+    final px = tidy(x, dx), py = tidy(y, dy);
+    found.add(PointOfInterest(px, py, kind, '(${formatValue(px)}, ${formatValue(py)})'));
+  }
+
+  // Slightly off the axis counts as on it: a curve that only touches an axis has no change of
+  // sign to find, and is looked for where its side is smallest.
+  List<double> crossings(double Function(double) f, double lo, double hi) {
+    final step = (hi - lo) / steps;
+    final roots = _zeros(f, lo, hi, steps);
+    for (var k = 1; k < steps; k++) {
+      final t = lo + step * k;
+      final a = f(t - step).abs(), b = f(t).abs(), d = f(t + step).abs();
+      if (!(b <= a && b <= d && (b < a || b < d))) continue;
+      final low = _turn((v) => f(v).abs(), t - step, t + step, -1);
+      final value = f(low).abs();
+      if (value.isFinite && value <= 1e-7 * math.max(1.0, math.max(a, d))) roots.add(low);
+    }
+    return roots;
+  }
+
+  for (final x in crossings((x) => side(x, 0), spec.xMin, spec.xMax)) {
+    add(x, 0, PointKind.zero);
+  }
+  for (final y in crossings((y) => side(0, y), spec.yMin, spec.yMax)) {
+    add(0, y, PointKind.intercept);
+  }
+  for (final g in others) {
+    if (g == null) continue;
+    double along(double x) {
+      final y = g(x);
+      return y.isFinite ? side(x, y) : double.nan;
+    }
+
+    for (final x in _zeros(along, spec.xMin, spec.xMax, steps)) {
+      add(x, g(x), PointKind.crossing);
+    }
+  }
+  return found;
 }
 
 /// Where the denominators of [e] vanish but the function has one value from both sides.
@@ -887,9 +1064,9 @@ List<PointOfInterest> _points(
   bool draft,
 ) {
   final w = spec.size.width, h = spec.size.height;
-  final cell = draft ? 9.0 : 4.0;
-  final nx = (w / cell).ceil().clamp(8, draft ? 80 : 220);
-  final ny = (h / cell).ceil().clamp(8, draft ? 80 : 220);
+  final cell = draft ? 7.0 : 2.0;
+  final nx = (w / cell).ceil().clamp(8, draft ? 110 : 420);
+  final ny = (h / cell).ceil().clamp(8, draft ? 110 : 420);
   final values = List<double>.filled((nx + 1) * (ny + 1), 0);
   for (var j = 0; j <= ny; j++) {
     env.env[c.other] = spec.yMax - (spec.yMax - spec.yMin) * j / ny;
@@ -1034,7 +1211,7 @@ List<_SpacePoint> _cutAt(
 
 (List<SurfaceFace>, List<SpaceAxis>) _space(GraphSpec spec, GraphProgram program, bool draft) {
   final env = program.program;
-  final n = draft ? 14 : 30;
+  final n = draft ? 20 : 56;
   final faces = <SurfaceFace>[];
   final zRange = spec.zMax - spec.zMin;
   for (var k = 0; k < program._compiled.length; k++) {
@@ -1233,6 +1410,39 @@ GraphSpec togglePin(GraphSpec spec, PointOfInterest point) {
 }
 
 /// Whether the coordinates of [point] are shown.
+/// [after] with the coordinates that were shown in [before] moved to where their points now
+/// are. A point is taken for the same one when it is the same kind of point of the same
+/// statement, counted from the left: the minimum of a parabola stays its minimum while a
+/// parameter is slid. A point that is gone for now keeps its place and shows again there.
+GraphSpec carryPins(GraphSpec before, GraphSpec after) {
+  if (before.pins.isEmpty || after.threeD || before.threeD) return after;
+  final was = plotGraph(before).functions, now = plotGraph(after).functions;
+  final tolerance = (before.xMax - before.xMin) * 1e-3;
+  final pins = <Offset>[];
+  for (final pin in before.pins) {
+    Offset? moved;
+    for (var k = 0; k < was.length && k < now.length && moved == null; k++) {
+      for (final kind in PointKind.values) {
+        final old = [
+          for (final p in was[k].points)
+            if (p.kind == kind) p,
+        ]..sort((a, b) => a.x.compareTo(b.x));
+        final at = old.indexWhere((p) => (Offset(p.x, p.y) - pin).distance <= tolerance);
+        if (at < 0) continue;
+        final next = [
+          for (final p in now[k].points)
+            if (p.kind == kind) p,
+        ]..sort((a, b) => a.x.compareTo(b.x));
+        // Only when the points can be told apart by their order: as many now as before.
+        if (next.length == old.length) moved = Offset(next[at].x, next[at].y);
+        break;
+      }
+    }
+    pins.add(moved ?? pin);
+  }
+  return after.copyWith(pins: pins);
+}
+
 bool isPinned(GraphSpec spec, PointOfInterest point) {
   final tolerance = (spec.xMax - spec.xMin) * 1e-3;
   return spec.pins.any((p) => (p - Offset(point.x, point.y)).distance <= tolerance);

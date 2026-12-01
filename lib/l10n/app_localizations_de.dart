@@ -2634,4 +2634,8 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get fnUnlockParam => 'Wert entsperren';
+
+  @override
+  String get fnAxesDragHint =>
+      'Ziehe einen Buchstaben auf eine Achse oder tippe eine Achse an. Die übrigen sind Regler.';
 }

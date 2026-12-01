@@ -768,5 +768,6 @@
   "fnLockGraph": "Bloquear vista",
   "fnUnlockGraph": "Desbloquear vista",
   "fnLockParam": "Bloquear valor",
-  "fnUnlockParam": "Desbloquear valor"
+  "fnUnlockParam": "Desbloquear valor",
+  "fnAxesDragHint": "Arraste uma letra para um eixo ou toque num eixo. As restantes são controlos deslizantes."
 }

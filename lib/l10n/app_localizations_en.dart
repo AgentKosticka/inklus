@@ -2617,4 +2617,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fnUnlockParam => 'Unlock value';
+
+  @override
+  String get fnAxesDragHint =>
+      'Drag a letter onto an axis, or tap an axis. The rest are sliders.';
 }

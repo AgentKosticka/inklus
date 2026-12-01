@@ -29,32 +29,68 @@ abstract class MathBox {
 class MathCaret {
   /// Where the cursor at [offset] of the typed text is drawn when [root] stands at the origin:
   /// a thin upright rectangle. Null when nothing in the formula comes from the text.
-  static Rect? rectFor(MathBox root, int offset) {
-    (_Text, Offset)? best;
+  ///
+  /// With the [text] the formula was typeset from, the place behind a closing bracket is told
+  /// from the place in front of it, which in a formula look alike: behind the bracket of an
+  /// exponent the cursor stands on the line again, after the power, and behind the bracket of
+  /// `abs(…)` or `sqrt(…)` it stands outside the bars or the root.
+  static Rect? rectFor(MathBox root, int offset, {String? text}) {
+    _Leaf? best;
     var bestGap = 1 << 30, bestAfter = false;
-    for (final (leaf, at) in _leaves(root)) {
-      final inside = offset >= leaf.start && offset <= leaf.end;
-      final gap = inside ? 0 : (offset < leaf.start ? leaf.start - offset : offset - leaf.end);
+    for (final leaf in _leaves(root)) {
+      final box = leaf.box;
+      final inside = offset >= box.start && offset <= box.end;
+      final gap = inside ? 0 : (offset < box.start ? box.start - offset : offset - box.end);
       // Between two pieces the cursor belongs to the end of the one before it.
-      final after = offset >= leaf.end;
+      final after = offset >= box.end;
       if (best == null || gap < bestGap || (gap == bestGap && after && !bestAfter)) {
-        best = (leaf, at);
+        best = leaf;
         bestGap = gap;
         bestAfter = after;
       }
     }
     if (best == null) return null;
-    final (leaf, at) = best;
+    final leaf = best.box, at = best.at;
     final span = leaf.end - leaf.start;
     final t = span <= 0 ? 0.0 : ((offset - leaf.start) / span).clamp(0.0, 1.0);
-    return Rect.fromLTWH(at.dx + leaf.width * t - 0.75, at.dy, 1.5, leaf.height);
+    final plain = Rect.fromLTWH(at.dx + leaf.width * t - 0.75, at.dy, 1.5, leaf.height);
+    if (text == null || bestGap == 0) return plain;
+    if (offset > leaf.end && offset <= text.length) {
+      // Out through as many of what encloses it as brackets were closed on the way.
+      final between = text.substring(leaf.end.clamp(0, text.length), offset);
+      if (between.isEmpty || between.replaceAll(')', '').isNotEmpty) return plain;
+      final out = between.length.clamp(0, best.around.length);
+      if (out == 0) return plain;
+      final (box, where) = best.around[out - 1];
+      if (box is _Script) {
+        // On the line of what was raised, right behind it.
+        final line = where.dy + box._lift;
+        return Rect.fromLTWH(where.dx + box.width + 0.5, line, 1.5, box.base.height);
+      }
+      return Rect.fromLTWH(where.dx + box.width - 0.75, where.dy, 1.5, box.height);
+    }
+    if (offset < leaf.start && leaf.start <= text.length) {
+      final between = text.substring(offset.clamp(0, text.length), leaf.start);
+      final opened = '('.allMatches(between).length;
+      if (opened == 0 || between.contains(')')) return plain;
+      // In front of the brackets that were opened: outside the bars, the root, the fence.
+      final fences = [
+        for (final e in best.around)
+          if (e.$1 is! _Script) e,
+      ];
+      if (fences.isEmpty) return plain;
+      final (box, where) = fences[(opened - 1).clamp(0, fences.length - 1)];
+      return Rect.fromLTWH(where.dx - 0.75, where.dy, 1.5, box.height);
+    }
+    return plain;
   }
 
   /// The place in the typed text nearest to the point [p] of the formula.
   static int? offsetAt(MathBox root, Offset p) {
     int? best;
     var nearest = double.infinity;
-    for (final (leaf, at) in _leaves(root)) {
+    for (final found in _leaves(root)) {
+      final leaf = found.box, at = found.at;
       final box = at & Size(leaf.width, leaf.height);
       final dx = p.dx < box.left ? box.left - p.dx : (p.dx > box.right ? p.dx - box.right : 0.0);
       final dy = p.dy < box.top ? box.top - p.dy : (p.dy > box.bottom ? p.dy - box.bottom : 0.0);
@@ -67,16 +103,34 @@ class MathCaret {
     return best;
   }
 
-  static List<(_Text, Offset)> _leaves(MathBox root) {
-    final found = <(_Text, Offset)>[];
-    void walk(MathBox box, Offset at) {
-      if (box is _Text && box.start >= 0) found.add((box, at));
-      box.children(at, walk);
+  static List<_Leaf> _leaves(MathBox root) {
+    final found = <_Leaf>[];
+    void walk(MathBox box, Offset at, List<(MathBox, Offset)> around) {
+      if (box is _Text && box.start >= 0) found.add(_Leaf(box, at, around));
+      // What brackets in the text stand for in the formula: a fence, a root, and what is raised
+      // or lowered next to something (but not that something itself).
+      if (box is _Script) {
+        box.children(at, (child, where) {
+          walk(child, where, identical(child, box.base) ? around : [(box, at), ...around]);
+        });
+        return;
+      }
+      final inner = box is _Fence || box is _Radical ? [(box, at), ...around] : around;
+      box.children(at, (child, where) => walk(child, where, inner));
     }
 
-    walk(root, Offset.zero);
+    walk(root, Offset.zero, const []);
     return found;
   }
+}
+
+/// A piece of a formula that came from the typed text, where it stands, and what it stands in,
+/// innermost first.
+class _Leaf {
+  const _Leaf(this.box, this.at, this.around);
+  final _Text box;
+  final Offset at;
+  final List<(MathBox, Offset)> around;
 }
 
 class _Text extends MathBox {

@@ -43,7 +43,7 @@ class SelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ControllerSelector<CanvasController, (int, int, bool, ToolType, bool, String?, int)>(
+    return ControllerSelector<CanvasController, (int, int, bool, ToolType, bool, String?, int, bool)>(
       listenable: canvas,
       selector: (c) => (
         c.selectionCount,
@@ -53,9 +53,10 @@ class SelectionBar extends StatelessWidget {
         c.hasSelectedGeometry,
         c.selectedGeometryLock,
         c.selectedGraphs.length,
+        c.selectedGraphs.every((i) => c.page.geometry[i].graph?.locked ?? false),
       ),
       builder: (context, state) {
-        final (count, strokeCount, hasClipboard, tool, _, _, _) = state;
+        final (count, strokeCount, hasClipboard, tool, _, _, _, _) = state;
         final pasteOnly =
             count == 0 &&
             hasClipboard &&
@@ -108,10 +109,7 @@ class SelectionBar extends StatelessWidget {
     int count,
     bool hasStrokes,
   ) => [
-    Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-      child: Text('$count', style: context.text.labelLarge),
-    ),
+    _SelectionBadge(count: count, icon: _selectionIcon()),
     for (final duplicate in [false, true])
       if (canvas.hasSelectedGeometry)
         PopupMenuButton<bool>(
@@ -135,6 +133,13 @@ class SelectionBar extends StatelessWidget {
         icon: Icons.tune,
         label: context.l10n.fnEditGraph,
         onTap: () => editGraph(context: context, canvas: canvas, index: canvas.selectedGraphs.first),
+      ),
+    // A graph's view is locked and unlocked here too, without opening anything.
+    if (canvas.selectedGraphs.isNotEmpty)
+      FloatingBarAction(
+        icon: _graphsLocked ? Icons.lock : Icons.lock_open_outlined,
+        label: _graphsLocked ? context.l10n.fnUnlockGraph : context.l10n.fnLockGraph,
+        onTap: _toggleGraphLock,
       ),
     if (canvas.hasSelectedGeometry && canvas.selectedGraphs.isEmpty)
       FloatingBarAction(
@@ -235,6 +240,33 @@ class SelectionBar extends StatelessWidget {
       onTap: canvas.clearLassoSelection,
     ),
   ];
+
+  /// What is selected, as a picture: the badge that opens the bar says what the actions are for.
+  IconData _selectionIcon() {
+    if (canvas.selectedGraphs.isNotEmpty) return Icons.show_chart;
+    final strokes = canvas.selectedStrokes.isNotEmpty;
+    final geometry = canvas.hasSelectedGeometry;
+    final others = canvas.selectedImages.isNotEmpty || canvas.selectedTexts.isNotEmpty;
+    if (strokes && !geometry && !others) return Icons.gesture;
+    if (geometry && !strokes && !others) return Icons.polyline_outlined;
+    if (!strokes && !geometry && canvas.selectedTexts.isEmpty) return Icons.image_outlined;
+    if (!strokes && !geometry && canvas.selectedImages.isEmpty) return Icons.title;
+    return Icons.select_all;
+  }
+
+  /// Every selected graph has its view locked.
+  bool get _graphsLocked =>
+      canvas.selectedGraphs.every((i) => canvas.page.geometry[i].graph?.locked ?? false);
+
+  void _toggleGraphLock() {
+    final lock = !_graphsLocked;
+    final nodes = [...canvas.page.geometry];
+    for (final i in canvas.selectedGraphs) {
+      final spec = nodes[i].graph;
+      if (spec != null) nodes[i] = nodes[i].edit(graph: spec.copyWith(locked: lock));
+    }
+    canvas.setGeometry(nodes);
+  }
 
   void _copy(BuildContext context, bool duplicate, bool rename) {
     if (duplicate) {
@@ -488,5 +520,39 @@ class SelectionBar extends StatelessWidget {
     } catch (e) {
       onMessage(l10n.selRecognizeFailed('$e'));
     }
+  }
+}
+
+/// How much is selected and what it is, in a small filled badge at the head of the bar: a part
+/// of the bar like its buttons, where a bare number looked left over.
+class _SelectionBadge extends StatelessWidget {
+  const _SelectionBadge({required this.count, required this.icon});
+
+  final int count;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      label: '$count',
+      child: Container(
+        height: 32,
+        margin: const EdgeInsets.only(left: Spacing.xxs, right: Spacing.xs),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
+        decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(16)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: colors.onPrimaryContainer),
+            const SizedBox(width: Spacing.xs),
+            Text(
+              '$count',
+              style: context.text.labelLarge?.copyWith(color: colors.onPrimaryContainer),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
